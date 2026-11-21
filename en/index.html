@@ -191,32 +191,37 @@
     <li>Not a safety PLC: no machine safety functions</li>
   </ul>
   <p class="small mut">All figures and limits: <a href="prestazioni.html">Performance</a> and <a href="wiki.html#limiti">Memory and limits</a> in the wiki.</p>
-  <p class="small mut" id="aggiornamenti">Current versions: firmware 0.3.158, editor 4.9.89 (20 Nov 2026). <a href="versioni.html">What changed</a>.</p>
+  <p class="small mut" id="aggiornamenti">Current versions: firmware 0.3.162, editor 4.9.97 (21 Nov 2026). <a href="versioni.html">What changed</a>.</p>
 </div></section>
 
 <section id="prossimi-passi"><div class="wrap">
   <div class="sec-h"><span class="tag">Next steps</span><h2>Where MIAplc is heading</h2>
     <p class="mut">The project moves forward one step at a time. Tests are done within the limits of what I can buy and design,
-      so the timing is not a promise: this is the road, and the last points are dreams for now.</p></div>
+      so the timing is not a promise: this is the road, with the last points still at the planning stage.</p></div>
   <ol class="road">
-    <li class="now"><span class="st">in progress</span><h3>The first official board</h3>
+    <li class="dream"><span class="st">being evaluated</span><h3>The first official board</h3>
       <p>The first PLC designed specifically for MIAplc: ESP32-P4, 24 V supply, Ethernet and no radio on board, designed for CE marking.</p></li>
     <li class="part"><span class="st">partly done</span><h3>Testing every chip in the configurator</h3>
-      <p>MiaConfig already lists many chips and boards. Some are tested because they're on my bench; the others have to be bought and tested one by one.</p></li>
+      <p>MiaConfig covers 8 chip families. Tests completed: <b>4 of 8</b> (ESP32, ESP32-S3, ESP32-C3 and ESP32-P4), with the modules I have on the bench.
+        The other chips are waiting for hardware to be tested.</p></li>
     <li><span class="st">planned</span><h3>Basic µLink modules</h3>
       <p>I/O modules based on the P4 and KSZ multiport switches, with protection against downstream wiring mistakes
         and connectors designed to plug easily into boards designed by users themselves.</p></li>
-    <li><span class="st">planned</span><h3>Physical tests with 50, 100 and 500 boards</h3>
-      <p>The simulator and tests with a few modules say a lot, but the bus has to be tested for real, at ever larger numbers.</p></li>
-    <li class="dream"><span class="st">being evaluated</span><h3>Beyond the P4: more powerful chips</h3>
-      <p>I'm evaluating the Allwinner T113 and T156 processors. For powerful chips the question mark is always the same:
-        cost and bringing up the DDR memory.</p></li>
+    <li class="dream"><span class="st">hardware on the way</span><h3>Beyond the P4: more powerful chips</h3>
+      <p>I have ordered the first boards with more powerful Allwinner processors (T153): they arrive by Christmas.
+        For powerful chips the question mark is always the same, cost and bringing up the DDR memory, and the first tests are exactly about that.</p></li>
     <li class="part"><span class="st">partly done</span><h3>Cybersecurity and EU rules</h3>
-      <p>Before a board is sold, the firmware has to meet the European cybersecurity rules (Cyber Resilience Act):
-        mandatory passwords never left at factory defaults, protected critical commands (RUN/STOP, Download, forcing),
-        signed updates and a process to report and fix vulnerabilities.</p></li>
-    <li class="dream"><span class="st">the dream</span><h3>Boards certified for industry</h3>
-      <p>Getting the boards certified and ready for integration in industrial plants, on the more powerful platforms (T156, Zynq and the like).</p></li>
+      <p>Before a board is put on the market, the firmware has to meet the European cybersecurity rules (Cyber Resilience Act).
+        Done and tested in internal tests: mandatory passwords never left at factory defaults, signed critical commands (RUN/STOP, Download, forcing),
+        signed updates and an authenticated µLink bus, including against forged or replayed frames. An independent external review is still missing;
+        the rules and the documentation are updated as the detailed standards come out.</p></li>
+    <li><span class="st">planned</span><h3>Motion: axes and drives</h3>
+      <p>Axes are handled as technology objects, with standard motion blocks (PLCopen style): positioning, velocity, homing, stop.
+        It starts with drives chosen one by one and tested on the bench, with all their functions: CANopen (CiA 402) and closed-loop step/direction, on the P4 and above only.
+        EtherCAT comes next, with a master written from scratch from the public specifications and limited to those products, after clarifying licences and terms of use.</p></li>
+    <li class="dream"><span class="st">in planning</span><h3>MIAcnc</h3>
+      <p>After motion is in service: a numerical control core next to the PLC, with G-code and interpolated axes,
+        like industrial CNCs where the PLC and the numerical control are two separate parts that talk to each other.</p></li>
   </ol>
   <p class="small mut">Want to help with tests, hardware or ideas? <a href="#contatti">Write to me</a>.</p>
 </div></section>

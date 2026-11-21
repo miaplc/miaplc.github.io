@@ -192,32 +192,37 @@
     <li>Non è un PLC di sicurezza: niente funzioni di sicurezza delle macchine</li>
   </ul>
   <p class="small mut">Tutti i numeri e i limiti: <a href="prestazioni.html">Prestazioni</a> e <a href="wiki.html#limiti">Memoria e limiti</a> nella wiki.</p>
-  <p class="small mut" id="aggiornamenti">Versioni attuali: firmware 0.3.158, editor 4.9.89 (20/11/2026). <a href="versioni.html">Che cosa è cambiato</a>.</p>
+  <p class="small mut" id="aggiornamenti">Versioni attuali: firmware 0.3.162, editor 4.9.97 (21/11/2026). <a href="versioni.html">Che cosa è cambiato</a>.</p>
 </div></section>
 
 <section id="prossimi-passi"><div class="wrap">
   <div class="sec-h"><span class="tag">Prossimi passi</span><h2>Dove sta andando MIAplc</h2>
     <p class="mut">Il progetto va avanti un passo alla volta. Le prove si fanno nei limiti di quello che riesco a comprare e a progettare,
-      quindi i tempi non sono promesse: questa è la strada, con gli ultimi punti che per ora sono sogni.</p></div>
+      quindi i tempi non sono promesse: questa è la strada, con gli ultimi punti ancora in pianificazione.</p></div>
   <ol class="road">
-    <li class="now"><span class="st">in corso</span><h3>La prima scheda ufficiale</h3>
+    <li class="dream"><span class="st">in valutazione</span><h3>La prima scheda ufficiale</h3>
       <p>Il primo PLC MIAplc progettato apposta: ESP32-P4, alimentazione a 24 V, Ethernet e nessuna radio a bordo, pensato per la marcatura CE.</p></li>
     <li class="part"><span class="st">in parte fatto</span><h3>Provare tutti i chip del configuratore</h3>
-      <p>MiaConfig ha già molti chip e schede. Una parte è provata perché ce l'ho sul banco; le altre sono da comprare e mettere alla prova una per una.</p></li>
+      <p>MiaConfig conosce 8 famiglie di chip. Test completati: <b>4 su 8</b> (ESP32, ESP32-S3, ESP32-C3 ed ESP32-P4), con i moduli che ho sul banco.
+        Gli altri chip aspettano l'hardware per essere provati.</p></li>
     <li><span class="st">in programma</span><h3>Moduli µLink di base</h3>
       <p>Moduli I/O su P4 e switch multiporta KSZ, con protezioni contro gli errori di collegamento a valle
         e connettori pensati per agganciarli facilmente a schede progettate dagli utenti stessi.</p></li>
-    <li><span class="st">in programma</span><h3>Prove fisiche con 50, 100 e 500 schede</h3>
-      <p>Il simulatore e le prove con pochi moduli dicono molto, ma il bus va provato dal vero, a numeri sempre più grandi.</p></li>
-    <li class="dream"><span class="st">in valutazione</span><h3>Oltre il P4: chip più potenti</h3>
-      <p>Sto valutando i processori Allwinner T113 e T156. Per i chip più potenti il punto di domanda è sempre lo stesso:
-        il costo e l'avvio della memoria DDR.</p></li>
+    <li class="dream"><span class="st">hardware in arrivo</span><h3>Oltre il P4: chip più potenti</h3>
+      <p>Ho ordinato le prime schede con processori Allwinner più potenti (T153): arrivano entro Natale.
+        Per i chip più potenti il punto di domanda è sempre lo stesso, il costo e l'avvio della memoria DDR, e le prime prove servono proprio a questo.</p></li>
     <li class="part"><span class="st">in parte fatto</span><h3>Sicurezza informatica e regole europee</h3>
-      <p>Prima di vendere una scheda, il firmware deve rispettare le regole europee sulla sicurezza informatica (Cyber Resilience Act):
-        password obbligatorie e mai di fabbrica, comandi critici protetti (RUN/STOP, Download, forzature),
-        aggiornamenti firmati e una procedura per segnalare e correggere le vulnerabilità.</p></li>
-    <li class="dream"><span class="st">il sogno</span><h3>Schede certificate per l'industria</h3>
-      <p>Far certificare le schede e renderle integrabili negli impianti industriali, sulle piattaforme più potenti (T156, Zynq e simili).</p></li>
+      <p>Prima che una scheda vada in circolazione, il firmware deve rispettare le regole europee sulla sicurezza informatica (Cyber Resilience Act).
+        Già fatto e provato con prove interne: password obbligatoria e mai di fabbrica, comandi critici firmati (RUN/STOP, Download, forzature),
+        aggiornamenti firmati e bus µLink autenticato, anche contro frame falsi o ripetuti. Manca una verifica esterna indipendente;
+        le regole e la documentazione si aggiornano man mano che escono le norme di dettaglio.</p></li>
+    <li><span class="st">in programma</span><h3>Motion: assi e azionamenti</h3>
+      <p>Gli assi si gestiscono come oggetti tecnologici, con blocchi di movimento standard (stile PLCopen): posizionamento, velocità, riferimento, arresto.
+        Si parte da azionamenti scelti uno per uno e provati sul banco, con tutte le loro funzioni: CANopen (CiA 402) e passo-direzione ad anello chiuso, solo su P4 e oltre.
+        Poi EtherCAT, con un master scritto da zero dalle specifiche pubbliche e limitato a quei prodotti, dopo aver chiarito licenze e condizioni d'uso.</p></li>
+    <li class="dream"><span class="st">in pianificazione</span><h3>MIAcnc</h3>
+      <p>Dopo la messa in servizio del motion: un nucleo di controllo numerico accanto al PLC, con G-code e assi interpolati,
+        come nei CNC industriali dove PLC e controllo numerico sono due parti separate che si parlano.</p></li>
   </ol>
   <p class="small mut">Vuoi dare una mano con prove, hardware o idee? <a href="#contatti">Scrivimi</a>.</p>
 </div></section>
