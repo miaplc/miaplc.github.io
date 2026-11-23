@@ -21,6 +21,12 @@
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase()});var it=L.some(function(x){return x.slice(0,2)==="it"}),first=L[0].slice(0,2)==="it";if(first){location.replace("../versioni.html"+location.search+location.hash)}}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
 <link rel="stylesheet" href="../assets/css/style.css?v=4d9138dd">
+<!-- Privacy-friendly analytics by Plausible -->
+<script async src="https://plausible.io/js/pa-258Z2MGUYf2c4ng4pgwZZ.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -33,9 +39,9 @@
   <div class="sec-h"><span class="tag">Versions</span><h1>Latest updates</h1>
     <p class="mut">What changed last in each part of MIAplc. The page is updated every time the site is published.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Component</th><th>Version</th><th>Date</th><th>What changed</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>PLC web editor (ladder, FCs, Online, diagnostics)</small></td><td class="v">4.9.101</td><td class="d">22 Nov 2026</td><td>the 195 entries with an empty English text are translated; an entry without a translation now shows up among the missing texts.</td></tr>
-<tr><td><b>MiaConfig</b><small>configurator and firmware builder</small></td><td class="v">0.1.195</td><td class="d">22 Nov 2026</td><td>MiaConfig&#x27;s and the board&#x27;s «last load» match even when the firmware was already the same.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>PLC firmware (ESP-IDF)</small></td><td class="v">0.3.162</td><td class="d">21 Nov 2026</td><td>DB timers without stale state after STOP/RUN or a restart; I/O tables checked; picoPlc never in RUN during an update.</td></tr>
+<tr><td><b>MIAplc editor</b><small>PLC web editor (ladder, FCs, Online, diagnostics)</small></td><td class="v">4.9.103</td><td class="d">22 Nov 2026</td><td>Structures for serial ports, CAN, infrared, LoRa, SD card and FRAM; Modbus over serial (RTU) without an IP address.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>PLC firmware (ESP-IDF)</small></td><td class="v">0.3.164</td><td class="d">22 Nov 2026</td><td>New modules for the program: serial ports, CAN, infrared, LoRa, SD card and FRAM; Modbus over serial too (RTU); DS1307 clock.</td></tr>
+<tr><td><b>MiaConfig</b><small>configurator and firmware builder</small></td><td class="v">0.1.197</td><td class="d">22 Nov 2026</td><td>Serial ports, CAN, infrared, LoRa, SD card and FRAM can be used in the program; Modbus over serial too; DS1307 clock.</td></tr>
 <tr><td><b>MiaExamples</b><small>example projects (Belacqua…)</small></td><td class="v">0.3.3.7</td><td class="d">21 Nov 2026</td><td>Examples moved to the new file formats: they open again in MiaConfig and in the editor.</td></tr>
 <tr><td><b>µLink</b><small>remote I/O modules</small></td><td class="v">0.5.1</td><td class="d">19 Nov 2026</td><td>Internal work; nothing changes for MIAplc users.</td></tr>
 <tr><td><b>MiaComponents</b><small>shared components</small></td><td class="v">0.1.0.4</td><td class="d">19 Nov 2026</td><td>Internal work; nothing changes for MIAplc users.</td></tr>
