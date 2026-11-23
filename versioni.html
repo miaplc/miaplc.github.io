@@ -21,12 +21,9 @@
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase()});var it=L.some(function(x){return x.slice(0,2)==="it"}),first=L[0].slice(0,2)==="it";if(!it){location.replace("en/versioni.html"+location.search+location.hash)}}catch(e){}})();</script>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="assets/css/style.css?v=4d9138dd">
-<!-- Privacy-friendly analytics by Plausible -->
-<script async src="https://plausible.io/js/pa-258Z2MGUYf2c4ng4pgwZZ.js"></script>
-<script>
-  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
-  plausible.init()
-</script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -39,9 +36,9 @@
   <div class="sec-h"><span class="tag">Versioni</span><h1>Ultimo aggiornamento</h1>
     <p class="mut">Che cosa è cambiato per ultimo in ogni parte di MIAplc. La pagina si aggiorna a ogni pubblicazione del sito.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Componente</th><th>Versione</th><th>Data</th><th>Motivo</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.103</td><td class="d">22/11/2026</td><td>Strutture per seriali, CAN, infrarossi, LoRa, scheda SD e FRAM; Modbus su seriale (RTU) senza indirizzo IP.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.164</td><td class="d">22/11/2026</td><td>Nuovi moduli per il programma: seriali, CAN, infrarossi, LoRa, scheda SD e FRAM; Modbus anche su seriale (RTU); orologio DS1307.</td></tr>
-<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.197</td><td class="d">22/11/2026</td><td>Si possono usare nel programma seriali, CAN, infrarossi, LoRa, scheda SD e FRAM; Modbus anche su seriale; orologio DS1307.</td></tr>
+<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.104</td><td class="d">23/11/2026</td><td>Il registro dice quando l&#x27;ora del PLC viene dall&#x27;orologio di un modulo.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.165</td><td class="d">23/11/2026</td><td>L&#x27;orologio montato su un modulo arriva al PLC: il programma lo legge e il PLC senza ora la prende da lì.</td></tr>
+<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.198</td><td class="d">23/11/2026</td><td>Un orologio messo su un modulo di I/O è disponibile al PLC, come gli altri ingressi.</td></tr>
 <tr><td><b>MiaExamples</b><small>progetti di esempio (Belacqua…)</small></td><td class="v">0.3.3.7</td><td class="d">21/11/2026</td><td>Esempi portati ai formati di file nuovi: si aprono di nuovo in MiaConfig e nell&#x27;editor.</td></tr>
 <tr><td><b>µLink</b><small>moduli I/O remoti</small></td><td class="v">0.5.1</td><td class="d">19/11/2026</td><td>Lavori interni; per chi usa MIAplc non cambia nulla.</td></tr>
 <tr><td><b>MiaComponents</b><small>componenti comuni</small></td><td class="v">0.1.0.4</td><td class="d">19/11/2026</td><td>Lavori interni; per chi usa MIAplc non cambia nulla.</td></tr>
