@@ -394,7 +394,7 @@ explained in <a href="#hmi-editor">Program guide → MiaHMI editor</a>.</p>
 <details class="g1" id="mc">
 <summary><span class="key-n">MiaConfig</span> The board configurator <small>· custom hardware and firmware</small></summary>
 <div class="g-intro">
-<p class="mut small">MiaConfig is in Italian only: the labels below are quoted as they appear on screen, with the English meaning in brackets.</p>
+<p class="mut small">MiaConfig speaks English (🌐 menu → Select → English): the labels below are quoted as they appear on screen.</p>
 <p>MiaConfig designs the hardware of a board (chip, modules, pins), checks that everything is consistent, builds the ESP-IDF firmware on your PC and uploads it,
 via USB or over the network. It also handles a whole installation: PLC, µLink I/O modules and panels, all uploaded together.
 <b>It is meant for custom boards and advanced projects</b>: with a board that already has the MIAplc firmware you don't need it. The PLC program is not written here but in the MIAplc editor.</p>
@@ -413,7 +413,7 @@ via USB or over the network. It also handles a whole installation: PLC, µLink I
 <ul>
   <li>Package: unpack and start <b>MiaConfig</b> (on macOS <code>MiaConfig.app</code>).</li>
   <li>From source on Windows: double-click <code>avvia.bat</code>. The first time it prepares the <code>.venv</code> folder with Python and PySide6 (internet required):
-    «Preparo l'ambiente Python in .venv (solo la prima volta)...» (Preparing the Python environment in .venv (first time only)...). If it fails: you need Python 3.10 or newer; delete <code>.venv</code> and try again.</li>
+    «Preparing the Python environment in .venv (first time only)...». If it fails: you need Python 3.10 or newer; delete <code>.venv</code> and try again.</li>
   <li>The window remembers its size, position, the open configuration, the device and even the project not yet saved.</li>
 </ul></details>
 <details class="g3"><summary>What the first build downloads</summary>
@@ -440,29 +440,29 @@ via USB or over the network. It also handles a whole installation: PLC, µLink I
 <details class="g3"><summary>Menus</summary>
 <table>
   <tr><th>Menu</th><th>Items</th></tr>
-  <tr><td>File</td><td>«Nuova configurazione…» (New configuration…, Ctrl+N), «Apri configurazione…» (Open configuration…, Ctrl+O), «Chiudi configurazione» (Close configuration), «Importa dal PLC…» (Import from PLC…), «Salva» (Save, Ctrl+S), «Salva con nome…» (Save as…, Ctrl+Shift+S), «Esci» (Exit, Ctrl+Q)</td></tr>
-  <tr><td>Modifica (Edit)</td><td>«Annulla» (Undo, Ctrl+Z), «Ripeti» (Redo, Ctrl+Y or Ctrl+Shift+Z): up to 200 steps, for each open project</td></tr>
-  <tr><td>Visualizza (View)</td><td>«Rete (ricerca dispositivi)» (Network (device search), Ctrl+R); the views «Pinout» (Ctrl+1), «Mappa I/O» (I/O map, Ctrl+2), «Progetto» (Project, Ctrl+3), «Memoria» (Memory, Ctrl+4), «Controlli» (Checks, Ctrl+5), «Genera» (Generate, Ctrl+6), «Seriale» (Serial, Ctrl+7)</td></tr>
-  <tr><td>Aiuto (Help)</td><td>«Informazioni su MiaConfig» (About MiaConfig)</td></tr>
+  <tr><td>File</td><td>«New configuration…» (Ctrl+N), «Open configuration…» (Ctrl+O), «Close configuration», «Import from PLC…», «Save» (Ctrl+S), «Save as…» (Ctrl+Shift+S), «Exit» (Ctrl+Q)</td></tr>
+  <tr><td>Edit</td><td>«Undo» (Ctrl+Z), «Redo» (Ctrl+Y or Ctrl+Shift+Z): up to 200 steps, for each open project</td></tr>
+  <tr><td>View</td><td>«Network (device search)» (Ctrl+R); the views «Pinout» (Ctrl+1), «I/O map» (Ctrl+2), «Project» (Ctrl+3), «Memory» (Ctrl+4), «Checks» (Ctrl+5), «Generate» (Ctrl+6), «Serial» (Ctrl+7)</td></tr>
+  <tr><td>Help</td><td>«About MiaConfig»</td></tr>
 </table></details>
 <details class="g3"><summary>Top bar</summary>
 <ul>
-  <li>«◂ Configurazione» (Configuration): goes back to the configuration page (also by clicking the name at the top of the tree).</li>
+  <li>«◂ Configuration»: goes back to the configuration page (also by clicking the name at the top of the tree).</li>
   <li>The path: configuration ▸ open device.</li>
-  <li>The check counters: «N gravi» (N errors; red if more than 0: the firmware will not build), «N avvisi» (N warnings; yellow: to be checked), «N info» (to be aware of). A click opens the Checks view.</li>
-  <li>«↶» undo, «↷» redo, then «Nuova» (New), «Apri» (Open), «Salva» (Save), «Importa dal PLC» (Import from PLC).</li>
+  <li>The check counters: «N errors» (red if more than 0: the firmware will not build), «N warnings» (yellow: to be checked), «N info» (to be aware of). A click opens the Checks view.</li>
+  <li>«↶» undo, «↷» redo, then «New», «Open», «Save», «Import from PLC».</li>
   <li>In the window title the dot «●» means unsaved changes.</li>
 </ul></details>
 <details class="g3"><summary>The columns</summary>
 <ol>
   <li><b>Configuration tree</b>: the devices of the installation, drawn like a ladder (power rail on the left, each PLC on a network, its modules and panels below).</li>
-  <li><b>Views and modules</b>: the view buttons, then the project modules split by group (Sistema (System), Comunicazioni (Communications), Bus, Dispositivi (Devices), I/O, HMI, Dispositivi I/O (I/O devices)).
-    The dot of each module is red with an error, yellow with a warning, green if it is fine. At the bottom, the «Aggiungi modulo» (Add module) drop-down.</li>
+  <li><b>Views and modules</b>: the view buttons, then the project modules split by group (System, Communications, Bus, Devices, I/O, HMI, I/O devices).
+    The dot of each module is red with an error, yellow with a warning, green if it is fine. At the bottom, the «Add module» drop-down.</li>
   <li><b>Central view</b>: the selected view.</li>
   <li><b>Settings</b> (Pinout only): settings and pins of the selected module. It widens by dragging its left edge.</li>
 </ol></details>
 <details class="g3"><summary>Closing</summary>
-<p>With unsaved changes MiaConfig asks for confirmation (the project is still there the next time you open it). With jobs in progress (build, upload, Misura (Measure), serial monitor)
+<p>With unsaved changes MiaConfig asks for confirmation (the project is still there the next time you open it). With jobs in progress (build, upload, Measure, serial monitor)
 it warns that they will be stopped. If it is writing the flash of a board, stopping may leave it half-written: fix it by uploading again via USB.</p></details>
 </div></details>
 
@@ -480,35 +480,35 @@ it warns that they will be stopped. If it is writing the flash of a board, stopp
 <p>The device files are normal MiaConfig projects: they can also be opened on their own.</p></details>
 <details class="g3"><summary>New configuration and opening</summary>
 <ul>
-  <li>From the start page: type the name (e.g. «Stazione di pompaggio») and press «Nuova configurazione…» (New configuration…), then choose where to create the folder.</li>
-  <li>«Apri configurazione…» (Open configuration…) opens a configuration <code>.mia</code>. If you open the <code>.miadev</code> of a single board, MiaConfig creates <code>&lt;nome&gt;-configurazione.mia</code> next to it with that board and opens it.</li>
+  <li>From the start page: type the name (e.g. «Stazione di pompaggio») and press «New configuration…», then choose where to create the folder.</li>
+  <li>«Open configuration…» opens a configuration <code>.mia</code>. If you open the <code>.miadev</code> of a single board, MiaConfig creates <code>&lt;nome&gt;-configurazione.mia</code> next to it with that board and opens it.</li>
   <li>Settings saved from a PLC (<code>.json</code>) can also be opened. Files of the earlier test versions (<code>.hwplc</code>, <code>espplc-…</code> formats) no longer open: they have to be made again.</li>
   <li>When you open a configuration without an administrator password, MiaConfig asks for one (see <a href="#mc-accesso">Board access</a>).</li>
 </ul></details>
 <details class="g3"><summary>The configuration page</summary>
 <ul>
-  <li>«Descrizione della configurazione» (Configuration description): free text.</li>
-  <li>«Dispositivi» (Devices) table: «Nome» (Name), «Tipo» (Type: PLC 001, I/O 002, HMI 003), «Indirizzo» (Address: fixed IP or DHCP), «PLC» (which PLC a module or panel belongs to, or «nessun PLC (standalone)» (no PLC (standalone))), «Nome uLink» (uLink name), «Cartella» (Folder), «Commento» (Comment).
+  <li>«Configuration description»: free text.</li>
+  <li>«Devices» table: «Name», «Type» (PLC 001, I/O 002, HMI 003), «Address» (fixed IP or DHCP), «PLC» (which PLC a module or panel belongs to, or «no PLC (standalone)»), «uLink name», «Folder», «Comment».
     Name, comment and uLink name are typed directly in the table; double-click opens the device.</li>
-  <li>Buttons «Nuovo dispositivo…» (New device…), «Apri hardware» (Open hardware), «Duplica» (Duplicate: copies hardware and program or project, with the next number and address), «Togli» (Remove: removes it from the configuration but does not delete the folder), «▲», «▼».</li>
-  <li>Below, the checks between devices; if everything is fine: «Schede coerenti: indirizzi unici, uLink, PLC dei pannelli e tabelle I/O dei programmi a posto.» (Boards consistent: unique addresses, uLink, panel PLCs and program I/O tables all fine.)</li>
-  <li>«Prepara la base del firmware in sottofondo» (Prepare the firmware base in the background), «Verifica compilazione» (Check build), «Allinea le schede» (Align the boards), «Compila tutto» (Build all), «Carica tutto…» (Upload all…), «Accesso alle schede…» (Board access…).</li>
+  <li>Buttons «New device…», «Open hardware», «Duplicate» (copies hardware and program or project, with the next number and address), «Remove» (removes it from the configuration but does not delete the folder), «▲», «▼».</li>
+  <li>Below, the checks between devices; if everything is fine: «Consistent boards: unique addresses, uLink, panel PLCs and program I/O tables OK.»</li>
+  <li>«Prepare the firmware base in the background», «Verify build», «Align the boards», «Build all», «Upload all…», «Board access…».</li>
 </ul></details>
 <details class="g3"><summary>The device tree</summary>
 <ul>
   <li>Each box shows image, name, code and address («PLC 001 · 192.168.0.21»), and for modules the uLink name, the pre-pairing and the status of the firmware base. Red name = error, yellow = warning.</li>
   <li>Click: opens the device; click again: back to the configuration.</li>
-  <li>Right-click on a device: «Apri» (Open), «Editor del pannello (offline)» (Panel editor (offline), panels), «Compila il firmware» (Build the firmware), «Rinomina…» (Rename…), «Duplica» (Duplicate), «Togli dalla configurazione…» (Remove from configuration…), «Sposta su» (Move up), «Sposta giù» (Move down),
-    «Identifica (LED o schermo)» (Identify (LED or screen); makes the real board blink, if it is already paired), «Nuovo dispositivo…» (New device…).</li>
-  <li>Right-click outside the devices: «Nuovo dispositivo…» (New device…), «Allinea le schede» (Align the boards), «Carica tutto…» (Upload all…), «Ricerca dispositivi» (Device search), «Pagina della configurazione» (Configuration page).</li>
+  <li>Right-click on a device: «Open», «Panel editor (offline)» (panels), «Build firmware», «Rename…», «Duplicate», «Remove from configuration…», «Move up», «Move down»,
+    «Identify (LED or screen)» (makes the real board blink, if it is already paired), «New device…».</li>
+  <li>Right-click outside the devices: «New device…», «Align the boards», «Upload all…», «Device search», «Configuration page».</li>
 </ul></details>
 <details class="g3"><summary>New device</summary>
-<figure class="shot"><img src="../assets/img/mc-nuovo-en.jpg" alt="New device window with type, name, family and module" loading="lazy"><figcaption>«Nuovo dispositivo» (New device): type (PLC, I/O module, HMI panel), name, chip family and module.</figcaption></figure>
+<figure class="shot"><img src="../assets/img/mc-nuovo-en.jpg" alt="New device window with type, name, family and module" loading="lazy"><figcaption>«New device»: type (PLC, I/O module, HMI panel), name, chip family and module.</figcaption></figure>
 <ol>
-  <li>«Tipo» (Type): «PLC», «Modulo I/O» (I/O module) or «Pannello HMI» (HMI panel).</li>
-  <li>«Nome» (Name), chip «Famiglia» (Family; the panel only ESP32-P4), «Modulo» (Module; for ESP32 the default is «ESP32-WROOM-32E / 32UE», the one on the Olimex ESP32-EVB).</li>
+  <li>«Type»: «PLC», «I/O module» or «HMI panel».</li>
+  <li>«Name», chip «Family» (the panel only ESP32-P4), «Module» (for ESP32 the default is «ESP32-WROOM-32E / 32UE», the one on the Olimex ESP32-EVB).</li>
   <li>For modules and panels: the «PLC» that controls them.</li>
-  <li>«Aggiungi» (Add): the device opens ready to use. PLCs and modules have Seriale editor (Editor serial), WiFi (if the chip has the radio) and uLink; with the Olimex ESP32-EVB also the LAN8720 Ethernet with its pins.
+  <li>«Add»: the device opens ready to use. PLCs and modules have Editor serial, WiFi (if the chip has the radio) and uLink; with the Olimex ESP32-EVB also the LAN8720 Ethernet with its pins.
     The panel starts with IP101 Ethernet, a 10.1" JD9365 screen and GT911 touch.</li>
   <li>Proposed addresses: from 192.168.0.21 upwards for PLCs and modules, from 192.168.0.20 upwards for panels.</li>
 </ol></details>
@@ -521,13 +521,13 @@ it warns that they will be stopped. If it is writing the flash of a board, stopp
 <details class="g3"><summary>Align the boards</summary>
 <p>Writes into the boards what the configuration decides:</p>
 <ul>
-  <li>in the I/O modules the «Modulo I/O» (I/O module) role and a network name equal to the uLink name;</li>
+  <li>in the I/O modules the «I/O module» role and a network name equal to the uLink name;</li>
   <li>in the PLCs the «PLC» role and the number of modules;</li>
   <li>in the panels the IP of their PLC (empty if standalone);</li>
   <li>the pre-pairing in all of them;</li>
   <li>in the PLC's <code>.miaplc</code> program, the I/O tables with the points of the board and of the modules, and the module DBs: the program sees them even before the hardware exists.</li>
 </ul>
-<p>The button is active when there is at least one «da allineare» (to be aligned) warning. The result lists what was changed, or «Niente da allineare.» (Nothing to align.).</p></details>
+<p>The button is active when there is at least one «to be aligned» warning. The result lists what was changed, or «Nothing to align.».</p></details>
 </div></details>
 
 <details class="g2" id="mc-chip"><summary>Chips and boards</summary><div class="g-body">
@@ -548,150 +548,150 @@ it warns that they will be stopped. If it is writing the flash of a board, stopp
 <details class="g3" id="mc-pinout"><summary>Pinout</summary>
 <figure class="shot"><img src="../assets/img/mc-ingressi-en.jpg" alt="Chip pinout with the inputs" loading="lazy"><figcaption>Pinout: the pins in use are coloured and have their name next to them.</figcaption></figure>
 <ul>
-  <li>The chip drawn with pins on all four sides; with an «su scheda» (on-board) chip, all the package pads in their place.</li>
+  <li>The chip drawn with pins on all four sides; with an «on-board» chip, all the package pads in their place.</li>
   <li>Colours: used pin = colour of the module's group; reserved pin (e.g. flash) dark with its function; red border = error, yellow = warning, white = pin of the selected module.</li>
   <li>Zoom with the wheel or two fingers (up to 6×), drag to move around, double-click the background to see the whole chip again.</li>
-  <li>Click on a pin: its characteristics (reserved, input only, analog only, ADC, DAC, boot pin…), who uses it with «libera» (free),
-    the signals still without a pin that can go there (one click assigns them) and «Riassegna…» (Reassign…) to move a signal there from another pin.</li>
-  <li>Right-hand panel: module settings, signal table («Segnale» (Signal), «Dispositivo» (Device), «GPIO», 24-character «Commento» (Comment)). The GPIO drop-down offers only suitable pins.
+  <li>Click on a pin: its characteristics (reserved, input only, analog only, ADC, DAC, boot pin…), who uses it with «free»,
+    the signals still without a pin that can go there (one click assigns them) and «Reassign…» to move a signal there from another pin.</li>
+  <li>Right-hand panel: module settings, signal table («Signal», «Device», «GPIO», 24-character «Comment»). The GPIO drop-down offers only suitable pins.
     Mandatory signal without a pin = red.</li>
-  <li>«Assegna pin liberi» (Assign free pins): picks free pins by itself, preferring those without warnings (avoids boot, serial and USB pins, and ADC2 for analog inputs).</li>
-  <li>«Esempio di collegamento» (Wiring example) for «Mancanza tensione» (Power loss) and «Protezione reset USB» (USB reset protection): drawing and components.</li>
+  <li>«Assign free pins»: picks free pins by itself, preferring those without warnings (avoids boot, serial and USB pins, and ADC2 for analog inputs).</li>
+  <li>«Connection example» for «Power loss» and «USB reset protection»: drawing and components.</li>
   <li>The module's memory line: how much flash and RAM it uses (estimate).</li>
 </ul></details>
 <details class="g3" id="mc-mappa"><summary>I/O map</summary>
 <figure class="shot"><img src="../assets/img/mc-mappa-en.jpg" alt="MiaConfig I/O map" loading="lazy"><figcaption>I/O map: every point of the board with its address in the program.</figcaption></figure>
 <ul>
-  <li>Tables «Ingressi» (Inputs), «Uscite» (Outputs), «Ingressi analogici» (Analog inputs), «Uscite PWM» (PWM outputs), «Uscite analogiche» (Analog outputs): for each point (I0, Q0, AI0, PWM0, AO0…) where it is connected, GPIO and comment, or the bit of a shift register
-    (e.g. «Shift register ingressi 0 · 0.3» (Input shift register 0 · 0.3)). Point without a pin = red row.</li>
+  <li>Tables «Inputs», «Outputs», «Analog inputs», «PWM outputs», «Analog outputs»: for each point (I0, Q0, AI0, PWM0, AO0…) where it is connected, GPIO and comment, or the bit of a shift register
+    (e.g. «Input shift register 0 · 0.3»). Point without a pin = red row.</li>
   <li>With uLink in the PLC role: table of remote modules, 64 digital inputs, 64 digital outputs and 8 REALs per module.</li>
-  <li>Cells can be copied (Ctrl+C or right-click → «Copia» (Copy)), also to paste them into a spreadsheet.</li>
+  <li>Cells can be copied (Ctrl+C or right-click → «Copy»), also to paste them into a spreadsheet.</li>
 </ul></details>
 <details class="g3" id="mc-progetto"><summary>Project: board settings</summary>
-<p>«Impostazioni» (Settings): «Base» (Basic) or «Avanzate» (Advanced). In Basic the advanced settings are visible but cannot be changed; going back to Basic resets them to their defaults.
+<p>«Settings»: «Basic» or «Advanced». In Basic the advanced settings are visible but cannot be changed; going back to Basic resets them to their defaults.
 In Advanced the file is saved as <code>&lt;nome&gt;-&lt;CRC&gt;.miadev</code> and never overwrites a Basic project.</p>
 <table>
   <tr><th>Field</th><th>What it decides</th></tr>
-  <tr><td>Nome (Name), Identificativo (Identifier), Famiglia (Family), Modulo (Module), Chip, Flash</td><td>The board. The identifier is turned into lowercase with hyphens.</td></tr>
-  <tr><td>Misura (Measurement)</td><td>«misurato il &lt;data&gt;» (measured on &lt;date&gt;) or «non misurato» (not measured) (see Memory).</td></tr>
-  <tr><td>Nome di rete (Network name)</td><td>Default <code>uplc</code>; 1–24 characters, lowercase, digits and <code>-</code>.</td></tr>
-  <tr><td>Editor dalla rete (Editor from network)</td><td>«da tutte le reti» (from all networks), «solo Ethernet» (Ethernet only), «solo WiFi» (WiFi only).</td></tr>
-  <tr><td>Rete usata dal programma (Network used by the program)</td><td>«nessuna: il PLC non la aspetta» (none: the PLC does not wait for it), «Ethernet», «WiFi verso il router» (WiFi to the router), «Ethernet o WiFi» (Ethernet or WiFi); with a network also «Tempo concesso all'avvio s» (Time allowed at startup, s; 1–600, default 30): the PLC waits for it at startup and writes to the log if it is missing.</td></tr>
-  <tr><th colspan="2">Avanzate (Advanced)</th></tr>
-  <tr><td>Al riavvio (On restart)</td><td>«ultimo stato» (last state) or «sempre RUN» (always RUN).</td></tr>
-  <tr><td>Controllo del ciclo ms (Cycle watchdog, ms)</td><td>Default 150, from 10 to 1000.</td></tr>
-  <tr><td>Tempo massimo al sistema µs (Maximum system time, µs)</td><td>Time for web server, USB and network after each PLC cycle: 0 on dual-core chips, 2000 µs on single-core ones.</td></tr>
-  <tr><td>Seriale USB (USB serial)</td><td>«solo editor» (editor only) or «diagnostica avanzata» (advanced diagnostics).</td></tr>
-  <tr><td>Interprete (Interpreter)</td><td>«VM standard» (standard VM), «VM accu» (accumulator VM); on the P4 in developer mode also «VM codice macchina» (machine-code VM).</td></tr>
-  <tr><td>In STOP</td><td>«programma nella RAM» (program in RAM) or «libera la RAM (il programma resta in flash)» (free the RAM (the program stays in flash)).</td></tr>
+  <tr><td>Name, Identifier, Family, Module, Chip, Flash</td><td>The board. The identifier is turned into lowercase with hyphens.</td></tr>
+  <tr><td>Measure</td><td>«measured on &lt;date&gt;» or «not measured» (see Memory).</td></tr>
+  <tr><td>Network name</td><td>Default <code>uplc</code>; 1–24 characters, lowercase, digits and <code>-</code>.</td></tr>
+  <tr><td>Editor from the network</td><td>«from all networks», «Ethernet only», «WiFi only».</td></tr>
+  <tr><td>Network used by the program</td><td>«none: the PLC does not wait for it», «Ethernet», «WiFi to the router», «Ethernet or WiFi»; with a network also «Time allowed at startup s» (1–600, default 30): the PLC waits for it at startup and writes to the log if it is missing.</td></tr>
+  <tr><th colspan="2">Advanced</th></tr>
+  <tr><td>On restart</td><td>«last state» or «always RUN».</td></tr>
+  <tr><td>Cycle watchdog ms</td><td>Default 150, from 10 to 1000.</td></tr>
+  <tr><td>Maximum time to the system µs</td><td>Time for web server, USB and network after each PLC cycle: 0 on dual-core chips, 2000 µs on single-core ones.</td></tr>
+  <tr><td>USB serial</td><td>«editor only» or «advanced diagnostics».</td></tr>
+  <tr><td>Interpreter</td><td>«Standard VM», «Accumulator VM»; on the P4 in developer mode also «Machine code VM».</td></tr>
+  <tr><td>In STOP</td><td>«program in RAM» or «frees the RAM (the program stays in flash)».</td></tr>
   <tr><td>RAM per task, RAM minima: controllo ogni (RAM per task, minimum RAM: check every)</td><td>Memory diagnostic tools.</td></tr>
-  <tr><td>Modalità sviluppatore (Developer mode)</td><td>Unlocks non-production features (Pannello HMI (HMI panel) module, WiFi for everything, up to 255 uLink modules on the P4, machine-code VM) and turns crash-risk errors into warnings.</td></tr>
+  <tr><td>Developer mode</td><td>Unlocks non-production features (HMI panel module, WiFi for everything, up to 255 uLink modules on the P4, machine-code VM) and turns crash-risk errors into warnings.</td></tr>
 </table></details>
 <details class="g3" id="mc-memoria"><summary>Memory and Measure</summary>
 <ul>
-  <li>Without a measurement: estimate per chip and module of «Flash (partizione del programma)» (Flash (program partition)), «RAM statica» (Static RAM), «RAM libera dopo l'avvio» (Free RAM after startup), «Memoria di lavoro PLC» (PLC work memory) and of the tasks (CPU, priority, stack).
+  <li>Without a measurement: estimate per chip and module of «Flash (program partition)», «Static RAM», «Free RAM after startup», «PLC working memory» and of the tasks (CPU, priority, stack).
     Red rows: flash above 95 %, free RAM below 48 KB, work memory below 16 KB.</li>
-  <li><b>«Misura» (Measure)</b> tests the configuration on a real board connected via USB: it erases the chip, uploads a measurement firmware, measures it idle and under load
+  <li><b>«Measure»</b> tests the configuration on a real board connected via USB: it erases the chip, uploads a measurement firmware, measures it idle and under load
     (test program at 90 % of memory in RUN, Online for 30 s, two Downloads, editor via USB and via the ticked networks), then puts back the configured firmware without a program.
     It takes about 6 minutes.</li>
-  <li>The result: verdict («sicura» (safe), «poco margine» (little margin), «rischio di crash: la compilazione è bloccata» (crash risk: the build is blocked)), RAM, recommended maximum system time, tests passed and with errors, stack and load of each task, the PLC cycle drawn phase by phase.</li>
-  <li>Measurements apply to all configurations with the same combination (module, Ethernet, WiFi, clock, uLink, Modbus…). «Importa misura» (Import measurement) and «Visualizza misura» (View measurement) for those from another PC.</li>
+  <li>The result: verdict («safe», «little margin», «risk of crash: the build is blocked»), RAM, recommended maximum system time, tests passed and with errors, stack and load of each task, the PLC cycle drawn phase by phase.</li>
+  <li>Measurements apply to all configurations with the same combination (module, Ethernet, WiFi, clock, uLink, Modbus…). «Import measurement» and «View measurement» for those from another PC.</li>
 </ul></details>
 <details class="g3" id="mc-controlli-vista"><summary>Checks</summary>
-<p>All the project checks, coloured by level. A click on a row selects the module and opens the Pinout. With no problems: «Nessun problema» (No problems). See <a href="#mc-controlli">Checks</a>.</p></details>
+<p>All the project checks, coloured by level. A click on a row selects the module and opens the Pinout. With no problems: «No problems». See <a href="#mc-controlli">Checks</a>.</p></details>
 <details class="g3" id="mc-genera"><summary>Generate</summary>
-<figure class="shot"><img src="../assets/img/mc-genera-en.jpg" alt="MiaConfig Generate view" loading="lazy"><figcaption>Genera (Generate): builds the firmware and uploads it to the board.</figcaption></figure>
+<figure class="shot"><img src="../assets/img/mc-genera-en.jpg" alt="MiaConfig Generate view" loading="lazy"><figcaption>Generate: builds the firmware and uploads it to the board.</figcaption></figure>
 <ul>
-  <li>«Compila firmware» (Build firmware; disabled if there are errors), package «Versione» (Version), the port (USB or PLCs found on the network), «↻ Cerca» (Search), «Carica» (Upload).</li>
-  <li>«Salva file conf» (Save conf files; zip of the firmware configuration) and «Salva configurazione PLC» (Save PLC configuration; <code>&lt;id&gt;-impostazioni.json</code>).</li>
-  <li>«Moduli del firmware» (Firmware modules): which parts go into the firmware (plc, eth, wifi, rtc, io, ulink, modbus, system, web, hmi, usb), chosen from the hardware.</li>
-  <li>The build log (red errors, yellow warnings, green success), then the output files with «Apri cartella» (Open folder) and, at the bottom, the generated files and their content.</li>
+  <li>«Build firmware» (disabled if there are errors), package «Version», the port (USB or PLCs found on the network), «↻ Search», «Upload».</li>
+  <li>«Save conf file» (zip of the firmware configuration) and «Save PLC configuration» (<code>&lt;id&gt;-impostazioni.json</code>).</li>
+  <li>«Firmware modules»: which parts go into the firmware (plc, eth, wifi, rtc, io, ulink, modbus, system, web, hmi, usb), chosen from the hardware.</li>
+  <li>The build log (red errors, yellow warnings, green success), then the output files with «Open folder» and, at the bottom, the generated files and their content.</li>
   <li>Each device has its own job: you can build a panel while a module is uploading, but never two jobs on the same USB port.</li>
 </ul></details>
 <details class="g3" id="mc-seriale"><summary>Serial</summary>
 <ul>
-  <li>The board log from the USB port at 115200 baud, without restarting it. «▶ Apri» (Open) / «■ Chiudi» (Close), «Pulisci» (Clear), «Salva log» (Save log; to <code>uscita/&lt;id&gt;/seriale-&lt;data&gt;.log</code>).</li>
+  <li>The board log from the USB port at 115200 baud, without restarting it. «▶ Open» / «■ Close», «Clear», «Save log» (to <code>uscita/&lt;id&gt;/seriale-&lt;data&gt;.log</code>).</li>
   <li>Error lines in red, warnings in yellow.</li>
   <li>A board crash (Guru Meditation) is decoded automatically with function, file and line, using the firmware from the project's last build.</li>
-  <li>«Carica» (Upload) on the same port closes the monitor.</li>
+  <li>«Upload» on the same port closes the monitor.</li>
 </ul></details>
 <details class="g3" id="mc-rete"><summary>Device search (network)</summary>
 <ul>
-  <li>Visualizza (View) → «Rete (ricerca dispositivi)» (Network (device search), Ctrl+R): the MIAplc boards that respond (UDP 5052, every 5 seconds), even on another network of the PC, because they are reached by MAC.</li>
-  <li>Columns «Tipo» (Type), «Nome» (Name), «IP», «MAC», «Firmware», «Stato» (Status: RUN, STOP, connected to the PLC…), «Vista da» (Seen from).</li>
-  <li>For each board: «Identifica» (Identify; LED for 5 s, on the panel the brightness), «Ping» (tells whether the board is there and whether the firmware responds),
-    «Rete» (Network; changes name, IP, mask and gateway via MAC, even if the board is on another network), «Web» (opens its page; with a protected board MiaConfig logs in with the project key).</li>
+  <li>View → «Network (device search)» (Ctrl+R): the MIAplc boards that respond (UDP 5052, every 5 seconds), even on another network of the PC, because they are reached by MAC.</li>
+  <li>Columns «Type», «Name», «IP», «MAC», «Firmware», «Status» (RUN, STOP, connected to the PLC…), «Seen from».</li>
+  <li>For each board: «Identify» (LED for 5 s, on the panel the brightness), «Ping» (tells whether the board is there and whether the firmware responds),
+    «Network» (changes name, IP, mask and gateway via MAC, even if the board is on another network), «Web» (opens its page; with a protected board MiaConfig logs in with the project key).</li>
   <li>Flags boards that do not respond, respond slowly (over 500 ms) or have file space above 80 %.</li>
 </ul></details>
 </div></details>
 
-<details class="g2" id="mc-moduli"><summary>The modules («Aggiungi modulo» (Add module))</summary><div class="g-body">
+<details class="g2" id="mc-moduli"><summary>The modules («Add module»)</summary><div class="g-body">
 <p>The drop-down at the bottom of the list adds modules. The «⚠» sign means the module is not yet marked as tested on a board, or not yet in the firmware.
 An item is disabled if the chip lacks the peripheral, if you already have the maximum, or if developer mode is needed.
 Tested on a board: Ethernet (W5100, LAN8720), DS3231 clock, digital inputs and outputs, JD9365 display, GT911 touch.</p>
 <details class="g3"><summary>System</summary>
 <table>
   <tr><th>Module</th><th>What it is for, settings</th></tr>
-  <tr><td>Seriale editor (Editor serial)</td><td>Fixed. The editor's serial port; on chips with native USB, «Collegamento» (Connection) UART0 or native USB.</td></tr>
-  <tr><td>Mancanza tensione (Power loss)</td><td>An input that signals when the power supply fails, to save the retentive memory. «Attiva» (Active) low or high. With a wiring example (divider and 2200 µF capacitor, or PC817 optocoupler).</td></tr>
-  <tr><td>Protezione reset USB (USB reset protection)</td><td>An output that prevents USB from resetting the board while it is in RUN. «Livello che isola» (Isolating level) 0 or 1, with a wiring example.</td></tr>
-  <tr><td>HMI core</td><td>Panels only, fixed: screen (JD9365 10.1", EK79007 7", ILI9881C, RGB, SPI…) and touch (GT911, FT5x06, XPT2046), or «Senza schermo: solo via web server» (No screen: web server only).</td></tr>
+  <tr><td>Editor serial</td><td>Fixed. The editor's serial port; on chips with native USB, «Connection» UART0 or native USB.</td></tr>
+  <tr><td>Power loss</td><td>An input that signals when the power supply fails, to save the retentive memory. «Active» low or high. With a wiring example (divider and 2200 µF capacitor, or PC817 optocoupler).</td></tr>
+  <tr><td>USB reset protection</td><td>An output that prevents USB from resetting the board while it is in RUN. «Isolating level» 0 or 1, with a wiring example.</td></tr>
+  <tr><td>HMI core</td><td>Panels only, fixed: screen (JD9365 10.1", EK79007 7", ILI9881C, RGB, SPI…) and touch (GT911, FT5x06, XPT2046), or «No screen: web server only».</td></tr>
 </table></details>
 <details class="g3"><summary>Communications: WiFi</summary>
 <figure class="shot"><img src="../assets/img/mc-wifi-en.jpg" alt="WiFi module in MiaConfig" loading="lazy"><figcaption>The WiFi module: when it is on, the PLC access point (network, password, IP, channel) and router.</figcaption></figure>
 <table>
   <tr><th>Section</th><th>Fields and default values</th></tr>
-  <tr><td>Impostazioni di default (Default settings)</td><td>«WiFi»: «acceso se non c'è Ethernet» (on if there is no Ethernet; default), «acceso» (on), «spento» (off). «Uso del WiFi» (WiFi use): «editor ed esposizione dati» (editor and data exposure; default), «solo editor» (editor only), «solo esposizione dati» (data exposure only).</td></tr>
-  <tr><td>Access point del PLC (PLC access point)</td><td>«Nome rete» (Network name; empty = <code>miaplc-XXXX</code> from the chip), «Password» (8–63 characters), «IP» <code>10.10.10.1</code>, «Canale» (Channel) 6, «Con il router» (With the router): «si chiude quando è collegato» (closes when connected) or «resta aperto» (stays open).</td></tr>
-  <tr><td>Router</td><td>«Collegamento» (Connection) «nessuno» (none) or «a una rete» (to a network): name, password (empty = open network), DHCP or fixed IP with mask, gateway, DNS.</td></tr>
+  <tr><td>Default settings</td><td>«WiFi»: «on if there is no Ethernet» (default), «on», «off». «WiFi usage»: «editor and data exposure» (default), «editor only», «data exposure only».</td></tr>
+  <tr><td>PLC access point</td><td>«Network name» (empty = <code>miaplc-XXXX</code> from the chip), «Password» (8–63 characters), «IP» <code>10.10.10.1</code>, «Channel» 6, «With the router»: «closes when connected» or «stays open».</td></tr>
+  <tr><td>Router</td><td>«Connection» «none» or «to a network»: name, password (empty = open network), DHCP or fixed IP with mask, gateway, DNS.</td></tr>
 </table>
 <p>With protected access, the access point password becomes a random WPA2 password for each board, created by MiaConfig.</p></details>
 <details class="g3"><summary>Communications: Ethernet</summary>
 <ul>
   <li>«Chip»: W5100 and W5500 (SPI, on every chip), LAN8720 and IP101 (RMII, ESP32 and ESP32-P4 only). Other chips are in the catalogue but not yet in the firmware.</li>
-  <li>SPI: «Bus» and the CS, INT (mandatory with the W5500) and RST pins. RMII: «Indirizzo PHY» (PHY address) and the EMAC pins plus MDC, MDIO, RST.</li>
-  <li>«Priorità ricezione» (Receive priority; factory default 17 with uLink, otherwise 15).</li>
-  <li>«Impostazioni di default» (Default settings): Ethernet on or off; fixed address (default <code>192.168.0.10</code>, mask 255.255.255.0, gateway and DNS 192.168.0.1) or DHCP.</li>
+  <li>SPI: «Bus» and the CS, INT (mandatory with the W5500) and RST pins. RMII: «PHY address» and the EMAC pins plus MDC, MDIO, RST.</li>
+  <li>«Receive priority» (factory default 17 with uLink, otherwise 15).</li>
+  <li>«Default settings»: Ethernet on or off; fixed address (default <code>192.168.0.10</code>, mask 255.255.255.0, gateway and DNS 192.168.0.1) or DHCP.</li>
   <li>The W5100 handles TCP/IP and uLink at the same time.</li>
 </ul></details>
 <details class="g3"><summary>Communications: uLink, Data exposure, Modbus, HMI panel</summary>
 <table>
   <tr><th>Module</th><th>What it is for, settings</th></tr>
-  <tr><td>uLink (I/O remoti) (remote I/O)</td><td>I/O modules on the Ethernet cable, with their own frames without TCP/IP: Ethernet is required. «Ruolo» (Role) «PLC (comanda i moduli)» (PLC (controls the modules)) with «Moduli» (Modules) from 1 to 8 (on the P4 up to 64), or «Modulo I/O (comandato da un PLC)» (I/O module (controlled by a PLC)). Each module carries 64 inputs, 64 outputs and 8 REALs.</td></tr>
-  <tr><td>Esposizione dati (Data exposure)</td><td>PLC values read and written by another program on the network (<code>/api/data/</code>).</td></tr>
-  <tr><td>Modbus</td><td>Up to 4. «Tipo» (Type) RTU or TCP, «Ruolo» (Role) master or slave, «Porta» (Port; default 502), «Indirizzo slave» (Slave address) 1–247. Today the firmware has only Modbus TCP, with at most one master and one slave; the master registers are set in the editor.</td></tr>
-  <tr><td>Pannello HMI (HMI panel)</td><td>Developer mode only: the data to the panel (TCP 5050, fast trend UDP 5051), with «Anche via WiFi» (Also via WiFi).</td></tr>
+  <tr><td>uLink (I/O remoti) (remote I/O)</td><td>I/O modules on the Ethernet cable, with their own frames without TCP/IP: Ethernet is required. «Role» «PLC (controls the modules)» with «Modules» from 1 to 8 (on the P4 up to 64), or «I/O module (controlled by a PLC)». Each module carries 64 inputs, 64 outputs and 8 REALs.</td></tr>
+  <tr><td>Data exposure</td><td>PLC values read and written by another program on the network (<code>/api/data/</code>).</td></tr>
+  <tr><td>Modbus</td><td>Up to 4. «Type» RTU or TCP, «Role» master or slave, «Port» (default 502), «Slave address» 1–247. Today the firmware has only Modbus TCP, with at most one master and one slave; the master registers are set in the editor.</td></tr>
+  <tr><td>HMI panel</td><td>Developer mode only: the data to the panel (TCP 5050, fast trend UDP 5051), with «Also via WiFi».</td></tr>
 </table></details>
 <details class="g3"><summary>Buses and devices</summary>
 <table>
   <tr><th>Module</th><th>What it is for, settings</th></tr>
-  <tr><td>Bus SPI (SPI bus)</td><td>«Clock MHz»: moves by itself into the range that suits all devices on the bus. SCK, MOSI, MISO pins. If no clock suits all of them: put the slow devices on another bus.</td></tr>
-  <tr><td>Bus I2C (I2C bus)</td><td>«Clock kHz» 100, 400 or 1000; SDA, SCL. Two devices with the same address give an error.</td></tr>
-  <tr><td>Orologio (Clock)</td><td>RTC on I2C: today the firmware has the DS3231.</td></tr>
-  <tr><td>Scheda SD (SD card), Memoria FRAM (FRAM memory)</td><td>In the catalogue, not yet in the firmware.</td></tr>
+  <tr><td>SPI bus</td><td>«Clock MHz»: moves by itself into the range that suits all devices on the bus. SCK, MOSI, MISO pins. If no clock suits all of them: put the slow devices on another bus.</td></tr>
+  <tr><td>I2C bus</td><td>«Clock kHz» 100, 400 or 1000; SDA, SCL. Two devices with the same address give an error.</td></tr>
+  <tr><td>Clock</td><td>RTC on I2C: today the firmware has the DS3231.</td></tr>
+  <tr><td>SD card, FRAM memory</td><td>In the catalogue, not yet in the firmware.</td></tr>
 </table></details>
 <details class="g3"><summary>Board I/O</summary>
 <table>
   <tr><th>Module</th><th>Settings</th></tr>
-  <tr><td>Ingressi digitali (Digital inputs) / Uscite digitali (Digital outputs)</td><td>From 0 to 64 points, one per GPIO (I0, I1… / Q0, Q1…).</td></tr>
-  <tr><td>Shift register ingressi (Input shift register)</td><td>Up to 4 chains, 1–16 74HC165 ICs each (8 inputs per IC). LOAD and CLK pins (shareable), DATA, INH.</td></tr>
-  <tr><td>Shift register uscite (Output shift register)</td><td>Up to 4 chains, 1–16 74HC595 ICs. DATA, CLK and LATCH pins (shareable), OE, CLR.</td></tr>
-  <tr><td>Ingressi analogici (Analog inputs)</td><td>Chip ADC, 0–20 inputs. «Portata» (Range): 0–950 mV, 0–1250 mV, 0–1750 mV, 0–3100 mV. Automatic factory calibration.</td></tr>
-  <tr><td>Uscite PWM (PWM outputs)</td><td>Up to the chip's limit, «Frequenza Hz» (Frequency, Hz) 1–40000 (default 1000).</td></tr>
-  <tr><td>Uscite analogiche (Analog outputs)</td><td>Chip DAC (ESP32 only, GPIO 25 and 26).</td></tr>
-  <tr><td>LED RGB (WS2812) (RGB LED)</td><td>Up to 4 chains of 16 LEDs: three outputs R, G, B (0–255) per LED.</td></tr>
-  <tr><td>Canale analogico V/mA (Analog channel V/mA)</td><td>Up to 32: a 0–10 V, 0–20 mA or 4–20 mA channel on a chip ADC, an external ADC or an AD5422, with shunt and voltage/current selection bit.</td></tr>
-  <tr><td>Pin ingresso/uscita (Input/output pin)</td><td>Up to 32 pins, direction decided in the PLC tables.</td></tr>
+  <tr><td>Digital inputs / Digital outputs</td><td>From 0 to 64 points, one per GPIO (I0, I1… / Q0, Q1…).</td></tr>
+  <tr><td>Input shift register</td><td>Up to 4 chains, 1–16 74HC165 ICs each (8 inputs per IC). LOAD and CLK pins (shareable), DATA, INH.</td></tr>
+  <tr><td>Output shift register</td><td>Up to 4 chains, 1–16 74HC595 ICs. DATA, CLK and LATCH pins (shareable), OE, CLR.</td></tr>
+  <tr><td>Analog inputs</td><td>Chip ADC, 0–20 inputs. «Range»: 0–950 mV, 0–1250 mV, 0–1750 mV, 0–3100 mV. Automatic factory calibration.</td></tr>
+  <tr><td>PWM outputs</td><td>Up to the chip's limit, «Frequency Hz» 1–40000 (default 1000).</td></tr>
+  <tr><td>Analog outputs</td><td>Chip DAC (ESP32 only, GPIO 25 and 26).</td></tr>
+  <tr><td>RGB LED (WS2812)</td><td>Up to 4 chains of 16 LEDs: three outputs R, G, B (0–255) per LED.</td></tr>
+  <tr><td>Analog channel V/mA</td><td>Up to 32: a 0–10 V, 0–20 mA or 4–20 mA channel on a chip ADC, an external ADC or an AD5422, with shunt and voltage/current selection bit.</td></tr>
+  <tr><td>Input/output pin</td><td>Up to 32 pins, direction decided in the PLC tables.</td></tr>
 </table>
 <p>The maximum is 1024 inputs and 1024 outputs per board.</p></details>
 <details class="g3"><summary>I/O devices on the buses</summary>
 <table>
   <tr><th>Type</th><th>Chip</th></tr>
   <tr><td>ADC esterno (mV) (External ADC (mV))</td><td>ADS1115, ADS1015 (I2C, 4 channels), MCP3208 (SPI, 8), MCP3204 (SPI, 4), PCF8591 (I2C)</td></tr>
-  <tr><td>DAC esterno (External DAC)</td><td>MCP4725 (I2C, 1), GP8403 (I2C, 2), AD5422 (SPI, V/mA), MCP4922 (SPI, 2)</td></tr>
-  <tr><td>Espansore di I/O (I/O expander)</td><td>MCP23017 (I2C, 16 bit), PCF8574 (I2C, 8 bit), MCP23S17 (SPI, 16 bit), with «Direzione dei pin (i/o)» (Pin direction (i/o))</td></tr>
-  <tr><td>Sonda RTD (RTD probe)</td><td>MAX31865 (SPI), ADS122C04 (I2C); PT100 or PT1000, 2, 3 or 4 wires; values in °C</td></tr>
-  <tr><td>Termocoppia (Thermocouple)</td><td>MCP9600 (I2C), MAX31855, MAX31856 (SPI); types K, J, T, N, E, S, R, B</td></tr>
+  <tr><td>External DAC</td><td>MCP4725 (I2C, 1), GP8403 (I2C, 2), AD5422 (SPI, V/mA), MCP4922 (SPI, 2)</td></tr>
+  <tr><td>I/O expander</td><td>MCP23017 (I2C, 16 bit), PCF8574 (I2C, 8 bit), MCP23S17 (SPI, 16 bit), with «Pin direction (i/o)»</td></tr>
+  <tr><td>RTD probe</td><td>MAX31865 (SPI), ADS122C04 (I2C); PT100 or PT1000, 2, 3 or 4 wires; values in °C</td></tr>
+  <tr><td>Thermocouple</td><td>MCP9600 (I2C), MAX31855, MAX31856 (SPI); types K, J, T, N, E, S, R, B</td></tr>
 </table>
 <p>Up to 8 per type. In panels the local I/O become system values of the panel editor (<code>sys.io.in&lt;GPIO&gt;</code>, <code>sys.io.out&lt;GPIO&gt;</code>…).</p></details>
 <details class="g3"><summary>Panel: Display and Touch</summary>
@@ -700,39 +700,39 @@ Tested on a board: Ethernet (W5100, LAN8720), DS3231 clock, digital inputs and o
   <li>Touch: bus, address (GT911 automatic 0x5D or 0x14), axis swap and mirroring, read every 30 ms.</li>
 </ul></details>
 <details class="g3"><summary>Not yet in the firmware</summary>
-<p>Seriale (Serial), Seriale software (Software serial), CAN, LoRa, Modbus RTU, Scheda SD (SD card) and Memoria FRAM (FRAM memory) can already be designed, but the build leaves them out with a warning.</p></details>
+<p>Serial, Software serial, CAN, LoRa, Modbus RTU, SD card and FRAM memory can already be designed, but the build leaves them out with a warning.</p></details>
 </div></details>
 
 <details class="g2" id="mc-controlli"><summary>Checks: errors, warnings, info</summary><div class="g-body">
 <table>
   <tr><th>Level</th><th>Meaning</th></tr>
-  <tr><td>Grave (Error)</td><td>The firmware is neither generated nor built: «Compila firmware» (Build firmware), «Carica» (Upload), configuration saves and «Carica tutto» (Upload all) skip that board.</td></tr>
-  <tr><td>Avviso (Warning)</td><td>To be checked, it builds anyway.</td></tr>
+  <tr><td>Serious</td><td>The firmware is neither generated nor built: «Build firmware», «Upload», configuration saves and «Upload all» skip that board.</td></tr>
+  <tr><td>Warning</td><td>To be checked, it builds anyway.</td></tr>
   <tr><td>Info</td><td>To be aware of.</td></tr>
 </table>
 <details class="g3"><summary>Examples of project checks</summary>
 <ul>
-  <li>Pins: «pin mancante» (missing pin), «GPIO… riservato» (GPIO… reserved), «solo ingresso» (input only), «solo analogico» (analog only), «non ha l'ADC» (has no ADC), pin used by two signals, boot pin («il segnale collegato non deve tenerlo al livello sbagliato» (the connected signal must not hold it at the wrong level)), ADC2 that cannot be read with WiFi on.</li>
+  <li>Pins: «pin missing», «GPIO… reserved», «input only», «analog only», «has no ADC», pin used by two signals, boot pin («the connected signal must not hold it at the wrong level»), ADC2 that cannot be read with WiFi on.</li>
   <li>Modules: chip without radio or without DAC, too many modules, bus not selected, values out of range, developer-mode-only features.</li>
   <li>Network: gateway outside the network, non-private access point IP, password from 8 to 63 characters, router network equal to the access point network.</li>
   <li>uLink without Ethernet, invalid network name, more than 1024 inputs or outputs, SPI bus without a clock that suits all, two I2C devices with the same address.</li>
-  <li>Firmware: chip without a base firmware, firmware that does not fit in the partition, little work memory, crash risk from Misura (Measure) (below 7 KB of RAM under load or stack below 256 B: build blocked).</li>
+  <li>Firmware: chip without a base firmware, firmware that does not fit in the partition, little work memory, crash risk from Measure (below 7 KB of RAM under load or stack below 256 B: build blocked).</li>
 </ul></details>
 <details class="g3"><summary>Checks between the devices of the configuration</summary>
 <ul>
   <li>Device file missing, address invalid or used twice, module without a PLC, uLink name invalid or repeated, program not readable.</li>
-  <li>«da allineare» (to be aligned) warnings (uLink, program I/O tables, pre-pairing, PLC IP in panels): «Allinea le schede» (Align the boards) fixes them.</li>
+  <li>«to be aligned» warnings (uLink, program I/O tables, pre-pairing, PLC IP in panels): «Align the boards» fixes them.</li>
 </ul></details>
 </div></details>
 
 <details class="g2" id="mc-compila"><summary>Building and uploading</summary><div class="g-body">
 <details class="g3"><summary>Build firmware</summary>
 <ul>
-  <li>Builds the project as it is now. The log goes to <code>uscita/&lt;id&gt;/compilazione.log</code>; at the end «OK: compilazione riuscita in N s» (OK: build succeeded in N s) or «ERRORE: compilazione NON riuscita» (ERROR: build NOT successful).</li>
+  <li>Builds the project as it is now. The log goes to <code>uscita/&lt;id&gt;/compilazione.log</code>; at the end «OK: build succeeded in N s» or «ERROR: build NOT successful».</li>
   <li>The first time it starts from scratch (about 900 steps). With the base ready it redoes only what changes (about 70 steps).</li>
-  <li><b>Firmware base in the background</b> (active by default): as soon as a device has its hardware, MiaConfig builds it at low priority, one at a time, and stops when a real build starts.
-    The states («base in coda» (base queued), «base pronta» (base ready), «base: aspetta che non ci siano errori gravi» (base: waiting until there are no errors)…) are shown in the tree.</li>
-  <li>«Verifica compilazione» (Check build) builds a device right away and tells you whether there are errors and where. «Compila tutto» (Build all) rebuilds all devices before «Carica tutto» (Upload all).</li>
+  <li><b>active by default</b>: as soon as a device has its hardware, MiaConfig builds it at low priority, one at a time, and stops when a real build starts.
+    The states («base queued», «base ready», «base: waiting until there are no serious errors»…) are shown in the tree.</li>
+  <li>«Verify build» builds a device right away and tells you whether there are errors and where. «Build all» rebuilds all devices before «Upload all».</li>
 </ul></details>
 <details class="g3"><summary>The output files</summary>
 <table>
@@ -745,7 +745,7 @@ Tested on a board: Ethernet (W5100, LAN8720), DS3231 clock, digital inputs and o
   <tr><td><code>&lt;id&gt;-&lt;versione&gt;.miahmifw</code>, <code>hmi-c6-wifi.bin</code></td><td>Panel: firmware and web pages; firmware of the C6 WiFi module.</td></tr>
 </table>
 <p>The first installation erases the board's program, settings and files.</p></details>
-<details class="g3"><summary>Uploading a board (Genera (Generate) → Carica (Upload))</summary>
+<details class="g3"><summary>Uploading a board (Generate → Upload)</summary>
 <ul>
   <li><b>Via USB</b>: builds and writes <code>-completo.bin</code> from 0x0 at 460800 baud. Erases program, settings and files. If the board does not connect: hold <b>BOOT</b> and press <b>RESET</b>.</li>
   <li><b>Over the network</b> (board that already has the MIAplc firmware): the PLC goes to STOP, the new firmware goes into the free slot, the editor files are updated, the PLC restarts in STOP. Program and settings are kept.
@@ -755,19 +755,19 @@ Tested on a board: Ethernet (W5100, LAN8720), DS3231 clock, digital inputs and o
 </ul></details>
 <details class="g3"><summary>Upload all</summary>
 <ol>
-  <li>Each device is paired with its board: first by saved MAC, then by the project the board says it has. Free boards are recognised with «Identifica» (Identify) and chosen in the drop-down.</li>
-  <li>«Controlla» (Check) tells you what would change without touching anything.</li>
-  <li>«Carica tutto» (Upload all) → «Conferma: carica N schede» (Confirm: upload N boards): all to STOP, firmware and web files of the I/O modules, then of the panels, then of the PLCs; only if all firmware is fine, the PLC programs and the panel projects.</li>
+  <li>Each device is paired with its board: first by saved MAC, then by the project the board says it has. Free boards are recognised with «Identify» and chosen in the drop-down.</li>
+  <li>«Check» tells you what would change without touching anything.</li>
+  <li>«Upload all» → «Confirm: upload N boards»: all to STOP, firmware and web files of the I/O modules, then of the panels, then of the PLCs; only if all firmware is fine, the PLC programs and the panel projects.</li>
   <li>What is already the same is not uploaded again. A device with errors is skipped.</li>
-  <li>At the end the PLCs stay in STOP: «RUN dei PLC» (RUN the PLCs) puts them back in RUN.</li>
+  <li>At the end the PLCs stay in STOP: «PLC RUN» puts them back in RUN.</li>
 </ol>
-<p>A PLC or a module without a board on the network is uploaded with «Carica via USB» (Upload via USB). With protected access MiaConfig also sends the modules' µLink keys to their PLC and the secret for the PLC–panel connection.</p></details>
+<p>A PLC or a module without a board on the network is uploaded with «Upload via USB». With protected access MiaConfig also sends the modules' µLink keys to their PLC and the secret for the PLC–panel connection.</p></details>
 <details class="g3"><summary>Import from PLC</summary>
 <p>Searches for PLCs on the network (at most 5 seconds) and opens the hardware project the chosen one's firmware was built with. It works with firmware built by MiaConfig 0.1.95 onwards.
-The imported project opens without a file: save it with «Salva» (Save).</p></details>
+The imported project opens without a file: save it with «Save».</p></details>
 <details class="g3"><summary>Offline panel editor</summary>
-<p>From the right-click menu on a panel: «Editor del pannello (offline)» (Panel editor (offline)) opens in the browser the panel editor on the files in its folder (<code>.miahmi</code> project, images, variables of its PLC's program).
-The parts that need the real panel (firmware, WiFi, clock, microSD, USB stick) reply «solo con il pannello collegato» (only with the panel connected).</p></details>
+<p>From the right-click menu on a panel: «Panel editor (offline)» opens in the browser the panel editor on the files in its folder (<code>.miahmi</code> project, images, variables of its PLC's program).
+The parts that need the real panel (firmware, WiFi, clock, microSD, USB stick) reply «only with the panel connected».</p></details>
 </div></details>
 
 <details class="g2" id="mc-accesso"><summary>Board access and security</summary><div class="g-body">
@@ -785,20 +785,20 @@ Without a signature only the basic information and the editor files can be read.
   <li>It contains the fingerprint of the administrator password, the project access key, and for each board the recovery password, the access point WPA2 password, the µLink key and the PLC–panel secret, plus the authority for the https certificates.</li>
   <li>The previous copy is kept in <code>access.miapwd.bak</code>. MiaConfig adds it to <code>.gitignore</code>: it must never go into a repository.</li>
 </ul></details>
-<details class="g3"><summary>The «Accesso alle schede…» (Board access…) window</summary>
+<details class="g3"><summary>The «Board access…» window</summary>
 <ul>
   <li>Status: password set, project access key, https certificate.</li>
-  <li>«Cambia la password di amministratore…» (Change the administrator password…), then «Manda la password alle schede» (Send the password to the boards) to write it to every board that responds (until you send it, the boards keep the previous one).</li>
-  <li>Table of boards with «Password di recupero» (Recovery password) and «WPA2 access point» hidden («Mostra» (Show) to see them), «Copia recupero» (Copy recovery) and «Nuovo recupero» (New recovery; creates a new one and writes it to the board; the old one is no longer valid).</li>
-  <li>«Installa il certificato https su questo PC» (Install the https certificate on this PC): the browser no longer warns about the panels; the <code>miaconfig-ca.cer</code> file is for other PCs and tablets.</li>
+  <li>«Change administrator password…», then «Send the password to the boards» to write it to every board that responds (until you send it, the boards keep the previous one).</li>
+  <li>Table of boards with «Recovery password» and «WPA2 access point» hidden («Show» to see them), «Copy recovery» and «New recovery» (creates a new one and writes it to the board; the old one is no longer valid).</li>
+  <li>«Install the https certificate on this PC»: the browser no longer warns about the panels; the <code>miaconfig-ca.cer</code> file is for other PCs and tablets.</li>
 </ul></details>
 <details class="g3"><summary>Commissioning a new board</summary>
 <p>During the upload MiaConfig writes into the firmware the recovery password, the access point WPA2 password and the board's µLink key.
 Then it logs in, sets the administrator password and the project key, and immediately changes the recovery password. On a board already in service, over the network, the keys travel encrypted inside the session.</p></details>
 <details class="g3"><summary>Forgotten password or lost file</summary>
 <ul>
-  <li>Forgotten administrator password: in the first 10 minutes after power-on you can log in from the board's web page with the recovery password (in «Accesso alle schede…» (Board access…) → «Mostra» (Show)) and choose a new one.
-    Then in MiaConfig «Cambia la password di amministratore…» (Change the administrator password…) and «Manda la password alle schede» (Send the password to the boards).</li>
+  <li>Forgotten administrator password: in the first 10 minutes after power-on you can log in from the board's web page with the recovery password (in «Board access…» → «Show») and choose a new one.
+    Then in MiaConfig «Change administrator password…» and «Send the password to the boards».</li>
   <li>MiaConfig still logs in with the project key, even without knowing the password.</li>
   <li>Lost file: there is <code>access.miapwd.bak</code>. Without either of them, the board is put back into service by uploading it again via USB, which erases program and settings.</li>
   <li>Too many wrong attempts: the board makes you wait a few seconds before trying again.</li>
@@ -806,7 +806,7 @@ Then it logs in, sets the administrator password and the project key, and immedi
 <details class="g3"><summary>Panel https certificates and µLink keys</summary>
 <ul>
   <li>Each configuration has its own authority (CA). The panel's private key is created on the panel and never leaves it: MiaConfig only signs the certificate (800 days, renewed when fewer than 60 days remain).</li>
-  <li>Each µLink module has its own key; «Carica tutto» (Upload all) sends the PLC the keys of its modules.</li>
+  <li>Each µLink module has its own key; «Upload all» sends the PLC the keys of its modules.</li>
 </ul></details>
 </div></details>
 
@@ -815,7 +815,7 @@ Then it logs in, sets the administrator password and the project key, and immedi
   <tr><th>File or folder</th><th>What it contains</th></tr>
   <tr><td><code>.mia</code> (configuration)</td><td>The devices of the installation, names, comments, PLCs, uLink names, board MACs.</td></tr>
   <tr><td><code>.miadev</code> (device)</td><td>The hardware of one board. In Advanced the name becomes <code>&lt;nome&gt;-&lt;CRC&gt;.miadev</code>.</td></tr>
-  <tr><td><code>.miaboard</code></td><td>A ready-made board to reuse («Salva come scheda», save as board).</td></tr>
+  <tr><td><code>.miaboard</code></td><td>A ready-made board to reuse («Save as board»).</td></tr>
   <tr><td><code>.miaplcfw</code>, <code>.miaiofw</code>, <code>.miahmifw</code></td><td>Firmware package of a PLC, of an I/O module, of an HMI panel.</td></tr>
   <tr><td><code>.miaplcbk</code>, <code>.miaiobk</code></td><td>Backup of a PLC, of an I/O module (from the editor).</td></tr>
   <tr><td><code>.miaplc</code></td><td>The PLC program (MIAplc editor), in the PLC folder.</td></tr>
@@ -832,15 +832,15 @@ Then it logs in, sets the administrator password and the project key, and immedi
 <table>
   <tr><th>Problem</th><th>What to do</th></tr>
   <tr><td>The board does not connect via USB</td><td>Check the port; hold BOOT and press RESET, then try again.</td></tr>
-  <tr><td>«niente da caricare: prima compila» (nothing to upload: build first)</td><td>Press «Compila firmware» (Build firmware).</td></tr>
-  <tr><td>«il firmware cambia le partizioni: serve il caricamento via USB» (the firmware changes the partitions: upload via USB is needed)</td><td>Upload once via USB.</td></tr>
-  <tr><td>No board found on the network</td><td>«↻ Cerca» (Search); in the device search «Ping» tells you whether the problem is the network (cable, address) or the firmware.</td></tr>
-  <tr><td>«spazio dei file al N %» (file space at N %)</td><td>Above 80 % a Download or an editor update may not fit.</td></tr>
-  <tr><td>Crash risk, build blocked</td><td>Remove modules, or measure the board (Memoria (Memory) → «Misura» (Measure)) to get the real values.</td></tr>
+  <tr><td>«nothing to upload: build first»</td><td>Press «Build firmware».</td></tr>
+  <tr><td>«the firmware changes the partitions: upload via USB is needed»</td><td>Upload once via USB.</td></tr>
+  <tr><td>No board found on the network</td><td>«↻ Search»; in the device search «Ping» tells you whether the problem is the network (cable, address) or the firmware.</td></tr>
+  <tr><td>«file space at N %»</td><td>Above 80 % a Download or an editor update may not fit.</td></tr>
+  <tr><td>Crash risk, build blocked</td><td>Remove modules, or measure the board (Memory → «Measure») to get the real values.</td></tr>
   <tr><td>Two devices with the same name build together</td><td>Give each board a different identifier.</td></tr>
 </table>
-<p>Tips: use «Assegna pin liberi» (Assign free pins), put slow SPI devices on another bus, leave the firmware base in the background active and,
-after changing devices or links, run «Allinea le schede» (Align the boards), «Compila tutto» (Build all) and «Carica tutto…» (Upload all…).</p></div></details>
+<p>Tips: use «Assign free pins», put slow SPI devices on another bus, leave the firmware base in the background active and,
+after changing devices or links, run «Align the boards», «Build all» and «Upload all…».</p></div></details>
 </details>
 
 <details class="g1" id="editor">

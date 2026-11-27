@@ -65,7 +65,7 @@
 </aside>
 <article>
 
-<p class="note">MiaConfig is in Italian for now. In this manual the Italian label comes first, with the English meaning in brackets.</p>
+<p class="note">MiaConfig speaks English: if it opens in another language, choose 🌐 menu → Select → English. The labels in this manual are the ones you see on screen.</p>
 
 <h2 id="serve">What you need</h2>
 <table>
@@ -88,8 +88,8 @@ On Windows double click <code>avvia.bat</code>: the first time it prepares its o
 On Linux and macOS follow the README. Nothing is installed in the system: everything stays in its folder.</p>
 
 <h2 id="h2">2 · New project</h2>
-<p>On the <b>Nuovo progetto</b> (new project) page keep <kbd>PLC</kbd>, type a name, choose the family <kbd>ESP32 (classico)</kbd> and the module
-<b>ESP32-WROOM-32E / 32UE</b>. <kbd>Crea</kbd> (create).</p>
+<p>In the <b>New device</b> window keep <kbd>PLC</kbd>, type a name, choose the family <kbd>ESP32 (classic)</kbd> and the module
+<b>ESP32-WROOM-32E / 32UE</b>. <kbd>Add</kbd>.</p>
 <figure class="shot" style="max-width:480px"><img src="../assets/img/mc-nuovo-en.jpg" alt="MiaConfig, new project: PLC, ESP32 classic family, WROOM-32E module" loading="lazy"></figure>
 <p>The project already has the serial port for the editor (GPIO 1 and 3), WiFi, digital inputs and outputs. On the left the list of modules,
 in the middle the chip with its pins, on the right the settings of the chosen module.</p>
@@ -97,44 +97,44 @@ in the middle the chip with its pins, on the right the settings of the chosen mo
 You will need it to log in to the board's editor. MiaConfig creates the board's other passwords by itself.</p>
 
 <h2 id="h3">3 · Digital inputs</h2>
-<p>Click <b>Ingressi digitali</b> (digital inputs) on the left and set <b>Ingressi</b> = <code>3</code>. MiaConfig picks free, suitable pins (GPIO, the chip's pins) by itself:
-<code>I0</code> → GPIO34, <code>I1</code> → GPIO35, <code>I2</code> → GPIO36. In the <b>Commento</b> (comment) column write what they are for:
+<p>Click <b>Digital inputs</b> on the left and set <b>Inputs</b> = <code>3</code>. MiaConfig picks free, suitable pins (GPIO, the chip's pins) by itself:
+<code>I0</code> → GPIO34, <code>I1</code> → GPIO35, <code>I2</code> → GPIO36. In the <b>Comment</b> column write what they are for:
 you will find them in the pinout and in the editor's point table.</p>
 <figure class="shot"><img src="../assets/img/mc-ingressi-en.jpg" alt="MiaConfig, ESP32 pinout with three digital inputs on GPIO34, 35 and 36" loading="lazy">
   <figcaption>The PLC inputs are the pins in list order: <code>I0</code> in the ladder is the first one, here GPIO34.</figcaption></figure>
 <p>To change a pin choose another GPIO from the list: unsuitable ones (flash, boot, already used) are flagged.</p>
 
 <h2 id="h4">4 · Digital outputs</h2>
-<p><b>Uscite digitali</b> (digital outputs) → <b>Uscite</b> = <code>3</code>: <code>Q0</code> → GPIO16, <code>Q1</code> → GPIO17, <code>Q2</code> → GPIO18.</p>
+<p><b>Digital outputs</b> → <b>Outputs</b> = <code>3</code>: <code>Q0</code> → GPIO16, <code>Q1</code> → GPIO17, <code>Q2</code> → GPIO18.</p>
 <figure class="shot"><img src="../assets/img/mc-uscite-en.jpg" alt="MiaConfig, three digital outputs on GPIO16, 17 and 18" loading="lazy"></figure>
 
 <h2 id="h5">5 · WiFi</h2>
 <p>With WiFi the board creates its own network (it acts as an access point): the PC connects straight to it, no router needed. Keep the defaults.</p>
 <table>
   <tr><th>Setting</th><th>Default</th></tr>
-  <tr><td>Nome rete (network name)</td><td><code>miaplc-XXXX</code> (the last digits come from the chip)</td></tr>
-  <tr><td>Password</td><td>random and different for every board: MiaConfig creates it. You see it in «Accesso alle schede…» (Board access…) → «Mostra» (Show), WPA2 access point column</td></tr>
+  <tr><td>Network name</td><td><code>miaplc-XXXX</code> (the last digits come from the chip)</td></tr>
+  <tr><td>Password</td><td>random and different for every board: MiaConfig creates it. You see it in «Board access…» → «Show», WPA2 access point column</td></tr>
   <tr><td>PLC IP</td><td><code>10.10.10.1</code></td></tr>
 </table>
 <figure class="shot"><img src="../assets/img/mc-wifi-en.jpg" alt="MiaConfig, WiFi settings: the PLC access point" loading="lazy"></figure>
 
 <h2 id="h6">6 · Check</h2>
-<p><b>Mappa I/O</b> (I/O map) sums up inputs and outputs with their pins. At the top the counters <b>gravi / avvisi / info</b>
-(errors / warnings / info) must show <b>0 gravi</b>: with an error the firmware does not build, and <b>Controlli</b> (checks) says what to fix.
-<kbd>Salva</kbd> (save) to keep the project (<code>.miadev</code>).</p>
+<p><b>I/O map</b> sums up inputs and outputs with their pins. At the top the counters <b>serious / warnings / info</b>
+must show <b>0 serious</b>: with a serious error the firmware does not build, and <b>Checks</b> says what to fix.
+<kbd>Save</kbd> to keep the project (<code>.miadev</code>).</p>
 <figure class="shot"><img src="../assets/img/mc-mappa-en.jpg" alt="MiaConfig, I/O map with three inputs and three outputs" loading="lazy"></figure>
 
 <h2 id="h7">7 · Build and load</h2>
-<p>Connect the board to the PC with the USB cable and open <b>Genera</b> (generate).</p>
+<p>Connect the board to the PC with the USB cable and open <b>Generate</b>.</p>
 <ol>
-  <li>Press <kbd>↻ Cerca</kbd> (search) and choose the board's port (<code>COMx</code> on Windows, <code>/dev/ttyUSB0</code> on Linux).</li>
-  <li>Press <kbd>Carica</kbd> (load): MiaConfig builds the firmware and writes it to the board. The first time it downloads ESP-IDF, the compilers and the
+  <li>Press <kbd>↻ Search</kbd> and choose the board's port (<code>COMx</code> on Windows, <code>/dev/ttyUSB0</code> on Linux).</li>
+  <li>Press <kbd>Upload</kbd>: MiaConfig builds the firmware and writes it to the board. The first time it downloads ESP-IDF, the compilers and the
       MIAplc firmware: it takes a while, later only a few minutes.</li>
 </ol>
-<figure class="shot"><img src="../assets/img/mc-genera-en.jpg" alt="MiaConfig, Genera page with build firmware, port and load" loading="lazy"></figure>
+<figure class="shot"><img src="../assets/img/mc-genera-en.jpg" alt="MiaConfig, Generate page with Build firmware, port and Upload" loading="lazy"></figure>
 <p class="note">Loading over USB erases the PLC's program, settings and files: fine on a new board. To update a PLC already in use, pick its
-«rete» (network) entry in the port list: program and settings are kept.<br>
-Alternatively: <kbd>Compila firmware</kbd> (build firmware) creates the <code>.miaplcfw</code> package in <code>uscita/</code>, which you load from the editor
+«network» entry in the port list: program and settings are kept.<br>
+Alternatively: <kbd>Build firmware</kbd> creates the <code>.miaplcfw</code> package in <code>uscita/</code>, which you load from the editor
 (Connection → Firmware).</p>
 
 <h2 id="cablaggio">8 · Wiring</h2>
@@ -162,7 +162,7 @@ Alternatively: <kbd>Compila firmware</kbd> (build firmware) creates the <code>.m
 <h2 id="h9">9 · Open the board's editor</h2>
 <ol>
   <li>Plug the USB cable back in (or a USB power supply): the board starts.</li>
-  <li>From the PC connect to the WiFi network <code>miaplc-XXXX</code> with the board's WPA2 password (in MiaConfig: «Accesso alle schede…» (Board access…) → «Mostra» (Show)).</li>
+  <li>From the PC connect to the WiFi network <code>miaplc-XXXX</code> with the board's WPA2 password (in MiaConfig: «Board access…» → «Show»).</li>
   <li>In the browser open <code>http://10.10.10.1</code>: it is the same editor as the simulator, but now it talks to the real board.</li>
   <li>Log in with the administrator password you chose in MiaConfig.</li>
 </ol>
