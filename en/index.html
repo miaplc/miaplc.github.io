@@ -21,7 +21,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase()});var it=L.some(function(x){return x.slice(0,2)==="it"}),first=L[0].slice(0,2)==="it";if(first){location.replace("../"+location.search+location.hash)}}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=4d9138dd">
+<link rel="stylesheet" href="../assets/css/style.css?v=7a657c50">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -38,7 +38,7 @@
     <span class="kick">PLC · HMI · Remote I/O · Configurator</span>
     <h1>Built like an industrial PLC.<br><span>Open to everyone.</span></h1>
     <p class="lead">MIAplc is a complete automation ecosystem: PLC, operator panel, real-time remote I/O and hardware configurator. It runs on ESP32 boards that cost a few euros, you program it in <b>ladder</b> from your browser, and it asks for no licence at all.</p>
-    <p>A thousand networks in under a millisecond. Eight megabytes of program. Remote I/O in under half a millisecond. These are not promises: they are <a href="prestazioni.html">measurements, published one by one</a>.</p>
+    <p>A thousand networks in under a millisecond, on an ESP32 that costs a few euros. Signed remote I/O in about a millisecond. These are not promises: they are <a href="prestazioni.html">measurements, published board by board</a>.</p>
     <div class="btns">
       <a class="btn pri" href="provami.html">▶ Try it in your browser</a>
       <a class="btn" href="prestazioni.html">See the numbers</a>
@@ -48,19 +48,28 @@
   <figure class="shot hero-shot"><img src="../assets/img/editor-online-en.jpg" alt="MIAplc editor in Online view with a motor start/stop ladder program">
     <figcaption>MIAplc editor, Online view: served by the PLC itself. Green means it conducts, right now.</figcaption></figure>
 </div>
-<div class="wrap"><div class="stats hero-stats">
-    <div class="stat"><em class="m">measured</em><b>0.92 ms</b><span>1000 ladder networks in one scan, on an ESP32 that costs a few euros</span></div>
-    <div class="stat"><em class="m">measured</em><b>0.55–0.67 ms</b><span>round trip of a µLink module, with every frame signed</span></div>
-    <div class="stat"><em class="z">built in</em><b>8 MB</b><span>of program on ESP32-P4: room for a whole department, not just one machine</span></div>
-    <div class="stat"><em class="z">built in</em><b>€0</b><span>in licences. Nothing to install: the editor lives inside the PLC</span></div>
-</div></div></section>
+<div class="wrap hero-boards">
+  <div class="board-row"><div class="board-name"><b>ESP32</b><span>Olimex ESP32-EVB board</span></div>
+  <div class="stats hero-stats">
+    <div class="stat"><em class="m">measured</em><b>0.92 ms</b><span>1000 ladder networks in one scan</span></div>
+    <div class="stat"><em class="m">measured</em><b>~1.1 ms</b><span>round trip of a µLink module, signed frame</span></div>
+    <div class="stat"><em class="z">limit</em><b>39 KB</b><span>of running program, with Ethernet only</span></div>
+  </div></div>
+  <div class="board-row"><div class="board-name"><b>ESP32-P4</b><span>board with PSRAM</span></div>
+  <div class="stats hero-stats">
+    <div class="stat"><em class="s">estimate</em><b>≈ 0.5 ms</b><span>1000 ladder networks in one scan</span></div>
+    <div class="stat"><em class="m">measured</em><b>0.55–0.67 ms</b><span>round trip of a µLink module, signed frame</span></div>
+    <div class="stat"><em class="z">limit</em><b>8 MB</b><span>of program: room for a whole department</span></div>
+  </div></div>
+  <p class="small mut" style="margin-top:14px">The same three figures for each board. Where it says "estimate" the value is calculated, not measured: details are in <a href="prestazioni.html">Performance</a>.</p>
+</div></section>
 
 <section class="manifesto"><div class="wrap">
   <div class="sec-h"><span class="tag">No half measures</span><h2>This is not a toy. It is a PLC.</h2>
     <p class="mut">Every choice in MIAplc comes from ten years of commissioning real plants. Four things that are not up for negotiation.</p></div>
   <div class="cards">
     <div class="card pillar"><h3>Stability</h3><p>A supervised scan cycle: past the time limit the PLC goes to STOP, as a PLC must. With the editor Online and the module pages open, 199,691 signed µLink exchanges per module: no wrong signature.</p></div>
-    <div class="card pillar"><h3>Power</h3><p>The virtual machine runs a network in 0.79 µs. On the P4 ladder becomes machine code: 5.4 times faster on a 4.3 MB program, executed in 38.9 ms.</p></div>
+    <div class="card pillar"><h3>Power</h3><p>On the ESP32 the virtual machine runs a network in 0.79 µs. On the P4 ladder becomes machine code: 5.4 times faster on a 4.3 MB program, executed in 38.9 ms.</p></div>
     <div class="card pillar"><h3>Completeness</h3><p>PLC, touch panel, remote I/O and configurator come from the same project and speak the same language. No parts from different brands to force together.</p></div>
     <div class="card pillar"><h3>Security</h3><p>Signed updates, password access, protected commands, a software bill of materials (SBOM) at every build. Designed with the Cyber Resilience Act in mind, not patched afterwards.</p></div>
   </div>
@@ -274,7 +283,7 @@
       <li><a href="index.html#perche">Why MIAplc</a></li><li><a href="wiki.html">Wiki</a></li>
       <li><a href="esempi.html">Examples</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="guida-esempi.html">Manual: build the examples</a></li><li><a href="guida-hardware.html">Manual: hardware</a></li><li><a href="prestazioni.html">Performance</a></li><li><a href="provami.html">Simulator</a></li><li><a href="index.html#prossimi-passi">Next steps</a></li><li><a href="versioni.html">Versions</a></li><li><a href="sostieni.html">Support the project</a></li></ul></div>
     <div><h4>Information</h4><ul>
-      <li><a href="certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="marchio.html">Trademark</a></li><li><a href="conformita.html">Compliance</a></li><li><a href="privacy.html">Privacy and cookies</a></li></ul></div>
+      <li><a href="certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="marchio.html">Trademark</a></li><li><a href="licenze.html">Licences</a></li><li><a href="conformita.html">Compliance</a></li><li><a href="privacy.html">Privacy and cookies</a></li></ul></div>
     <div><h4>Contact</h4><ul>
       <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
       <li>🚧 GitHub (code public in early 2027)</li>
@@ -283,9 +292,10 @@
       <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
     </ul></div>
   </div>
-  <div class="legal">© 2026 Denys Momotenko · MIAplc™ is a <a href="marchio.html">filed trademark</a> · Software licence under review ·
+  <div class="legal">© 2026 Denys Momotenko · MIAplc™ is a <a href="marchio.html">filed trademark</a> · software under <a href="licenze.html">GPLv3</a> ·
     MIAplc is an independent project; third-party product names and trademarks belong to their respective owners.
-    MIAplc is not a safety device: do not use it for safety functions of machines or plants.</div>
+    MIAplc is not a safety device: do not use it for safety functions of machines or plants.
+    Site last updated: 30 November 2026.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

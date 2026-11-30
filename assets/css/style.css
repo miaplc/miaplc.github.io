@@ -436,3 +436,12 @@ table.cmp thead .us{color:var(--cy);border-top:2px solid var(--cy);border-radius
 table.cmp tbody tr:last-child .us{border-bottom:2px solid var(--cy);color:var(--warn)}
 .cta-band.call{margin-top:44px;padding:48px 24px}
 @media(max-width:600px){.hero-stats .stat b{font-size:1.5rem}}
+
+/* prima pagina 30-11-2026: una riga di numeri per scheda, mai schede mischiate */
+.hero-boards{margin-top:44px}
+.board-row{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:stretch;margin-bottom:14px}
+.board-name{display:flex;flex-direction:column;justify-content:center;border-left:3px solid var(--cy);padding-left:14px}
+.board-name b{font-size:1.35rem;color:#fff;letter-spacing:-.01em}
+.board-name span{color:var(--mut);font-size:.85rem;margin-top:4px}
+.board-row .hero-stats{margin-top:0;grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){.board-row{grid-template-columns:1fr;gap:8px;margin-bottom:22px}.board-row .hero-stats{grid-template-columns:1fr}}
