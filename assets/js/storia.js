@@ -50,7 +50,7 @@ function posto(b){ // il suo posto di riposo: un arco sopra il cursore, che si s
 function passo(dt,t){ var L=[], id; for(id in B) L.push(B[id]);
   L.forEach(function(b){ var p=posto(b); b.a+=((b.via?0:1)-b.a)*Math.min(1,dt*8); b.pop+=(0-b.pop)*Math.min(1,dt*6);
     b.vx+=(p[0]-b.x)*14*dt; b.vy+=(p[1]-b.y)*14*dt;
-    if(!fermo){ b.vx+=Math.cos(t*0.9+b.fase)*16*dt; b.vy+=Math.sin(t*1.3+b.fase*1.7)*16*dt; }
+    b.vx+=Math.cos(t*0.9+b.fase)*16*dt; b.vy+=Math.sin(t*1.3+b.fase*1.7)*16*dt;
     var s=Math.pow(0.08,dt); b.vx*=s; b.vy*=s; b.x+=b.vx*dt; b.y+=b.vy*dt; });
   for(var r=0;r<14;r++){ if(r) L.forEach(muri); for(var i=0;i<L.length;i++) for(var j=i+1;j<L.length;j++){ var a=L[i], b=L[j]; if(a.via||b.via) continue;
     var kx=1/(a.rx+b.rx+6), ky=1/(a.ry+b.ry+6), dx=(b.x-a.x)*kx, dy=(b.y-a.y)*ky, d=Math.sqrt(dx*dx+dy*dy);
