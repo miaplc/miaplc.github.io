@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Example projects — MIAplc</title>
+<meta name="description" content="Ladder example projects for MIAplc to open in the simulator: motor start/stop, traffic light, relay music.">
+<meta property="og:title" content="Example projects — MIAplc">
+<meta property="og:description" content="Ladder example projects for MIAplc to open in the simulator: motor start/stop, traffic light, relay music.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/uk/esempi.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/esempi.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/esempi.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/esempi.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/esempi.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/esempi.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/esempi.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/esempi.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/esempi.html">
+<link rel="canonical" href="https://www.miaplc.it/uk/esempi.html">
+<meta name="theme-color" content="#050c1c">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=1dc010aa">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Чому</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html" class="on">Приклади</a><a href="../en/prestazioni.html">Швидкодія</a><a href="versioni.html">Оновлення</a><a href="index.html#contatti">Контакти</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Спробувати</a><details class="langs"><summary class="lang" title="Українська">UK</summary><div class="langs-list"><a href="../esempi.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/esempi.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/esempi.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/esempi.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/esempi.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/esempi.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Приклади</span><h1>Приклади проєктів</h1>
+    <p class="lead">Готові програми, які можна відкрити й подивитися в роботі: від найпростішої, двигуна, що запускається й зупиняється, до найбільшої, рибної ферми.</p>
+    <p class="mut">Вони відкриваються в симуляторі, у вашому браузері, без плати. У симуляторі їх також можна знайти під <b>📂 Open</b>. Маєте плату? Завантажте файл <code>.miaplc</code> і відкрийте його в редакторі плати.</p></div>
+
+
+  <a class="card feature" href="../en/belacqua.html">
+    <img src="../esempi/belacqua/img/hmi-overview.png" alt="Belacqua: панель із 20 басейнами" loading="lazy">
+    <div><div class="meta">Повний приклад · ПЛК + 2 модулі µLink + панель HMI</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Belacqua: 100 осетрів у 20 басейнах</h3>
+      <p>Повноцінна ферма, де вода рухається замкненим контуром. ПЛК керує киснем і годуванням окремо для кожного басейну та веде насоси повільно, коли цього досить, щоб заощадити енергію. Панель виконано в промисловому стилі, з окремою сторінкою для кожного басейну.</p>
+      <p class="small mut">Приклад проєктування, ще не перевірений на реальній установці. Насоси з частотними перетворювачами, 146 аварійних повідомлень; проєкти, програму, панель, схему підключення та посібник можна завантажити.</p>
+      <p style="margin-top:14px"><span class="btn pri">Відкрити Belacqua ▶</span></p></div>
+  </a>
+  <a class="card feature" href="../esempi/villa/uk.html">
+    <img src="../esempi/villa/anteprima.jpg" alt="Вілла в 3D з відкритими поверхами: кімнати, басейн і теплиця" loading="lazy">
+    <div><div class="meta">Приклад домашньої автоматики · 1 контролер + 10 модулів + 7 панелей</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Вілла: будинок 200 м² на одному MIAplc</h3>
+      <p>Вілла в 3D: гортайте й піднімайтеся від підвалу до даху, з котлом, світлом, ролетами, воротами, басейном і теплицею. Кожна плата засвічується там, де працює, а наприкінці можна спробувати сторінки панелей.</p>
+      <p class="small mut">Це ілюстрація, що показує ідею, а не проєкт для завантаження. Ціни орієнтовні.</p>
+      <p style="margin-top:14px"><span class="btn pri">Відкрити віллу в 3D ▶</span></p></div>
+  </a>
+  <p class="note" style="margin-bottom:28px">📘 Хочете зібрати їх з нуля? <a href="../en/guida-esempi.html">Посібник: створення прикладів проєктів крок за кроком</a>. 🔧 На справжній платі: <a href="../en/guida-hardware.html">посібник з апаратної частини з MIAconfig</a>.</p>
+
+  <h3>Як відкрити приклад у симуляторі</h3>
+  <ol class="steps">
+    <li><b>Відкрийте</b>натисніть <kbd>▶ Відкрити в симуляторі</kbd> під прикладом (або <kbd>📂 Open</kbd> у симуляторі).</li>
+    <li><b>Підтвердьте</b>якщо редактор запитає про заміну проєкту, відповідайте так.</li>
+    <li><b>Download і Run</b><kbd>Download to cpu</kbd>, підтвердьте, потім <kbd>Run</kbd>.</li>
+    <li><b>Online</b>натисніть <kbd>Online</kbd> і вмикайте входи на панелі MOCK PLC, несправжньому ПЛК унизу праворуч.</li>
+  </ol>
+
+  <div class="ex" style="margin-top:36px">
+    <div class="card">
+      <div class="meta">Основи · 3 сегменти</div>
+      <h3>Пуск і зупинка двигуна</h3>
+      <p>Перша програма будь-якого курсу автоматики: схема самоблокування. Пуск запускає двигун, його власний контакт утримує його ввімкненим, а Стоп або теплове реле (захист двигуна) зупиняють. Лампа загоряється через 3 секунди після пуску.</p>
+      <ol><li>Клацніть <code>I0</code> (Пуск) і клацніть ще раз, щоб відпустити: <code>Q0</code> залишається ввімкненим.</li>
+        <li>Через 3 с вмикається <code>Q1</code>.</li>
+        <li>Клацніть <code>I1</code> (Стоп) або <code>I2</code> (теплове реле): двигун зупиняється.</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=motor-start-stop" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Відкрити в симуляторі</a><a class="btn" href="../esempi/motor-start-stop.miaplc" download>⭳ Завантажити</a></div>
+    </div>
+    <div class="card">
+      <div class="meta">Таймери · 6 сегментів</div>
+      <h3>Світлофор</h3>
+      <p>Три таймери, з'єднані каскадом, утворюють цикл: зелений 5 с, жовтий 2 с, червоний 4 с. Коли світлофор вимкнено, жовтий блимає. Використано SM5, системний біт, який сам вмикається й вимикається раз на секунду (тактовий сигнал 1 Гц).</p>
+      <ol><li>Нічого не чіпаючи: <code>Q1</code> блимає.</li>
+        <li>Клацніть <code>I0</code> (Дозвіл): цикл запускається на <code>Q0</code>, <code>Q1</code>, <code>Q2</code>.</li>
+        <li>У режимі Online дивіться, як таймери рахують у блоках TON.</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=traffic-light" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Відкрити в симуляторі</a><a class="btn" href="../esempi/traffic-light.miaplc" download>⭳ Завантажити</a></div>
+    </div>
+    <div class="card">
+      <div class="meta">Складніше · FC, DB, порівняння</div>
+      <h3>Пісенька реле</h3>
+      <p>Реле не можуть грати ноти, але можуть відбивати ритм: П'ята симфонія Бетховена, Jingle Bells і “Shave and a haircut”, вистукані на <code>Q0</code> і <code>Q1</code>. Кроковий секвенсор, побудований із функції (FC), таймерів і порівнянь. На справжній платі чути клацання реле. (Коментарі італійською.)</p>
+      <ol><li>Після Run музика починається сама.</li>
+        <li><code>I0</code>: знову з початку.</li>
+        <li>Відкрийте FC10, щоб побачити, як побудовано секвенсор.</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=canzoncina" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Відкрити в симуляторі</a><a class="btn" href="../esempi/canzoncina.miaplc" download>⭳ Завантажити</a></div>
+    </div>
+    <div class="card" style="border-style:dashed">
+      <div class="meta">🚧 Незабаром</div>
+      <h3>Інші приклади</h3>
+      <p>Лічильник деталей (лічильник CTU). Резервуар з аналоговим датчиком рівня (SCALE). Рецепт, збережений у блоці даних, який переживає вимкнення живлення (DB зі збереженням). Функція, написана мовою Structured Text.</p>
+      <p class="mut" style="margin-top:10px">Маєте приклад, який варто додати? <a href="mailto:info@miaplc.it">Напишіть мені</a>.</p>
+    </div>
+  </div>
+
+  <figure class="shot" style="margin:48px 0 0"><img src="../assets/img/simulatore-en.jpg" alt="Світлофор у режимі Online в симуляторі MIAplc" loading="lazy">
+    <figcaption>Світлофор у режимі Online в симуляторі: жовта фаза, таймер жовтого рахує.</figcaption></figure>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>ПЛК на ESP32, щоб вивчати справжню автоматику за невеликі гроші.</p>
+    </div>
+    <div><h4>Проєкт</h4><ul>
+      <li><a href="index.html#perche">Чому MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Приклади</a></li><li><a href="../en/belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Посібник: створення прикладів</a></li><li><a href="../en/guida-hardware.html">Посібник: апаратна частина</a></li><li><a href="../en/prestazioni.html">Швидкодія</a></li><li><a href="provami.html">Симулятор</a></li><li><a href="index.html#prossimi-passi">Наступні кроки</a></li><li><a href="versioni.html">Версії</a></li><li><a href="../en/sostieni.html">Підтримати проєкт</a></li></ul></div>
+    <div><h4>Інформація</h4><ul>
+      <li><a href="../en/certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="../en/marchio.html">Торговельна марка</a></li><li><a href="../en/licenze.html">Ліцензії</a></li><li><a href="../en/conformita.html">Відповідність</a></li><li><a href="../en/privacy.html">Конфіденційність і cookie</a></li></ul></div>
+    <div><h4>Контакти</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (код стане відкритим на початку 2027 р.)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 Denys Momotenko · MIAplc™ — це <a href="../en/marchio.html">заявлена торговельна марка</a> · програмне забезпечення за ліцензією <a href="../en/licenze.html">GPLv3</a> ·
+    MIAplc — незалежний проєкт; назви продуктів і торговельні марки третіх сторін належать їхнім власникам.
+    MIAplc не є пристроєм безпеки: не використовуйте його для функцій безпеки машин або установок.
+    Останнє оновлення сайту: 22 грудня 2026 р.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

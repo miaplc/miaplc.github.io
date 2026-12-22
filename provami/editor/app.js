@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // EspPlc Editor — vanilla JS, SVG inline, nessun framework.
 // Ladder bool con aree I / Q / M, network numerati, rami paralleli annidati
 // (OR che si richiudono) e uscite parallele (diramazioni a T).
@@ -58,7 +60,7 @@
       return n;
     },
   };
-  window.addEventListener("espplc-lang", () => { if (typeof render === "function") { render(); renderBlocks(); } });
+  window.addEventListener("mia-lang", () => { if (typeof render === "function") { render(); renderBlocks(); } });
 
   // Il server web del PLC serve una richiesta per volta e ogni richiesta apre una connessione nuova:
   // sul WiFi una risposta può metterci più di un secondo. Con 800 ms e 3 errori di fila l'editor
@@ -83,7 +85,7 @@
   const SNAP_PX   = 6;           // trascinando: quanto fuori da una zona tratteggiata si può ancora rilasciare
   const HOLD_MS   = 4000;                      // messaggi importanti restano visibili
   const DEBUG     = new URLSearchParams(location.search).has("debug");
-  const EDITOR_VERSION = "4.9.32.4";                         // versione dell'editor (VERSIONI.md)
+  const EDITOR_VERSION = "4.9.106";                         // versione dell'editor (VERSIONI.md)
   window.ESPPLC_EDITOR_VERSION = EDITOR_VERSION;
   const { series: mkSeries, contact: mkContact, parallel: mkParallel } = EspIR;
 
@@ -107,6 +109,7 @@
     PLC_ERR_INPUT_TIMEOUT: "Ingressi non riletti in tempo (controllo del ciclo)",
     PLC_ERR_ULINK: "uLink fault: modulo I/O perso o con la configurazione cambiata",
     PLC_ERR_IO_HW: "Tabelle I/O fatte per un'altra scheda: Tabelle I/O, Compile e Download",
+    PLC_ERR_IRQ_OVERLOAD: "Interrupt oltre il suo limite di frequenza (impostazione «STOP» in MiaConfig)",
   };
 
   // ── v3.1: numeri, confronti, fronti ───────────────────
@@ -115,19 +118,21 @@
   const NUM_MAX = { MB: 256, MW: 256, MI: 256, MD: 128, MDI: 128, MR: 128 };
   // CONV: cosa si può perdere passando da un tipo all'altro (testo per il popup e il tooltip del box)
   const T_RANGE = { BYTE: [0, 255], WORD: [0, 65535], INT: [-32768, 32767], UDINT: [0, 4294967295],
-                    DINT: [-2147483648, 2147483647], REAL: [-3.4e38, 3.4e38], SINT: [-128, 127] };
+                    DINT: [-2147483648, 2147483647], REAL: [-3.4e38, 3.4e38], SINT: [-128, 127],
+                    LINT: [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], ULINT: [0, Number.MAX_SAFE_INTEGER], LREAL: [-1.79e308, 1.79e308] };   // v5.3: 64 bit esatti fino a ±2^53
+  const isFlt = t => t === "REAL" || t === "LREAL";
   const fmtInt = v => v.toLocaleString("it-IT");
   function convNotes(ti, to, k) {
-    const out = [], [c, d] = T_RANGE[to], rng = t => t === "REAL" ? "−3,4·10³⁸ a +3,4·10³⁸ (con decimali)" : `${fmtInt(T_RANGE[t][0])} a ${fmtInt(T_RANGE[t][1])}`;
+    const out = [], [c, d] = T_RANGE[to], rng = t => t === "REAL" ? "−3,4·10³⁸ a +3,4·10³⁸ (con decimali)" : t === "LREAL" ? "±1,8·10³⁰⁸ (con decimali, 15-16 cifre)" : `${fmtInt(T_RANGE[t][0])} a ${fmtInt(T_RANGE[t][1])}`;
     const keep = "OUT resta com'era e ENO = 0 (usa ENO per accorgertene)";
     if (k !== undefined) {                                   // costante: si sa già se ci sta
-      if (to !== "REAL" && (Math.round(k) < c || Math.round(k) > d))
+      if (!isFlt(to) && (Math.round(k) < c || Math.round(k) > d))
         out.push(`⚠ ${fmtNum(k, !Number.isInteger(k))} non ci sta in ${to} (da ${rng(to)}): la conversione non si fa, ${keep}.`);
-      if (to !== "REAL" && !Number.isInteger(k)) out.push("I decimali si perdono: 2,5 → 3 se arrotonda, 2,7 → 2 se tronca.");
+      if (!isFlt(to) && !Number.isInteger(k)) out.push("I decimali si perdono: 2,5 → 3 se arrotonda, 2,7 → 2 se tronca.");
       return out;
     }
     const [a, b] = T_RANGE[ti];
-    if (to !== "REAL" && (a < c || b > d)) {
+    if (!isFlt(to) && (a < c || b > d)) {
       const ex = [];
       if (a < c) ex.push(ti === "REAL" ? "−999.333,22" : fmtInt(c === 0 ? -1 : c - 1));
       if (b > d) ex.push(ti === "REAL" && d < 1e6 ? "1.000.000" : fmtInt(d + 1));
@@ -135,27 +140,37 @@
                `${a < 0 && c === 0 ? " (senza segno: i negativi non ci stanno)" : ""}. ` +
                `Un valore che non ci sta (es. ${ex.join(" o ")}) NON viene convertito: niente numeri a caso, ${keep}.`);
     }
-    if (ti === "REAL" && to !== "REAL") out.push("I decimali si perdono: 2,5 → 3 se arrotonda, 2,7 → 2 se tronca.");
+    if (isFlt(ti) && !isFlt(to)) out.push("I decimali si perdono: 2,5 → 3 se arrotonda, 2,7 → 2 se tronca.");
+    if (ti === "LREAL" && to === "REAL") out.push("Un REAL tiene circa 7 cifre (un LREAL 15-16): le ultime cifre si perdono; oltre ±3,4·10³⁸: ENO = 0.");
+    if (to === "REAL" && (ti === "LINT" || ti === "ULINT")) out.push("Un REAL tiene circa 7 cifre: i numeri grandi si arrotondano.");
+    if (to === "LREAL" && (ti === "LINT" || ti === "ULINT")) out.push("Un LREAL tiene 15-16 cifre: oltre 9.007.199.254.740.992 le ultime cifre cambiano.");
     if (to === "REAL" && (ti === "DINT" || ti === "UDINT")) out.push("Un REAL tiene circa 7 cifre: oltre 16.777.216 le ultime cifre cambiano (16.777.217 → 16.777.216).");
     return out;
   }
   const BOX_IN = { MOVE: 1, ADD: 2, SUB: 2, MUL: 2, DIV: 2, MOD: 2, NEG: 1, ABS: 1, CONV: 1,
                    MIN: 2, MAX: 2, LIMIT: 3, SQRT: 1, SQR: 1, SCALE: 5,                         // v4.6
+                   SIN: 1, COS: 1, LN: 1, EXP: 1, CEIL: 1, FLOOR: 1, INC: 0, DEC: 0,            // v5.5 (P07)
                    AND: 2, OR: 2, XOR: 2, INV: 1, SHL: 2, SHR: 2, ROL: 2, ROR: 2, SWAP: 1,
-                   CTU: 1, CTD: 1, CTUD: 1 };                                                   // v4.9 contatori: a = PV, out = CV
+                   CTU: 1, CTD: 1, CTUD: 1,                                                     // v4.9 contatori: a = PV, out = CV
+                   RD_LOC_T: 0, RD_SYS_T: 0 };                                                  // v5.3: data e ora in un DTL
   const isCounter = b => !!b && (b.box === "CTU" || b.box === "CTD" || b.box === "CTUD");
   const CNT_BITS = { CTU: ["r"], CTD: ["ld"], CTUD: ["cd", "r", "ld"] };                       // bit d'ingresso di ogni contatore
   const BOX_TXT = { MOVE: "Copia", ADD: "Somma", SUB: "Sottrazione", MUL: "Moltiplicazione", DIV: "Divisione",
                     MOD: "Resto", NEG: "Cambio segno", ABS: "Valore assoluto", CONV: "Conversione",
                     MIN: "Il minore", MAX: "Il maggiore", LIMIT: "Limite", SQRT: "Radice quadrata", SQR: "Quadrato", SCALE: "Scala lineare",
+                    SIN: "Seno", COS: "Coseno", LN: "Logaritmo naturale", EXP: "Esponenziale", CEIL: "Arrotonda per eccesso",
+                    FLOOR: "Arrotonda per difetto", INC: "Più uno", DEC: "Meno uno",
                     AND: "AND bit a bit", OR: "OR bit a bit", XOR: "XOR bit a bit", INV: "Inverti i bit", SHL: "Scorri a sinistra",
                     SHR: "Scorri a destra", ROL: "Ruota a sinistra", ROR: "Ruota a destra", SWAP: "Scambia i byte",
-                    CTU: "Contatore avanti", CTD: "Contatore indietro", CTUD: "Contatore avanti e indietro" };
+                    CTU: "Contatore avanti", CTD: "Contatore indietro", CTUD: "Contatore avanti e indietro",
+                    RD_LOC_T: "Data e ora locali", RD_SYS_T: "Data e ora UTC" };
+  const isRdt = b => !!b && (b.box === "RD_LOC_T" || b.box === "RD_SYS_T");
   const BOX_SYM = { ADD: "+", SUB: "−", MUL: "×", DIV: "/", MOD: "mod", AND: "AND", OR: "OR", XOR: "XOR", SHL: "<<", SHR: ">>", ROL: "rol", ROR: "ror" };
   // nomi degli ingressi (popup); gli altri: IN / IN1, IN2
   const BOX_PINS = { CTU: ["PV"], CTD: ["PV"], CTUD: ["PV"], LIMIT: ["MN", "IN", "MX"], SCALE: ["IN", "IN_MIN", "IN_MAX", "OUT_MIN", "OUT_MAX"], SHL: ["IN", "N"], SHR: ["IN", "N"], ROL: ["IN", "N"], ROR: ["IN", "N"] };
   const BOX_F = ["a", "b", "c", "d", "e"];
   const BOX_INT = { AND: 1, OR: 1, XOR: 1, INV: 1, SHL: 1, SHR: 1, ROL: 1, ROR: 1, SWAP: 1 };   // solo interi
+  const BOX_FLT = { SQRT: 1, SQR: 1, SIN: 1, COS: 1, LN: 1, EXP: 1, CEIL: 1, FLOOR: 1 };   // solo REAL e LREAL (OP_MATH)
   const CMP_LIST = ["==", "<>", "<", ">", "<=", ">="];
   // v4.8: campi dei DB { ns: "DB", db, f } ("Dati.Vel") e variabili dell'interfaccia della FC aperta { ns: "L", v } ("#vel")
   const isMemOp = o => !!o && (o.ns === "DB" || o.ns === "L");
@@ -169,6 +184,33 @@
     return null;
   }
   const memType = o => { const m = memVar(o); return m ? m.type : ""; };
+  // operando di un DB o della FC che non c'è più (DB o campo cancellato): rosso corsivo nel ladder (Denys 20-11-2026)
+  const opMissing = o => isMemOp(o) && !memVar(o);
+  // errori dell'ultimo Compile per network: id del blocco → Map(numero del network (0, 1…) → [testi]), per il segno rosso
+  // sul titolo e la riga degli errori dentro il network (Denys 20-11-2026)
+  let errNets = new Map();
+  // errori del Compile → riga corta «errori in Main network 2, 3 · FC5 network 1» (+ il primo senza network); tutti nel title
+  function errSummary(errs) {
+    const by = new Map(), other = [];                  // etichetta del blocco → { n: network, r: righe del testo }
+    errNets = new Map();
+    for (const e of errs) {
+      const m = /^(.+?) (network|riga) (\d+)[:,]/.exec(e), b = m && (project.blocks || []).find(x => EspIR.blockLabel(x) === m[1]);
+      if (!b) { other.push(e); continue; }
+      if (!by.has(m[1])) by.set(m[1], { n: new Set(), r: new Set() });
+      by.get(m[1])[m[2] === "network" ? "n" : "r"].add(+m[3]);
+      if (m[2] === "network") {
+        if (!errNets.has(b.id)) errNets.set(b.id, new Map());
+        const k = +m[3] - 1, nm = errNets.get(b.id);
+        if (!nm.has(k)) nm.set(k, []);
+        nm.get(k).push(e.slice(m[0].length).trim());
+      }
+    }
+    const list = s => [...s].sort((a, b) => a - b).join(", ");
+    const parts = [...by].map(([lab, x]) => [x.n.size ? `${lab} network ${list(x.n)}` : "", x.r.size ? `${lab} riga ${list(x.r)}` : ""].filter(Boolean).join(" · "));
+    if (other.length) parts.push(other[0] + (other.length > 1 ? ` (e altri ${other.length - 1})` : ""));
+    netBlocks = []; render(); renderBlocks();
+    return "errori in " + parts.join(" · ");
+  }
   // v5.2: strutture del progetto in ir.js (layout, campi «nome.campo»); typeName: come si mostra un tipo
   let structsFor;
   function syncStructs(force) { if (force || structsFor !== project.structs) { EspIR.useStructs(project); structsFor = project.structs; } }
@@ -278,6 +320,16 @@
   }
   let liveNum = new Map();          // "MW3" → valore (Online)
   const odVal = o => isKonst(o) ? o.k : isNumVar(o) ? liveNum.get(opKey(o)) : undefined;
+  // testo più largo che può avere il valore Online di un operando (per misurare la colonna, senza che cambi a ogni giro)
+  const liveSample = (o, ty) => { ty = ty || memType(o) || ""; return ty === "DTL" ? "0000-00-00 00:00:00" : ty === "BOOL" || (!isNumVar(o) && !isMemOp(o)) ? "0" : isFlt(numT(o)) ? "-0.000000e+00" : "-2147483648"; };
+  // DTL Online (Denys 20-11-2026): «2026-11-20 21:45:03» dai suoi campi letti; undefined se non letti
+  function dtlLive(o) {
+    if (!isMemOp(o) || memType(o) !== "DTL") return undefined;
+    const base = o.ns === "L" ? "#" + o.v : `DB${o.db}.${o.f}`, g = k => liveNum.get(base + "." + k);
+    if (g("YEAR") === undefined) return undefined;
+    const z = (v, n = 2) => String(v || 0).padStart(n, "0");
+    return `${z(g("YEAR"), 4)}-${z(g("MONTH"))}-${z(g("DAY"))} ${z(g("HOUR"))}:${z(g("MINUTE"))}:${z(g("SECOND"))}`;
+  }
   function cmpVal(c) {
     const a = odVal(c.a), b = odVal(c.b);
     if (a === undefined || b === undefined) return false;
@@ -285,7 +337,7 @@
                      case ">": return a > b; case "<=": return a <= b; default: return a >= b; }
   }
   function boxExpr(b, val) {
-    const t = val ? (o => { const v = odVal(o); return v === undefined ? "?" : fmtNum(v, isNumVar(o) ? numT(o) === "REAL" : !Number.isInteger(v)); }) : odText;
+    const t = val ? (o => { const v = odVal(o); return v === undefined ? "?" : fmtNum(v, isNumVar(o) ? isFlt(numT(o)) : !Number.isInteger(v)); }) : odText;
     const A = t(b.a), B = t(b.b), O = t(b.out);
     const bt = o => o ? (isMemOp(o) ? memText(o) : (EspSymbols.nameOf(o) || varKey(o))) : "";
     switch (b.box) {
@@ -299,8 +351,13 @@
       case "LIMIT": return `${A} ≤ ${B} ≤ ${t(b.c)} → ${O}`;
       case "SQRT": return `√${A} → ${O}`;
       case "SQR": return `${A}² → ${O}`;
+      case "SIN": case "COS": case "LN": case "EXP": case "CEIL": case "FLOOR": return `${b.box.toLowerCase()}(${A}) → ${O}`;
+      case "INC": return `${O} + 1 → ${O}`;
+      case "DEC": return `${O} − 1 → ${O}`;
       case "INV": return `~${A} → ${O}`;
       case "SWAP": return `swap ${A} → ${O}`;
+      case "RD_LOC_T": return `ora locale → ${O}`;
+      case "RD_SYS_T": return `ora UTC → ${O}`;
       case "SCALE": return `${A} ${B}..${t(b.c)} → ${t(b.d)}..${t(b.e)} → ${O}`;
       default: return `${A} ${BOX_SYM[b.box] || b.box} ${B} → ${O}`;
     }
@@ -325,7 +382,8 @@
   // Progetto = Main + funzioni. `program` è il BLOCCO aperto nell'editor
   // (ha .segments = i suoi network); compilazione, download e undo lavorano
   // sull'intero `project`.
-  let project       = EspIR.emptyProgram();
+  let project       = EspIR.migrate(EspIR.emptyProgram());   // migrate: con l'SDB2000 «Sistema», come nel compilato (DB d'istanza Online)
+  let treeSig       = "";                                 // ciò che l'albero del progetto mostra (markEditDirty)
   let program       = project.blocks[0];
   let liveStatus    = null;
   let liveMemory    = null;
@@ -372,6 +430,12 @@
   // ── Modal di conferma ────────────────────────────────
   function confirmAction(title, body, okLabel = "OK") {
     return confirmModal(title, body, okLabel, null).then(v => v === "ok");
+  }
+  // Popup di errore con il solo «Chiudi» (L20, L18): la stessa finestra della conferma
+  function errorBox(title, body) {
+    const cn = document.getElementById("confirm-cancel");
+    cn.classList.add("hidden");
+    return confirmModal(title, body, "Chiudi", null).finally(() => cn.classList.remove("hidden"));
   }
   // Ritorna "ok" | "alt" | "cancel"
   function confirmModal(title, body, okLabel, altLabel) {
@@ -437,6 +501,20 @@
       return await r.json();
     } finally { clearTimeout(t); }
   }
+  // E06/P61 (17-11-2026): il programma del PLC con il sorgente a pezzi di 16 KB (una richiesta lunga bloccava il server
+  // web di un PLC col W5100). Stessa risposta di /api/plc/program; firmware di prima o PLC senza sorgente: tutto insieme
+  const SRC_PIECE = 16383;                               // multiplo di 3: i pezzi in base64 si uniscono così come sono
+  async function fetchProgram() {
+    const first = await fetchJson(`/api/plc/program?src_off=0&src_n=${SRC_PIECE}`, 30000);
+    if (first.src_b64 === undefined || !(first.source_size > 0)) return first.src_b64 === undefined ? first : fetchJson("/api/plc/program", 30000);
+    const parts = [first.src_b64];
+    for (let off = SRC_PIECE; off < first.source_size; off += SRC_PIECE) {
+      const p = await fetchJson(`/api/plc/program?src_off=${off}&src_n=${SRC_PIECE}`, 30000);
+      if (p.crc32 !== first.crc32) throw new Error("programma cambiato sul PLC durante la lettura");
+      parts.push(p.src_b64 || "");
+    }
+    return Object.assign({}, first, { source_b64gz: parts.join("") });
+  }
   // POST con tempo massimo (default 15 s): il PLC che non risponde non blocca l'editor
   // Download: il PLC scrive in flash ogni blocco (con 100 FC qualche secondo, anche con il PLC in RUN)
   const DL_TIMEOUT = 60000;
@@ -453,6 +531,9 @@
     } finally { clearTimeout(t); }
   }
 
+  // L13 (16-11): perché un comando non è riuscito, con codice HTTP e motivo del PLC («HTTP 403: comando da un'altra pagina: rifiutato»)
+  const whyNot = r => "HTTP " + r.status + (r.j && r.j.msg ? ": " + (FAULT_TEXT[r.j.msg] || r.j.msg) : "");
+
   // Diagnostica: finestra grande dentro l'editor (diag.js), con ogni collegamento
   const diagOpen = () => !!(window.EspDiag && EspDiag.isOpen());
   function openDiag(card) { if (window.EspDiag) EspDiag.open(card); }
@@ -466,18 +547,24 @@
       onProg && onProg(len, len); onSent && onSent();
       return postJson(path, Object.assign({ body }, contentType ? { headers: { "Content-Type": contentType } } : {}), timeoutMs);
     }
-    return new Promise((resolve, reject) => {
-      const x = new XMLHttpRequest();
-      x.open("POST", path);
-      x.timeout = timeoutMs;
-      if (contentType) x.setRequestHeader("Content-Type", contentType);
-      x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded, e.total); };
-      x.upload.onload = () => { onSent && onSent(); };
-      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, j }); };
-      x.onerror = () => reject(new Error("errore di rete"));
-      x.ontimeout = () => reject(new Error("il PLC non risponde"));
-      x.send(body);
-    });
+    // accesso (accesso.js): richiesta firmata; sessione scaduta → finestra di accesso e di nuovo
+    const una = async () => {
+      const p = window.MiaAccesso ? await MiaAccesso.prepara("POST", path, body, contentType ? { "Content-Type": contentType } : {}) : null;
+      return new Promise((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", p ? p.url : path);
+        x.timeout = timeoutMs;
+        if (p) p.headers.forEach((v, k) => x.setRequestHeader(k, v));
+        else if (contentType) x.setRequestHeader("Content-Type", contentType);
+        x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded, e.total); };
+        x.upload.onload = () => { onSent && onSent(); };
+        x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, j }); };
+        x.onerror = () => reject(new Error("errore di rete"));
+        x.ontimeout = () => reject(new Error("il PLC non risponde"));
+        x.send(p ? p.body : body);
+      });
+    };
+    return una().then(r => r.status === 401 && r.j && r.j.err === "sessione" && window.MiaAccesso ? MiaAccesso.scaduta(una) : r);
   }
   // Finestra del Download: blocchi, invio in %, installazione (secondi), esito
   // Barra unica e continua: invio 0–45 %, installazione 45–100 % per fasi (il PLC dice fase e millesimi).
@@ -576,12 +663,12 @@
 
   // live=true → messaggio del monitor, non sovrascrive un messaggio recente.
   let lastStatusMsg = "";
-  function setStatusLine(msg, kind, live) {
+  function setStatusLine(msg, kind, live, full) {
     if (live && performance.now() < statusHoldUntil) return;
     if (!live) { statusHoldUntil = performance.now() + HOLD_MS; lastStatusMsg = msg; }
     const el = document.getElementById("status");
     el.textContent = msg;
-    el.title = msg;
+    el.title = full || msg;                              // full: il testo intero (errori del Compile) passando col mouse
     el.className = kind || "muted";
     if (DEBUG) console.log("[EspPlc:status]", kind || "", msg);
   }
@@ -656,21 +743,75 @@
     if (want === null) return;
     try { plcBlkRaw = await fetchJson("/api/plc/blocks", 4000); plcBlk = EspBlocks.plcBlockMap(plcBlkRaw); }
     catch (e) { plcBlk = null; plcBlkRaw = null; plcBlkFor = null; }
+    keepPlcNets();
     updateExecDots(); updateSync();
+    if (vfOn()) render();                            // programma nuovo sul PLC: la verifica rilegge il suo sorgente
   }
+  // Online per network (12-11-2026): un blocco modificato resta Online nei network con lo stesso codice di quando era
+  // uguale al PLC (il PLC esegue ancora quelli, con gli stessi indirizzi); fuori solo i network cambiati, fino al Download.
+  // editorNets: chiave → CRC del codice di ogni network nell'editor; plcNets: chiave → { crc del blocco sul PLC, CRC dei
+  // suoi network }, preso quando editor e PLC erano uguali. Blocchi divisi in pezzi e in testo: tutto il blocco come prima
+  let editorNets = new Map(), plcNets = new Map();
+  function keepPlcNets() {
+    if (!editorBlk || !plcBlk || devTab) return;
+    for (const [k, sigs] of editorNets) {
+      const e = editorBlk.get(k), p = plcBlk.get(k);
+      if (e && p && e.crc === p.crc) plcNets.set(k, { crc: p.crc, sigs: new Set(sigs) });
+    }
+  }
+  function netLiveSet(b) {                          // network del blocco b che mostrano i valori (null = nessuno)
+    if (!b || !plcBlk || devTab) return null;
+    const k = bkey(b), snap = plcNets.get(k), p = plcBlk.get(k), sigs = editorNets.get(k);
+    if (!snap || !p || p.crc !== snap.crc || !sigs || sigs.length !== b.segments.length) return null;
+    const s = new Set();
+    sigs.forEach((x, i) => { if (snap.sigs.has(x)) s.add(i); });
+    return s.size ? s : null;
+  }
+  let curNetOk = false;                             // il network che si sta disegnando è Online (blocco diverso dal PLC)
   // Blocco uguale sul PLC? true / false / null (non si sa)
   function blockSame(b) {
     if (!b || !editorBlk || !plcBlk || devTab) return null;     // scheda di un modulo: il confronto col PLC non vale
     const e = editorBlk.get(bkey(b)), p = plcBlk.get(bkey(b));
     if (!(e && p && e.crc === p.crc)) return false;
-    for (const [k, x] of editorBlk) if (x.partOf === b.id) { const q = plcBlk.get(k); if (!q || q.crc !== x.crc) return false; }   // pezzi
+    // pezzi di un blocco grande. L26 (16-11): solo se il blocco ha un id (un DB no): prima undefined === undefined prendeva
+    // come «pezzi del DB» tutti i blocchi interi, e un FC nuovo non ancora sul PLC faceva «≠» su ogni DB
+    if (b.id) for (const [k, x] of editorBlk) if (x.partOf === b.id) { const q = plcBlk.get(k); if (!q || q.crc !== x.crc) return false; }
     return true;
   }
+  // L37 (17-11): perché un DB è «≠». Il CRC di un DB cambia solo con base, struttura (lunghezza, variabili, tipi) o valori
+  // iniziali: aggiungere, togliere o rinumerare una FC non lo tocca (gui/dev/prova_sdb.js)
+  function dbDiffCause(n) {
+    const k = bkey({ type: "db", number: n }), e = editorBlk && editorBlk.get(k), p = plcBlk && plcBlk.get(k);
+    if (!p) return "non c'è sul PLC";
+    if (!e) return "l'editor non lo compila";
+    const w = [];
+    if (e.base !== undefined && p.base !== undefined && e.base !== p.base) w.push(`base ${p.base} → ${e.base}`);
+    if (e.lcrc !== undefined && p.lcrc !== undefined && e.lcrc !== p.lcrc) w.push("struttura: lunghezza, variabili o tipi");
+    if (e.size !== p.size) w.push(`blocco di ${p.size} → ${e.size} byte`);
+    return w.length ? w.join(", ") : "valori iniziali";
+  }
+  // la causa va nella riga di stato e nella console una volta per ogni cambio; se le FC dell'editor e del PLC non sono le
+  // stesse, è il caso che non deve succedere: si dice
+  const dbDiffSeen = new Map();
+  function dbDiffNote(n, why) {
+    if (!why) { dbDiffSeen.delete(n); return; }
+    if (dbDiffSeen.get(n) === why) return;
+    dbDiffSeen.set(n, why);
+    const fcs = m => [...m.keys()].filter(x => x.startsWith("fc:")).sort().join();
+    const fcMoved = editorBlk && plcBlk && fcs(editorBlk) !== fcs(plcBlk);
+    const msg = `${dbTag(n)} diverso dal PLC: ${why}` + (fcMoved ? "; sono cambiate anche le FC: se questo DB non è stato toccato, va segnalato" : "");
+    console.warn("[MiaPLC]", msg);
+    if (fcMoved) setStatusLine(msg, "warn");
+  }
   // il blocco a video è cambiato: esce da Online solo lui (gli altri blocchi uguali al PLC continuano a mostrare i valori)
-  function dropEditorBlk() { if (editorBlk && program) { editorBlk = new Map(editorBlk); editorBlk.delete(bkey(program)); } editorBc = null; }
+  function dropEditorBlk() {
+    if (editorBlk && program) { editorBlk = new Map(editorBlk); editorBlk.delete(bkey(program)); }
+    if (program) { editorNets = new Map(editorNets); editorNets.delete(bkey(program)); }   // fino alla compilazione: nessun network
+    editorBc = null;
+  }
   const programSame = () => editorBc !== null && liveStatus && liveStatus.bc_crc32 !== undefined && editorBc === (liveStatus.bc_crc32 >>> 0);
   const blockLiveOk = b => programSame() || blockSame(b) === true;
-  const showLive   = () => !!(liveMonitoring && liveStatus && blockLiveOk(program) && blockExecuted(program));
+  const showLive   = () => !!(liveMonitoring && liveStatus && (curNetOk || blockLiveOk(program)) && blockExecuted(program));
   const liveActive = () => showLive() && liveStatus.state === "running";
 
   // ── Layout ───────────────────────────────────────────
@@ -869,7 +1010,9 @@
     markStructChanged();
     if (liveMonitoring) dropEditorBlk();                 // Online resta: il blocco si riconfronta col PLC dopo la compilazione
     if (symPageOpen) closeSymPage();
-    if (dbPage != null) { if (dbOf(dbPage)) renderDbPage(); else closeDbPage(); }
+    // DB page or structure page (same table): drawn again from the project of the history, closed if it is gone (before: the
+    // structure page kept the objects of before and the next change was lost)
+    if (dbPage != null || stPage != null) { if (dbPage != null ? dbOf(dbPage) : structOf(stPage)) renderDbPage(); else closeDbPage(); }
     if (modPage) renderModPage();
     renderBlocks(); render(); updateUndoBtns(); saveDraftSoon(); scheduleBc();
   }
@@ -1052,7 +1195,7 @@
     await ioAutoHwdb();
   }
 
-  // ── File di progetto (.miaplc, prima .espplc.json): progetto + simboli, in JSON ──
+  // ── File di progetto (.miaplc, formato mia-program): progetto + simboli, in JSON ──
   const fileStamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0");
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
   const safeName = n => (n || "progetto").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -1065,16 +1208,21 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function projectDoc(origin, proj, extra) {
-    return Object.assign({ format: "espplc-project", version: 2, saved: new Date().toISOString(), origin,
+    return Object.assign({ format: "mia-program", version: 2, saved: new Date().toISOString(), origin,
                            project: proj, symbols: JSON.parse(EspSymbols.exportJSON(true)).symbols }, extra || {});
   }
   function saveProjectFile() {
     ensureUid();
-    const name = `${safeName(project.name)}-${fileStamp()}.miaplc`;
-    downloadFile(name, JSON.stringify(projectDoc("editor", JSON.parse(projJson())), null, 1), "application/json");
+    // L15 (16-11): collegato a un PLC fatto con MiaConfig, il nome del suo programma nella cartella del PLC (<scheda>.miaplc):
+    // salvandolo lì si sostituisce quello giusto. Senza (firmware generico «uplc…», offline): nome del progetto e ora
+    const env = /^[A-Za-z0-9_-]+$/.test(plcEnv) && !/^uplc/i.test(plcEnv) ? plcEnv : "";
+    const name = env ? `${env}.miaplc` : `${safeName(project.name)}-${fileStamp()}.miaplc`;
+    // HMI lite pages (hmilite-ed.js) next to the program, not in it: not in the PLC source, not in the program CRC
+    const hl = window.EspHmiLite && window.EspHmiLite.doc();
+    downloadFile(name, JSON.stringify(projectDoc("editor", JSON.parse(projJson()), hl ? { hmilite: hl } : null), null, 1), "application/json");
     setStatusLine(`progetto salvato: ${name} (${EspSymbols.count()} simboli inclusi)`);
   }
-  // Apri / Restore: .miaplc o .espplc.json (progetto o backup del PLC), IR puro, vecchio .bin
+  // Apri / Restore: .miaplc (progetto o programma salvato da MiaConfig), IR puro, programma binario .bin
   async function openFile(file) {
     if (userDirty() && !(await confirmAction("Sostituire il progetto nell'editor?",
         "Hai modifiche non scaricate sul PLC: aprendo un file le perdi (resta la bozza fino alla prossima modifica).", "Sì, apri"))) return;
@@ -1083,14 +1231,19 @@
     let doc;
     try { doc = JSON.parse(await file.text()); } catch (e) { setStatusLine(`${file.name}: non è un file di progetto (${e.message})`, "err"); return; }
     let proj = null, symbols = null, origin = "editor", plcRaw = null;
-    if (doc && doc.format === "espplc-project") { proj = doc.project; symbols = doc.symbols; origin = doc.origin || "editor"; plcRaw = doc.plc || null; }
-    else if (doc && doc.format === "espplc-ir") proj = doc;
-    else { setStatusLine(`${file.name}: formato sconosciuto`, "err"); return; }
+    if (doc && doc.format === "mia-program") { proj = doc.project; symbols = doc.symbols; origin = doc.origin || "editor"; plcRaw = doc.plc || null; }
+    else if (doc && doc.format === "mia-ir") proj = doc;
+    else {                                                // L18: un file di prima o di un altro tipo: popup con «Chiudi»
+      const why = MiaFormati.perche(doc && doc.format, "mia-program");
+      setStatusLine(`${file.name}: ${why}`, "err");
+      await errorBox("File non aperto", `${file.name}: ${why}`);
+      return;
+    }
     // i simboli sono del progetto: aprendo un progetto la tabella diventa la sua (vuota se il file non ne ha).
     // Unire la tabella di un altro programma non ha senso (per unire c'è l'importazione nella tabella dei simboli)
     {
       const rows = symbols && Object.keys(symbols).length
-        ? EspSymbols.parse(JSON.stringify({ format: "espplc-symbols", version: 1, symbols })).rows : [];
+        ? EspSymbols.parse(JSON.stringify({ format: "mia-symbols", version: 1, symbols })).rows : [];
       const r = EspSymbols.merge(rows, true);
       if (r.errors.length) setStatusLine(`simboli: ${r.errors.length} righe scartate`, "warn");
     }
@@ -1109,6 +1262,7 @@
     await bracePaint();
     setProject(proj);
     afterLoad();
+    if (window.EspHmiLite) window.EspHmiLite.load(doc.format === "mia-program" ? doc.hmilite || null : null);
     editorDirty = projJson() !== plcJson;
     setRecovered(false);
     saveDraftSoon();
@@ -1139,12 +1293,24 @@
       editorBc = ok ? crc32(r.bytecode) >>> 0 : null;
       if (ok && r.blocks) { editorWork = workOf(r); renderWorkBar(); }   // barra «Lavoro» sempre col programma dell'editor
       if (devTab && devKnown[devTab] === undefined && ok) devKnown[devTab] = editorBc;   // appena letto dal modulo: è il suo
-      editorBlk = ok ? new Map(r.blocks.map(b => [bkey({ type: b.type === 0 ? "main" : b.type === 2 ? "startup" : b.type === 3 ? "db" : b.type === 4 ? "mod" : "fc", number: b.number }), { crc: b.crc, scrc: b.scrc, lcrc: b.lcrc, base: b.base, partOf: b.partOf }]))
+      const kOf = b => bkey({ type: b.type === 0 ? "main" : b.type === 2 ? "startup" : b.type === 3 ? "db" : b.type === 4 ? "mod" : "fc", number: b.number });
+      editorBlk = ok ? new Map(r.blocks.map(b => [kOf(b), { crc: b.crc, scrc: b.scrc, lcrc: b.lcrc, base: b.base, size: b.size, partOf: b.partOf }]))
         : (dropEditorBlk(), editorBlk);                // non compila (es. un «?» da riempire): fuori da Online solo il blocco a video
+      if (ok) {                                        // CRC del codice di ogni network (l'ultimo byte è END o RET)
+        const split = new Set(r.blocks.filter(b => b.partOf).map(b => b.partOf));
+        editorNets = new Map();
+        for (const b of r.blocks) {
+          if (b.db || b.part || split.has(b.id) || !b.nets || b.nets.length < 2 || !b.code) continue;
+          const end = b.code.length - 1;
+          editorNets.set(kOf(b), b.nets.map((o, i) => crc32(b.code.subarray(o, i + 1 < b.nets.length ? b.nets[i + 1] : end)) >>> 0));
+        }
+        keepPlcNets();
+      }
     }
-    catch (e) { editorBc = null; editorBlk = null; }
+    catch (e) { editorBc = null; editorBlk = null; editorNets = new Map(); }
     updateExecDots();
     if (liveMonitoring) { markStructChanged(); render(); }
+    else if (vfOn()) render();                       // verifica web/PLC aperta: la barra dice se il blocco è ancora «≠»
     updateSync();
   }
   let textsFetchFor = null;
@@ -1268,7 +1434,7 @@
         `<button class="icon" data-a="com" title="Commento del network">💬</button>` +
         `<button class="icon" data-a="up" title="Sposta su">▲</button>` +
         `<button class="icon" data-a="down" title="Sposta giù">▼</button>` +
-        `<button class="icon danger" data-a="del" title="Elimina network">✕</button></span></div>` +
+        `</span></div>` +
         `<textarea class="net-com hidden" rows="2" maxlength="${EspIR.COMMENT_MAX}" placeholder="commento del network…"></textarea>` +
         `<div class="net-scroll"><svg class="ladder" translate="no" xmlns="${SVG_NS}"></svg></div>`;
       const ttl = el.querySelector(".net-ttl"), com = el.querySelector(".net-com");
@@ -1290,7 +1456,8 @@
       const pasteItem = () => ({ label: "📋 Incolla nel network", disabled: netPasteWhy(n), run: () => pasteInNet(n) });
       svg.addEventListener("contextmenu", e => {
         e.preventDefault();
-        showMenu(e.clientX, e.clientY, null, [pasteItem(), { label: "🔍 Cerca / riferimenti incrociati…", run: () => openXref("") }]);
+        showMenu(e.clientX, e.clientY, null, [pasteItem(), { label: "🔍 Cerca / riferimenti incrociati…", run: () => openXref("") },
+          "-", { label: `✕ Elimina network ${n + 1}`, danger: true, run: () => deleteNetwork(n) }]);
       });
       el.querySelector(".net-head").addEventListener("contextmenu", e => {
         if (e.defaultPrevented || (e.target.closest("input, textarea") && document.activeElement === e.target)) return;   // titolo in scrittura: menu del testo
@@ -1300,13 +1467,13 @@
           { label: "＋ Aggiungi network sotto", run: () => insertNetwork(n + 1) }, pasteItem(), "-",
           { label: "📄 Copia network", run: () => copyNet(n) },
           { label: "📋 Incolla network sopra", disabled: netClipWhy(), run: () => pasteNet(n) },
-          { label: "📋 Incolla network sotto", disabled: netClipWhy(), run: () => pasteNet(n + 1) }]);
+          { label: "📋 Incolla network sotto", disabled: netClipWhy(), run: () => pasteNet(n + 1) },
+          "-", { label: `✕ Elimina network ${n + 1}`, danger: true, run: () => deleteNetwork(n) }]);   // solo da qui (Denys 21-11-2026)
       });
       // scorrimento orizzontale: niente ridisegno (prima tutto il blocco a ogni passo: scorreva a scatti). Solo la zona del
       // network vuoto segue scrollLeft, e un network vuoto non scorre
       el.querySelector('[data-a="up"]').onclick   = () => moveNetwork(n, -1);
       el.querySelector('[data-a="down"]').onclick = () => moveNetwork(n, +1);
-      el.querySelector('[data-a="del"]').onclick  = () => deleteNetwork(n);
       list.appendChild(el);
       watchNet(el, n);
       return { el, svg, scroller: el.querySelector(".net-scroll"), ttl, com, comOpen: false,
@@ -1315,8 +1482,14 @@
     });
   }
 
+  // «Zone» solo con un blocco in ladder a video (Denys 21-11-2026): da render e renderBlocks (cambio di pagina)
+  function zonesVis() {
+    const zb = document.getElementById("btn-zones");
+    if (zb) zb.classList.toggle("hidden", !(program && dbPage == null && stPage == null && !modPage && !EspIR.TEXT_LANGS.includes(program.language)));
+  }
   function render() {
     const t0 = performance.now();
+    zonesVis();
     renderNow();
     notePaint(performance.now() - t0);
   }
@@ -1334,6 +1507,7 @@
     if (flashRect && redo.has(flashRect.ownerSVGElement)) flashRect = null;
     const clearNode = nd => { clearMeasure(nd.series); (nd.outputs || []).forEach(clearNode); };
     program.segments.forEach((seg, n) => { if (netBlocks[n] && redo.has(netBlocks[n].svg)) { seg.rungs.forEach(clearNode); renderNetwork(n, seg, netBlocks[n]); } });
+    curNetOk = false;
     notePaint(performance.now() - t0);
   }
   // v5.1: FC in testo (ST, C): al posto dei network un'area di testo con i numeri di riga e gli errori
@@ -1427,7 +1601,7 @@
       it.title = "Clic: nel testo dove c'è il cursore, o trascina nel testo\n\n" + body.replace(/§/g, "");
       it.innerHTML = `<code translate="no">${escapeHtml(name)}</code>`;
       it.onclick = () => { const ta = document.querySelector("#text-fc textarea"); if (ta) textSnipUse(ta, lang, name, body, ta.selectionStart, ta.selectionEnd, false); };
-      it.addEventListener("dragstart", e => { e.dataTransfer.setData("text/x-espplc-snip", JSON.stringify([name, body])); e.dataTransfer.setData("text/plain", body.replace(/§/g, "")); });
+      it.addEventListener("dragstart", e => { e.dataTransfer.setData("text/x-mia-snip", JSON.stringify([name, body])); e.dataTransfer.setData("text/plain", body.replace(/§/g, "")); });
       list.appendChild(it);
     }
   }
@@ -1484,6 +1658,11 @@
         for (const [name, body] of TEXT_SNIPS[blk.language] || []) if (/^[A-Za-z]/.test(name) && name !== "Assegnazione" && !name.startsWith("Commento"))
           out.push({ t: name, d: "modello: " + body.split("\n")[0].replace(/§/g, ""), snip: body });
         for (const k of KW) out.push({ t: k, d: "" });
+        // 4.9.73: funzioni (testo.js FUN), con gli ingressi da scrivere; in C in minuscolo
+        for (const [f, pins] of Object.entries(EspText.FUN)) {
+          const n = st ? f : f.toLowerCase();
+          out.push({ t: n, d: `${n}(${pins.join(", ")}) · ${BOX_TXT[f] || f}`, snip: `${n}(§${pins.join(", ")}§)` });
+        }
         return out;
       };
       const acHide = () => { ac.classList.add("hidden"); acList = []; };
@@ -1524,7 +1703,7 @@
         if (e.isTrusted) acShow(); else acHide();
       });
       ta.addEventListener("drop", e => {                 // modello trascinato dalla colonna Istruzioni: dove lo si lascia
-        const raw = e.dataTransfer.getData("text/x-espplc-snip");
+        const raw = e.dataTransfer.getData("text/x-mia-snip");
         if (!raw) return;
         e.preventDefault();
         const [name, body] = JSON.parse(raw);
@@ -1570,8 +1749,8 @@
     const sysHidden = renderSysFcNote();
     document.getElementById("networks").classList.toggle("sys-hidden", sysHidden);
     document.getElementById("btn-add-net").classList.toggle("sys-hidden", sysFc(program));
-    if (sysHidden) { execNote(); updateNameLines(); renderIface(); return; }
-    if (renderTextFc()) { execNote(); updateNameLines(); renderIface(); return; }
+    if (sysHidden) { execNote(); updateNameLines(); renderIface(); renderVerify(); return; }
+    if (renderTextFc()) { execNote(); updateNameLines(); renderIface(); renderVerify(); return; }
     ensureNetworkBlocks();
     fullProg = program; fullStruct = lastStructSig;
     execNote();
@@ -1584,14 +1763,224 @@
     const clearNode = nd => { clearMeasure(nd.series); (nd.outputs || []).forEach(clearNode); };
     tipSeen = false;
     renderIface();
+    vfPrepare();
     program.segments.forEach((seg, n) => { seg.rungs.forEach(clearNode);
                                            renderNetwork(n, seg, netBlocks[n]); });
+    curNetOk = false;
+    renderVerify();
     if (tipNode && !tipSeen) hideTip();
+  }
+  // ── L36 (17-11-2026): «Verifica web/PLC» di un blocco «≠» (note/specifica-verifica-web-plc.md) ──
+  // Si confronta il sorgente: quello dell'editor (WEB, modificabile) con quello che il PLC tiene in flash (PLC, sola lettura).
+  // Network uguali una volta sola; diversi in un riquadro rosso, WEB sopra e PLC sotto. Dalla vista non si scrive mai sul
+  // PLC: cambia solo il web, il PLC solo col Download.
+  let verify = null;              // { key, label, plc: blocco del PLC | null, why, kept: Set, for: plcBlkFor, loading }
+  let vfMark = null;              // elementi diversi (web e PLC) da evidenziare
+  let vfPlanNow = null;
+  let plcSrcCache = { for: undefined, proj: null };
+  function vfBox(svg, obj, x0, x1, y0, y1) {
+    if (vfMark && vfMark.has(obj)) svg.appendChild(el("rect", { x: x0 - 3, y: y0 - 2, width: x1 - x0 + 6, height: y1 - y0 + 4, rx: 5, class: "vf-elt" }));
+  }
+  const vfOn = () => !!(verify && program && verify.key === bkey(program));
+  // sorgente del PLC (lo stesso di «Upload from cpu»), letto una volta per programma
+  async function plcSourceProject() {
+    if (plcSrcCache.for !== undefined && plcSrcCache.for === plcBlkFor) return plcSrcCache.proj;
+    const p = await fetchProgram();
+    let proj = null;
+    if (p.source_size > 0 && p.source_b64gz) {
+      const j = await srcToProject(b64decode(p.source_b64gz));
+      if (j) proj = EspIR.migrate(j);
+    }
+    plcSrcCache = { for: plcBlkFor, proj };
+    return proj;
+  }
+  async function vfLoad() {
+    if (!verify || verify.loading) return;
+    const v = verify;
+    v.loading = true; v.for = plcBlkFor; v.why = "lettura del sorgente dal PLC…"; v.plc = null;
+    try {
+      render();
+      const proj = await plcSourceProject();
+      const b = proj && proj.blocks.find(x => bkey(x) === v.key);
+      v.plc = b || null;
+      v.why = !proj ? "sorgente non disponibile: sul PLC c'è solo il programma compilato, resta il «≠» senza dettaglio"
+            : !b ? `${v.label} non c'è sul PLC` : null;
+    } catch (e) { v.why = "PLC non raggiungibile: " + e.message; }
+    v.loading = false;
+    if (verify === v) render();
+  }
+  function openVerify(b) {
+    if (program !== b) setBlock(b.id);
+    verify = { key: bkey(b), label: EspIR.blockLabel(b), plc: null, why: null, kept: new Set(), for: undefined, loading: false };
+    vfLoad();
+  }
+  function closeVerify() { verify = null; vfMark = null; vfPlanNow = null; render(); }
+  // prima di disegnare i network: gruppi ed elementi diversi
+  function vfPrepare() {
+    vfMark = null; vfPlanNow = null;
+    netBlocks.forEach(nb => nb.el.classList.remove("vf-in"));   // il bordo rosso prima di misurare: niente barra di scorrimento
+    if (!vfOn() || !verify.plc || EspIR.TEXT_LANGS.includes(program.language) || EspIR.TEXT_LANGS.includes(verify.plc.language)) return;
+    const plan = EspIR.verifyPlan(program.segments, verify.plc.segments);
+    plan.groups = plan.groups.filter(g => !verify.kept.has(plan.key(g)));
+    vfMark = new Set();
+    for (const g of plan.groups) {                       // coppie una per una: gli elementi che l'altro lato non ha
+      for (let k = 0; k < Math.max(g.web.length, g.plc.length); k++) {
+        const w = program.segments[g.web[k]], p = verify.plc.segments[g.plc[k]];
+        if (w && p) { const d = EspIR.netElementDiff(w, p); d.a.forEach(x => vfMark.add(x)); d.b.forEach(x => vfMark.add(x)); }
+      }
+    }
+    vfPlanNow = plan;
+    for (const g of plan.groups) g.web.forEach(i => netBlocks[i] && netBlocks[i].el.classList.add("vf-in"));
+  }
+  // un network del PLC, grigio e senza comandi: disegnato come quelli del web, poi tolto da trascinamenti e selezione
+  function vfPlcNet(seg, j, before) {
+    const list = document.getElementById("networks"), node = document.createElement("div");
+    node.className = "network vf-x vf-plc";
+    node.innerHTML = `<div class="net-head"><span class="net-title" translate="no"></span>` +
+      `<input class="net-ttl" disabled><span class="net-count muted"></span>` +
+      `<span class="net-tools hidden"><button data-a="com"></button><button data-a="up"></button><button data-a="down"></button></span></div>` +
+      `<textarea class="net-com hidden" rows="2" disabled></textarea>` +
+      `<div class="net-scroll"><svg class="ladder" translate="no" xmlns="${SVG_NS}"></svg></div>`;
+    list.insertBefore(node, before || null);
+    const blk = { el: node, svg: node.querySelector("svg"), scroller: node.querySelector(".net-scroll"), ttl: node.querySelector(".net-ttl"),
+                  com: node.querySelector(".net-com"), comOpen: false, comBtn: node.querySelector('[data-a="com"]'),
+                  title: node.querySelector(".net-title"), count: node.querySelector(".net-count") };
+    const keep = program, nz = dropZones.length, nh = selHits.length;
+    program = verify.plc;
+    try { renderNetwork(j, seg, blk); }
+    finally { program = keep; dropZones.length = nz; selHits.length = nh; }
+    blk.title.textContent = `PLC · network ${j + 1}`;
+    return node;
+  }
+  function vfButtons(box, acts) {
+    const bar = document.createElement("span");
+    bar.className = "vf-acts";
+    for (const [label, tip, run] of acts) {
+      const b = document.createElement("button");
+      b.className = "ghost"; b.textContent = label; b.title = tip; b.onclick = run;
+      bar.appendChild(b);
+    }
+    box.appendChild(bar);
+  }
+  function vfEdit(fn) { fn(); renumberSegments(); netBlocks = []; markEditDirty(); render(); renderBlocks(); }
+  function vfTake(g, add) {
+    vfEdit(() => {
+      const segs = program.segments;
+      let id = segs.reduce((m, s) => Math.max(m, s.id | 0), 0) + 1;
+      const fresh = g.plc.map(j => Object.assign(jclone(verify.plc.segments[j]), { id: id++ }));
+      if (add) { segs.splice((g.web.length ? Math.max(...g.web) : g.after) + 1, 0, ...fresh); return; }
+      const at = g.web.length ? g.web[0] : g.after + 1;
+      [...g.web].sort((x, y) => y - x).forEach(i => segs.splice(i, 1));
+      segs.splice(at, 0, ...fresh);
+    });
+  }
+  // riquadro rosso in alto (interfaccia, testo)
+  function vfTopBox(top, title) {
+    const d = document.createElement("div");
+    d.className = "vf-box";
+    const h = document.createElement("div");
+    h.className = "vf-head";
+    const t = document.createElement("span");
+    t.textContent = title;
+    h.appendChild(t); d.appendChild(h); top.appendChild(d);
+    return { d, h };
+  }
+  // dopo i network: barra in alto, interfaccia e testo diversi, riquadri rossi con i network del PLC
+  function renderVerify() {
+    const list = document.getElementById("networks");
+    list.querySelectorAll(".vf-x").forEach(x => x.remove());
+    let top = document.getElementById("vf-top");
+    if (!vfOn()) { if (top) top.remove(); return; }
+    if (verify.for !== plcBlkFor && !verify.loading) { vfLoad(); return; }
+    if (!top) {
+      top = document.createElement("div");
+      top.id = "vf-top";
+      document.getElementById("canvas-wrap").insertBefore(top, document.getElementById("iface"));
+    }
+    top.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "vf-bar";
+    const ttl = document.createElement("b");
+    ttl.textContent = `Verifica web/PLC · ${verify.label}`;
+    const info = document.createElement("span");
+    const close = document.createElement("button");
+    close.className = "icon"; close.textContent = "✕"; close.title = "Chiudi la verifica";
+    close.onclick = closeVerify;
+    head.append(ttl, info, close);
+    top.appendChild(head);
+    if (verify.why || !verify.plc) { info.textContent = verify.why || ""; return; }
+    const P = verify.plc, text = EspIR.TEXT_LANGS.includes(program.language) || EspIR.TEXT_LANGS.includes(P.language);
+    const parts = [];
+    // interfaccia (FC): si confronta insieme ai network
+    const ik = "iface\n" + EspIR.ifaceSig(program) + "\n|\n" + EspIR.ifaceSig(P);
+    if (program.type === "fc" && EspIR.ifaceSig(program) !== EspIR.ifaceSig(P) && !verify.kept.has(ik)) {
+      parts.push("interfaccia diversa");
+      const b = vfTopBox(top, "Interfaccia diversa: quella del web è qui sotto (modificabile), quella del PLC in questo riquadro");
+      const pre = document.createElement("pre");
+      pre.className = "vf-plc-text";
+      pre.textContent = EspIR.DIRS.map(dir => {
+        const l = ((P.iface || {})[dir] || []).map(v => `${v.name} ${v.type}${v.def !== undefined ? " = " + v.def : ""}`);
+        return l.length ? `${dir.toUpperCase()}: ${l.join(", ")}` : "";
+      }).filter(Boolean).join("\n") || "nessun parametro";
+      b.d.appendChild(pre);
+      vfButtons(b.h, [["Prendi dal PLC", "L'interfaccia del web diventa quella del PLC", () => vfEdit(() => { if (P.iface) program.iface = jclone(P.iface); else delete program.iface; })],
+                      ["Tieni web", "Differenza accettata: il riquadro sparisce", () => { verify.kept.add(ik); render(); }]]);
+    }
+    if (text) {                                          // FC in testo: tutto il testo
+      const tk = "text\n" + (program.text || "") + "\n|\n" + (P.text || "");
+      if ((program.language !== P.language || (program.text || "") !== (P.text || "")) && !verify.kept.has(tk)) {
+        parts.push("testo diverso");
+        const b = vfTopBox(top, `Testo diverso: quello del web è qui sotto (modificabile), quello del PLC in questo riquadro (${P.language || "LD"}, sola lettura)`);
+        const pre = document.createElement("pre");
+        pre.className = "vf-plc-text";
+        pre.textContent = EspIR.TEXT_LANGS.includes(P.language) ? (P.text || "") : `sul PLC il blocco è in ladder (${P.segments.length} network)`;
+        b.d.appendChild(pre);
+        const acts = [["Tieni web", "Differenza accettata: il riquadro sparisce", () => { verify.kept.add(tk); render(); }]];
+        if (EspIR.TEXT_LANGS.includes(P.language) && program.language === P.language)
+          acts.unshift(["Prendi dal PLC", "Il testo del web diventa quello del PLC", () => { textEdBlock = null; vfEdit(() => { program.text = P.text || ""; }); }]);
+        vfButtons(b.h, acts);
+      }
+    }
+    const plan = !text && vfPlanNow;
+    if (plan) {
+      if (plan.groups.length) parts.push(`${plan.groups.length} ${plan.groups.length === 1 ? "riquadro diverso" : "riquadri diversi"}`);
+      if (plan.moved.length) parts.push(`${plan.moved.length} ${plan.moved.length === 1 ? "network spostato" : "network spostati"}`);
+      for (const mv of plan.moved) {                    // spostato: uguale, in un altro posto
+        const nb = netBlocks[mv.web]; if (!nb) continue;
+        const tag = document.createElement("span");
+        tag.className = "vf-x vf-tag"; tag.textContent = `spostato: sul PLC è il network ${mv.plc + 1}`;
+        nb.el.querySelector(".net-head").insertBefore(tag, nb.el.querySelector(".net-tools"));
+      }
+      for (const g of plan.groups) {
+        const first = g.web.length ? netBlocks[g.web[0]] : null;
+        const last = g.web.length ? netBlocks[Math.max(...g.web)] : g.after >= 0 ? netBlocks[g.after] : null;
+        const h = document.createElement("div");
+        h.className = "vf-x vf-head vf-gh";
+        const t = document.createElement("span");
+        t.textContent = "Diverso dal PLC · " +
+          (g.web.length ? `WEB: network ${g.web.map(i => i + 1).join(", ")}, modificabile` : "WEB: nessun network") + " · " +
+          (g.plc.length ? `PLC: network ${g.plc.map(j => j + 1).join(", ")}, sola lettura` : "PLC: nessun network");
+        h.appendChild(t);
+        const acts = [["Prendi dal PLC", g.plc.length ? "I network del web di questo riquadro diventano quelli del PLC" : "Toglie dal web i network che il PLC non ha", () => vfTake(g, false)],
+                      ["Tieni web", "Differenza accettata: il riquadro sparisce", () => { verify.kept.add(plan.key(g)); render(); }]];
+        if (g.plc.length) acts.push(["Aggiungi dal PLC", "Inserisce i network del PLC dopo quelli del web (si tengono tutti e due)", () => vfTake(g, true)]);
+        vfButtons(h, acts);
+        list.insertBefore(h, first ? first.el : last ? last.el.nextSibling : list.firstChild);
+        const end = document.createElement("div");
+        end.className = "vf-x vf-end";
+        list.insertBefore(end, g.web.length ? last.el.nextSibling : h.nextSibling);
+        g.plc.forEach(j => vfPlcNet(verify.plc.segments[j], j, end));
+      }
+    }
+    const nSame = plan ? plan.same.length : 0;
+    info.textContent = parts.length ? (nSame ? `${nSame} network ${nSame === 1 ? "uguale" : "uguali"}, ` : "") + parts.join(", ")
+      : blockSame(program) === false ? "network uguali, i dati sono diversi: il «≠» resta fino al Download"
+      : "web e PLC uguali";
   }
   // nota sopra i network: blocco diverso dal PLC, non eseguito, PLC non in RUN
   function execNote() {
     // blocco diverso dal PLC: solo Offline, disegnato come senza Online (niente grigio, niente nota: Denys 24-10-2026)
-    const offline = !!(liveMonitoring && liveStatus && !blockLiveOk(program));
+    const offline = !!(liveMonitoring && liveStatus && !blockLiveOk(program) && !netLiveSet(program));
     const notExec = !offline && !!(liveMonitoring && liveStatus && !blockExecuted(program));
     const note = document.getElementById("exec-note");
     if (note) {
@@ -1606,9 +1995,11 @@
 
   function renderNetwork(segIdx, seg, blk) {
     const svg = blk.svg;
+    { const nl = liveMonitoring && !blockLiveOk(program) ? netLiveSet(program) : null; curNetOk = !!(nl && nl.has(segIdx)); }
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     const rungs = seg.rungs;
     blk.title.textContent = `Network ${segIdx + 1}`;
+    blk.title.classList.remove("net-err");
     const tT = ut(`net:${program.id}:${seg.id}:t`, seg.title || ""), tC = ut(`net:${program.id}:${seg.id}:c`, seg.comment || "");
     if (document.activeElement !== blk.ttl) blk.ttl.value = tT;
     if (document.activeElement !== blk.com) blk.com.value = tC;
@@ -1662,6 +2053,17 @@
       addDropzone(svg, zx, yy - ZONE_H / 2, zw, ZONE_H, { kind: "new-rung", segIdx, accepts: "both" });
       text(svg, zx + zw / 2, yy - ZONE_H / 2 - 6, window.EspI18n ? EspI18n.t("trascina qui un contatto o una bobina") : "trascina qui un contatto o una bobina", "elt-label hint");   // il ladder è translate="no"
     }
+    // errore del Compile in questo network o un operando che non c'è più: titolo rosso corsivo col segno; i testi degli errori
+    // passando sul titolo, nel network solo il «?» rosso (Denys 20-11-2026)
+    const errs = (errNets.get(program.id) || new Map()).get(segIdx) || [];
+    if (errs.length || svg.querySelector(".op-missing")) {
+      blk.title.classList.add("net-err");
+      blk.title.textContent = "";
+      const ic = document.createElement("span"); ic.className = "net-err-ic"; ic.textContent = "!";
+      blk.title.append(ic, `Network ${segIdx + 1}`);
+      blk.title.title = errs.length ? errs.join("\n") : "operandi in rosso: da collegare o che non esistono più";
+    } else blk.title.title = "";
+
   }
 
   // Nodo di uscita: la sua serie, poi bobina oppure diramazione verso i figli.
@@ -1701,23 +2103,27 @@
       const w = eltW(n.coil), xt = c.railR - 10 - w;
       lineWire(svg, xe, y, xt, y, out);
       drawCall(svg, n.coil, xt, y, Object.assign({ leaf: n }, where), out, w);
+      vfBox(svg, n.coil, xt, xt + w, y - BOX_H / 2 - 4, y + (callRowsN(n.coil) - 1) * ROW_H + BOX_H / 2 + 4);
       return;
     }
     if (n.coil && n.coil.kind === "BOX") {                      // box numerico al posto della bobina
       const w = eltW(n.coil), xt = c.railR - 10 - w;
       lineWire(svg, xe, y, xt, y, out);
       drawBox(svg, n.coil, xt, y, Object.assign({ leaf: n }, where), out, w);
+      vfBox(svg, n.coil, xt, xt + w, y - BOX_H / 2 - 4, y + (boxRowsN(n.coil) - 1) * ROW_H + BOX_H / 2 + 4);
       return;
     }
     if (n.coil && isTimerObj(n.coil)) {                         // timer al posto della bobina
       const w = eltW(n.coil), xt = c.railR - 10 - w;
       lineWire(svg, xe, y, xt, y, out);
       drawTimer(svg, n.coil, xt, y, Object.assign({ leaf: n }, where), w);
+      vfBox(svg, n.coil, xt, xt + w, y - BOX_H / 2 - 4, y + BOX_H / 2 + 4);
       return;
     }
     if (n.coil) {
       lineWire(svg, xe, y, c.xCoil - COIL_W / 2, y, out);
       drawCoil(svg, n.coil, Object.assign({ leaf: n }, where), c.xCoil, y, out);
+      vfBox(svg, n.coil, c.xCoil - COIL_W / 2 - 4, c.xCoil + COIL_W / 2 + 4, y - BOX_H / 2 - 4, y + BOX_H / 2 + 4);
       lineWire(svg, c.xCoil + COIL_W / 2, y, c.railR, y, out);
       return;
     }
@@ -1744,14 +2150,18 @@
     const { svg, rowY } = ctx;
     const y = rowY(row), cols = ctx.cols || null;              // cols: colonne del parallelo (solo per i suoi rami)
     if (!s.items.length) {
-      const w = cols && cols.length ? Math.max(EMPTY_W, cols[0]) : EMPTY_W;
+      // serie vuota: la zona prende tutto il filo fino a dove la serie finisce (es. un'uscita fino alla sua bobina,
+      // Denys 21-11-2026); prima restava larga EMPTY_W anche con un filo lungo
+      const w = cols && cols.length ? Math.max(EMPTY_W, cols[0]) : Math.max(EMPTY_W, xTo - x);
       lineWire(svg, x, y, x + w, y, en);
       addDropzone(svg, x + 6, y - ZONE_H / 2, w - 12, ZONE_H,
                   { kind: "gap", series: s, index: 0, accepts: ctx.accepts, where: ctx.where });
       if (xTo > x + w) lineWire(svg, x + w, y, xTo, y, en);
       return en;
     }
-    let cur = en, prevEnd = x;                                   // prevEnd: dove finisce il riquadro dell'elemento prima
+    let cur = en, prevEnd = x, prevZ = x;                        // prevEnd: dove finisce il riquadro dell'elemento prima
+    // prevZ: dove finisce il riquadro VERO dell'elemento prima (box e chiamate: senza le colonne degli operandi, che stanno
+    // sotto il filo): la zona fra due elementi prende tutto lo spazio libero sul filo (Denys 21-11-2026)
     const zones = [], opens = [], ends = [];
     s.items.forEach((it, i) => {
       parentOf.set(it, { series: s, index: i });
@@ -1794,22 +2204,27 @@
         const rows = it.type === "Parallel" ? measure(it).rows : 1;
         const h = { svg, series: s, index: i, x0: bx, x1: be, y0: y - BOX_H / 2 - 4, y1: y + (rows - 1) * ROW_H + BOX_H / 2 + 4 };
         selHits.push(h);
+        vfBox(svg, it, h.x0, h.x1, h.y0, h.y1);
         if (sel && sel.series === s && i >= sel.a && i <= sel.b)
           svg.appendChild(el("rect", { x: h.x0 - 3, y: h.y0 - 2, width: h.x1 - h.x0 + 6, height: h.y1 - h.y0 + 4, rx: 5, class: "sel-box" }));
       }
       // zona di rilascio fra l'elemento prima e questo: tutto lo spazio libero, alta come le altre
-      zones.push([prevEnd + 4, bx - 4, i, (it.type === "Contact" || it.type === "Compare") ? { x0: bx, x1: be } : null]);
+      const rg = it.type === "Box" || it.type === "Compare" ? boxGeom(it) : it.type === "Call" ? callGeom(it) : null;
+      const zb = rg ? x + LEAD + rg.lw + Math.max(0, (ew - rg.w) / 2) : bx, ze = rg ? zb + rg.boxW : be;
+      zones.push([prevZ + 4, zb - 4, i, (it.type === "Contact" || it.type === "Compare") ? { x0: bx, x1: be } : null]);
       ends.push({ i, x: Math.min(be, x + slot) });
       const end = x + slot;
       if (be < end && it.type !== "Contact" && it.type !== "Slot" && it.type !== "Parallel") lineWire(svg, be, y, end, y, cur);
-      prevEnd = Math.min(be, end); x = end;                       // fine elemento
+      prevEnd = Math.min(be, end); prevZ = Math.min(ze, end); x = end;   // fine elemento
     });
     zones.forEach(([z0, z1, i, next]) => addDropzone(svg, Math.min(z0, z1 - 8), y - ZONE_H / 2, Math.max(8, z1 - z0), ZONE_H,
                                                { kind: "gap", series: s, index: i, accepts: ctx.accepts, where: ctx.where, next }));
     // zona "in fondo alla serie": tutto il filo fino a dove la serie finisce
     const xEnd = x;
-    const endW = Math.max(16, (xTo > xEnd ? xTo : xEnd + 24) - prevEnd - 8);
-    addDropzone(svg, prevEnd + 4, y - ZONE_H / 2, endW, ZONE_H,
+    // fino a dove la serie finisce; con una diramazione subito dopo (xTo vicino) non oltre il suo punto: prima la larghezza
+    // minima di 16 px andava sopra la prima zona dell'uscita (Denys 21-11-2026)
+    const endW = xTo > xEnd ? Math.max(6, xTo - prevZ - 8) : Math.max(16, xEnd + 24 - prevZ - 8);
+    addDropzone(svg, prevZ + 4, y - ZONE_H / 2, endW, ZONE_H,
                 { kind: "gap", series: s, index: s.items.length, accepts: ctx.accepts, where: ctx.where });
     if (xTo > xEnd) lineWire(svg, xEnd, y, xTo, y, cur);
     opens.forEach(op => drawOpen(ctx, s, op, row, ends));
@@ -1923,8 +2338,10 @@
       slotPut(sl, elt);
     });
     svg.appendChild(rect);
-    text(svg, x + BOX_W / 2, y + SYM_DY, "?", "elt-sym slot-q");
-    const tt = el("title", {}); tt.textContent = "da scegliere: trascina qui un elemento, oppure clic e A, C, P, N, >, !"; rect.appendChild(tt);
+    text(svg, x + BOX_W / 2, y + SYM_DY, sl.cx ? "▭?" : "?", "elt-sym slot-q");
+    const tt = el("title", {}); tt.textContent = sl.cx ? "box da scegliere: clic e scegli funzione, timer, contatore o FC"
+      : "da scegliere: trascina qui un elemento, oppure clic e A, C, P, N, >, !"; rect.appendChild(tt);
+    if (sl.cx) rect.classList.add("slot-cx");
   }
   // Parallelo: barra sinistra a x, rami uno sotto l'altro, barra destra.
   function drawParallel(ctx, p, x, row, en) {
@@ -1963,7 +2380,7 @@
     if (editing) rect.classList.add("editing");
     else if (sameAsForce(contact.op)) rect.classList.add("same-ref");
     if (contact === flashNode) { rect.classList.add("flash"); flashRect = rect; }
-    rect.addEventListener("click", () => openPicker(contact, false));
+    selectable(rect, contact, () => openPicker(contact, false));
     rect.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
       if (liveMonitoring) openForceMenu(e.clientX, e.clientY, contact, contact.op);
@@ -1975,7 +2392,9 @@
     line(svg, xb, y - hh, xb, y + hh, "wire");
     if (contact.negated) line(svg, xa, y + hh, xb, y - hh, "wire");
     if (contact.edge) text(svg, x + BOX_W / 2, y + SYM_DY, contact.edge, "elt-sym edge-sym");
-    opLabel(svg, x + BOX_W / 2, y, contact.op, editing, contact.unset ? "unset" : contact._fresh);
+    { const n0 = svg.childNodes.length;
+      opLabel(svg, x + BOX_W / 2, y, contact.op, editing, contact.unset ? "unset" : contact._fresh);
+      editableLabel(svg, n0, contact, false); }
     opTip(rect, contact, contact.op, contact.edge ? `fronte ${contact.edge === "P" ? "di salita" : "di discesa"} · memoria ${contact.mem ? (contact.mem.ns === "E" ? "automatica (E" + contact.mem.idx + ")" : "M" + contact.mem.idx) : "automatica"}`
                                             : contact.negated ? "contatto NC" : "contatto NA");
   }
@@ -1993,7 +2412,7 @@
     if (editing) rect.classList.add("editing");
     else if (sameAsForce(t.op)) rect.classList.add("same-ref");
     if (t === flashNode) { rect.classList.add("flash"); flashRect = rect; }
-    rect.addEventListener("click", () => openPicker(t, !!where));
+    selectable(rect, t, () => openPicker(t, !!where));
     rect.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
       if (liveMonitoring) openForceMenu(e.clientX, e.clientY, t, t.op);
@@ -2055,12 +2474,9 @@
     if (editing) rect.classList.add("editing");
     if (c === flashNode) { rect.classList.add("flash"); flashRect = rect; }
     // clic = popup (dopo una breve attesa), doppio clic = apre la funzione
-    let clickTimer = 0;
-    rect.addEventListener("click", e => {
-      if (e.detail > 1) return;
-      clickTimer = setTimeout(() => fcParams(fb).length ? openCallDialog(c) : openPicker(c, !!where), 260);
-    });
-    rect.addEventListener("dblclick", e => { e.preventDefault(); clearTimeout(clickTimer); if (fb) setBlock(fb.id); });
+    // clic = selezione, proprietà dal tasto destro (Denys 20-11-2026); doppio clic = apre la funzione
+    selectable(rect, c, () => fcParams(fb).length ? openCallDialog(c) : openPicker(c, !!where));
+    rect.addEventListener("dblclick", e => { e.preventDefault(); if (fb) setBlock(fb.id); });
     rect.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
       if (liveMonitoring) openForceMenu(e.clientX, e.clientY, c, null);
@@ -2076,17 +2492,28 @@
     t1.textContent = (EspIR.isFB(fcOf(c.fc)) ? "FB" : "FC") + c.fc; t1.style.fontSize = (fs + 1) + "px"; svg.appendChild(t1);
     if (g) {
       const pin = (p, i, left) => {
-        const py = top + BOX_H + i * g.pinH + g.pinH / 2 + 2, bx = left ? x : x + w;
+        const py = top + BOX_H + i * g.pinH + g.pinH0 / 2 + 2, bx = left ? x : x + w;
         svg.appendChild(el("line", { x1: left ? bx - 8 : bx, y1: py, x2: left ? bx : bx + 8, y2: py, class: "wire" }));
         const pn = el("text", { x: left ? bx + 4 : bx - 4, y: py + g.pfs * 0.35, class: "timer-pin" + (left ? "" : " end") });
         pn.textContent = g.pinName(p); pn.style.fontSize = g.pfs + "px"; svg.appendChild(pn);
-        const av = g.a[p.name], isVar = !!av && typeof av.k !== "number" && typeof av.k !== "boolean";
-        const val = isVar && showLive() ? (p.type === "BOOL" ? readBit(av) : odVal(av)) : undefined;
-        const ot = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35, class: "num-expr call-op" + (g.a[p.name] ? "" : " unset") });
+        // OUT di una FB non collegato (Denys 20-11-2026): resta nel DB d'istanza, si vede quel campo (grigio) e il suo valore
+        const isFbCall = EspIR.isFB(fcOf(c.fc));
+        const instOut = !g.a[p.name] && p.dir === "out" && isFbCall && Number.isInteger(c.inst) && dbOf(c.inst) ? { ns: "DB", db: c.inst, f: p.name } : null;
+        const av = g.a[p.name] || instOut, isVar = !!av && typeof av.k !== "number" && typeof av.k !== "boolean";
+        const val = isVar && showLive() ? (p.type === "BOOL" ? readBit(av) : p.type === "DTL" ? dtlLive(av) : odVal(av)) : undefined;
+        const ot = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35, class: "num-expr call-op" + (g.a[p.name] ? (opMissing(g.a[p.name]) ? " op-missing" : "") : p.dir === "in" || (p.dir === "out" && isFbCall) ? " unset" : " op-missing") });   // OUT di una FC e IN_OUT da collegare: «?» rosso
         ot.style.fontSize = g.fs + "px"; ot.style.textAnchor = left ? "end" : "start";
-        ot.textContent = g.opTxt(p) + (val !== undefined ? ` = ${typeof val === "boolean" ? (val ? 1 : 0) : fmtNum(val, numT(g.a[p.name]) === "REAL")}` : "");
+        ot.textContent = g.opTxt(p);
         svg.appendChild(ot);
-        if (isVar) { ot.style.pointerEvents = "all"; opTip(ot, g.a[p.name], g.a[p.name], `${p.name} · ${DIR_TXT[p.dir]} ${p.type}`); }
+        if (val !== undefined) {                           // Online: il valore a capo, sotto la variabile
+          const vt = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35 + g.fs + 2, class: "num-live-v" });
+          vt.style.fontSize = g.fs + "px"; vt.style.textAnchor = left ? "end" : "start";
+          vt.textContent = typeof val === "string" ? val : typeof val === "boolean" ? (val ? "1" : "0") : fmtNum(val, isFlt(numT(av)));
+          svg.appendChild(vt);
+        }
+        opCtx(ot, av, c);
+        editableOp(ot, () => (g.a[p.name] ? argText(g.a[p.name]) : ""), p.type === "BOOL" ? "bool" : EspIR.isStruct(p.type) ? "t:" + p.type : "num", txt => setCallArg(c, p, txt));
+        if (isVar && g.a[p.name]) { ot.style.pointerEvents = "all"; opTip(ot, g.a[p.name], g.a[p.name], `${p.name} · ${DIR_TXT[p.dir]} ${p.type}`); }
       };
       g.L.forEach((p, i) => pin(p, i, true));
       g.R.forEach((p, i) => pin(p, i, false));
@@ -2097,7 +2524,20 @@
       const en2 = el("text", { x: x + w - 4, y: pinY, class: "timer-pin end" }); en2.textContent = "ENO"; en2.style.fontSize = pfs; svg.appendChild(en2);
     }
     const lab = fb ? (fb.name && fb.name !== "FC" + fb.number ? fb.name : "FC" + fb.number) : "FC" + c.fc + " mancante";
-    text(svg, x + w / 2, y - LABEL_DY, lab, "elt-label" + (editing ? " editing" : "") + (fb ? "" : " missing"));
+    const idb = fb && EspIR.isFB(fb) && Number.isInteger(c.inst) ? dbOf(c.inst) : null;
+    if (idb) {
+      // FB (Denys 20-11-2026): sopra il DB d'istanza come gli altri operandi (simbolo e/o indirizzo secondo «Etichette»), il nome
+      // della FB dentro il box sotto «FBn»
+      const cls = "elt-label" + (editing ? " editing" : ""), m = EspSymbols.mode(), sym = `"${idb.name}"`, adr = dbTag(idb.number);
+      if (m === "addr") text(svg, x + w / 2, y - LABEL_DY, adr, cls);
+      else if (m === "sym") symText(svg, x + w / 2, y - LABEL_DY, sym, cls + " symname");
+      else { symText(svg, x + w / 2, y - LABEL_DY - SYM_LINE, sym, cls + " symname"); text(svg, x + w / 2, y - LABEL_DY, adr, cls + " addr2"); }
+      if (fb.name && fb.name !== "FC" + fb.number) {     // Denys 20-11-2026: il nome sopra, «FBn» piccolo sotto
+        t1.textContent = fb.name;
+        const tn = el("text", { x: x + w / 2, y: y + fs * 0.35 + fs + 1, class: "call-name" });
+        tn.textContent = "FB" + fb.number; tn.style.fontSize = Math.max(8, fs - 2) + "px"; svg.appendChild(tn);
+      }
+    } else text(svg, x + w / 2, y - LABEL_DY, lab, "elt-label" + (editing ? " editing" : "") + (fb ? "" : " missing"));
     if (g) { x = x0; w = w0; }
     if (where) {
       parentOf.set(c, where);
@@ -2121,7 +2561,7 @@
     if (node.unset) rect.classList.add("unset");
     if (editing) rect.classList.add("editing");
     if (node === flashNode) { rect.classList.add("flash"); flashRect = rect; }
-    rect.addEventListener("click", onClick);
+    selectable(rect, node, onClick);
     svg.appendChild(rect);
     return { rect, editing };
   }
@@ -2142,7 +2582,7 @@
       const ops = [node.a, node.b, node.c, node.d, node.e, node.out].filter(isNumVar);
       const rows = ops.map(o => { const mm = isMemOp(o), sy = mm ? memVar(o) : EspSymbols.get(o.ns + o.idx), v = liveNum.get(opKey(o));
         return `<div class="tt-com"><b>${escapeHtml(mm ? (o.ns === "DB" ? memAbs(o) + " " + memSym(o) : memSym(o)) : o.ns + o.idx)}</b> ${numT(o)}${!mm && sy && sy.name ? ` "${escapeHtml(sy.name)}"` : ""}` +
-               `${sy && sy.comment ? " — " + U(escapeHtml(sy.comment)) : ""}${showLive() && v !== undefined ? ` · Online: <b>${fmtNum(v, numT(o) === "REAL")}</b>` : ""}</div>`; }).join("");
+               `${sy && sy.comment ? " — " + U(escapeHtml(sy.comment)) : ""}${showLive() && v !== undefined ? ` · Online: <b>${fmtNum(v, isFlt(numT(o)))}</b>` : ""}</div>`; }).join("");
       t.innerHTML = `<div class="tt-head"><b>${escapeHtml(head)}</b></div>${rows}<div class="tt-kind">${escapeHtml(body)}</div>`;
       t.classList.remove("hidden"); placeTip(ev.clientX, ev.clientY);
     });
@@ -2158,21 +2598,30 @@
     if (n.unset) rect.classList.add("unset");
     if (editing) rect.classList.add("editing");
     if (n === flashNode) { rect.classList.add("flash"); flashRect = rect; }
-    rect.addEventListener("click", onClick);
+    selectable(rect, n, onClick);
     lineWire(svg, x0, y, x, y, enIn); lineWire(svg, x + w, y, x0 + w0, y, enOut);   // corrente che entra ed esce
     svg.appendChild(rect);
     const t1 = el("text", { x: x + w / 2, y: y + g.fs * 0.35, class: "call-title" });
     t1.textContent = g.title; t1.style.fontSize = (g.fs + 1) + "px"; svg.appendChild(t1);
-    const pin = ([name, o], i, left) => {
-      const py = top + BOX_H + i * g.pinH + g.pinH / 2 + 2, bx = left ? x : x + w;
+    const pin = ([name, o, key], i, left) => {
+      const py = top + BOX_H + i * g.pinH + g.pinH0 / 2 + 2, bx = left ? x : x + w;
       svg.appendChild(el("line", { x1: left ? bx - 8 : bx, y1: py, x2: left ? bx : bx + 8, y2: py, class: "wire" }));
       const pn = el("text", { x: left ? bx + 4 : bx - 4, y: py + g.pfs * 0.35, class: "timer-pin" + (left ? "" : " end") });
       pn.textContent = name; pn.style.fontSize = g.pfs + "px"; svg.appendChild(pn);
-      const v = showLive() && o && !isKonst(o) ? (isNumVar(o) ? odVal(o) : readBit(o)) : undefined;
-      const ot = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35, class: "num-expr call-op" + (o ? "" : " unset") });
+      const v = showLive() && o && !isKonst(o) ? (memType(o) === "DTL" ? dtlLive(o) : isNumVar(o) ? odVal(o) : readBit(o)) : undefined;
+      const ot = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35, class: "num-expr call-op" + (o ? (opMissing(o) ? " op-missing" : "") : " unset") });
       ot.style.fontSize = g.fs + "px"; ot.style.textAnchor = left ? "end" : "start";
-      ot.textContent = (pinOpText(o) || "?") + (v !== undefined ? ` = ${typeof v === "boolean" ? (v ? 1 : 0) : fmtNum(v, isNumVar(o) && numT(o) === "REAL")}` : "");
+      ot.textContent = pinOpText(o) || "?";
       svg.appendChild(ot);
+      if (v !== undefined) {                               // Online: il valore a capo, sotto la variabile
+        const vt = el("text", { x: left ? bx - 10 : bx + 10, y: py + g.fs * 0.35 + g.fs + 2, class: "num-live-v" });
+        vt.style.fontSize = g.fs + "px"; vt.style.textAnchor = left ? "end" : "start";
+        vt.textContent = typeof v === "string" ? v : typeof v === "boolean" ? (v ? "1" : "0") : fmtNum(v, isNumVar(o) && isFlt(numT(o)));
+        svg.appendChild(vt);
+      }
+      const bit = ["r", "ld", "cd"].includes(key);
+      opCtx(ot, o, n);
+      if (key) editableOp(ot, () => (o ? (bit ? bitField(o) : odField(o)) : ""), bit ? "bool" : isRdt(n) && key === "out" ? "t:DTL" : "num", txt => setBoxField(n, key, txt));
     };
     g.L.forEach((p, i) => pin(p, i, true));
     g.R.forEach((p, i) => pin(p, i, false));
@@ -2229,19 +2678,27 @@
     MUL: "esegue con EN = 1: OUT = IN1 × IN2; " + WRAP,
     DIV: "esegue con EN = 1: OUT = IN1 / IN2; negli interi il risultato è troncato verso lo zero (7 / 2 = 3). " + DIV0,
     MOD: "esegue con EN = 1: resto di IN1 / IN2 col segno di IN1 (−7 mod 2 = −1), solo interi. " + DIV0,
-    NEG: "esegue con EN = 1: OUT = −IN (INT, DINT, REAL). Il minimo del tipo non ha opposto (INT −32768): ricomincia, ENO = 0",
-    ABS: "esegue con EN = 1: OUT = valore assoluto di IN (INT, DINT, REAL). Il minimo del tipo (INT −32768): ricomincia, ENO = 0",
+    NEG: "esegue con EN = 1: OUT = −IN (SINT, INT, DINT, LINT, REAL, LREAL). Il minimo del tipo non ha opposto (INT −32768): ricomincia, ENO = 0",
+    ABS: "esegue con EN = 1: OUT = valore assoluto di IN (SINT, INT, DINT, LINT, REAL, LREAL). Il minimo del tipo (INT −32768): ricomincia, ENO = 0",
     CTU: "conta i fronti di salita di CU (la corrente che arriva): CV + 1 · R = 1: CV = 0 · Q = CV ≥ PV. Si ferma al massimo del tipo. CV in un DB ritentivo: il conteggio resta allo spegnimento",
     CTD: "conta all'indietro i fronti di salita di CD (la corrente che arriva): CV − 1 · LD = 1: CV = PV · Q = CV ≤ 0. Si ferma al minimo del tipo",
     CTUD: "CU (la corrente) conta avanti, il bit CD indietro (fronti di salita) · R = 1: CV = 0, poi LD = 1: CV = PV · QU = CV ≥ PV (per QD usa un confronto CV ≤ 0)",
     MIN: "esegue con EN = 1: OUT = il minore", MAX: "esegue con EN = 1: OUT = il maggiore",
     LIMIT: "esegue con EN = 1: OUT = IN tenuto tra MN e MX. Va messo nell'ultimo punto prima di usare il valore: se dopo un altro segmento riscrive la variabile, il limite non vale più. MN > MX: OUT invariato, ENO = 0",
     SQRT: "esegue con EN = 1; IN negativo: OUT invariato, ENO = 0", SQR: "esegue con EN = 1; troppo grande: ENO = 0",
+    SIN: "esegue con EN = 1: IN in radianti", COS: "esegue con EN = 1: IN in radianti",
+    LN: "esegue con EN = 1; IN zero o negativo: OUT invariato, ENO = 0", EXP: "esegue con EN = 1; troppo grande: ENO = 0",
+    CEIL: "esegue con EN = 1: l'intero più vicino non minore di IN (2,1 → 3; −2,5 → −2), sempre REAL o LREAL",
+    FLOOR: "esegue con EN = 1: l'intero più vicino non maggiore di IN (2,9 → 2; −2,5 → −3), sempre REAL o LREAL",
+    INC: "esegue con EN = 1: la variabile + 1 (solo interi); oltre il massimo ricomincia, ENO = 0",
+    DEC: "esegue con EN = 1: la variabile − 1 (solo interi); sotto il minimo ricomincia, ENO = 0",
     SCALE: "esegue con EN = 1: OUT = (IN − IN_MIN) · (OUT_MAX − OUT_MIN) / (IN_MAX − IN_MIN) + OUT_MIN; verso un intero arrotonda. IN fuori da IN_MIN..IN_MAX: OUT limitato, ENO = 0; IN_MIN = IN_MAX: OUT invariato, ENO = 0",
     AND: "esegue con EN = 1: bit per bit", OR: "esegue con EN = 1: bit per bit", XOR: "esegue con EN = 1: bit per bit", INV: "esegue con EN = 1: ogni bit invertito",
     SHL: "esegue con EN = 1: entrano zeri a destra; N ≥ numero di bit: 0", SHR: "esegue con EN = 1: INT e DINT col segno, gli altri entrano zeri; N ≥ numero di bit: 0 (o −1 se negativo)",
     ROL: "esegue con EN = 1: i bit che escono rientrano dall'altra parte", ROR: "esegue con EN = 1: i bit che escono rientrano dall'altra parte",
     SWAP: "esegue con EN = 1: WORD/INT ab → ba, DWORD/DINT abcd → dcba (dati da e verso altri apparecchi)",
+    RD_LOC_T: "esegue con EN = 1: data e ora locali (fuso del progetto in MiaConfig, con l'ora legale) nella variabile DTL. Orologio non valido: DTL invariato, ENO = 0. Campi: YEAR, MONTH, DAY, WEEKDAY (1 domenica … 7 sabato), HOUR, MINUTE, SECOND, NANOSECOND",
+    RD_SYS_T: "esegue con EN = 1: data e ora UTC (senza fuso né ora legale) nella variabile DTL. Orologio non valido: DTL invariato, ENO = 0",
   };
   function drawTrig(svg, t, x, y) {
     const { rect, editing } = numRect(svg, t, x, y, BOX_W, "trig-box", () => openNumPicker(t, false));
@@ -2274,7 +2731,7 @@
     parentOf.set(coil, where);           // { leaf, parent, node, rung, segIdx, rungIdx }
     const isRet = coil.kind === "RET";
     if (isRet && showLive() && en) rect.classList.add("live");
-    rect.addEventListener("click", e => { if (!isRet) openPicker(coil, true); else { e.stopPropagation(); openRetMenu(e.clientX, e.clientY, coil); } });
+    selectable(rect, coil, (x, y) => { if (!isRet) openPicker(coil, true); else openRetMenu(x, y, coil); });
     rect.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
       if (liveMonitoring && !isRet) openForceMenu(e.clientX, e.clientY, coil, coil.op);
@@ -2288,7 +2745,9 @@
       text(svg, x, yMid - LABEL_DY, RET_TXT[rm], "elt-label");
       numTip(rect, coil, RET_TXT[rm], rm === "eno" ? "ENO della chiamata = corrente" : rm === "enon" ? "ENO della chiamata = corrente invertita" : "fine blocco");
     } else {
+      const n0 = svg.childNodes.length;
       opLabel(svg, x, yMid, coil.op, editing, coil.unset ? "unset" : coil._fresh, COIL_W + 90);
+      if (!coil.kind || ["coil", "set", "reset", "ncoil"].includes(coil.kind)) editableLabel(svg, n0, coil, true);
       opTip(rect, coil, coil.op, coil.kind === "set" ? "bobina SET" : coil.kind === "reset" ? "bobina RESET" : coil.kind === "ncoil" ? "bobina negata (scrive la corrente invertita)" : "bobina");
     }
     // Una bobina trascinata sopra una bobina ne cambia il tipo. Il rilascio
@@ -2319,11 +2778,21 @@
       onDropPalette(elt, meta);
     });
     r.addEventListener("mouseenter", () => { lastZone = meta; });   // Ctrl+V incolla qui
-    r.addEventListener("contextmenu", e => {                    // tasto destro su una zona: incolla lì
+    // tasto destro su una zona: un elemento da scegliere («?» di tipo bit o box), oppure incolla (Denys 20-11-2026)
+    r.addEventListener("contextmenu", e => {
       e.preventDefault(); e.stopPropagation();
-      showMenu(e.clientX, e.clientY, null, [{ label: "📋 Incolla qui", disabled: zonePasteWhy(meta), run: () => zonePaste(meta) }]);
+      const end = meta.accepts === "end" || meta.kind === "open-end";
+      showMenu(e.clientX, e.clientY, null, [
+        { label: end && meta.kind === "open-end" ? "＋ Aggiungi qui: bobina da scegliere" : "＋ Aggiungi qui: elemento bit da scegliere", run: () => zoneAddSlot(meta, false) },
+        { label: "＋ Aggiungi qui: box da scegliere (funzioni, timer, contatori, FC)", run: () => zoneAddSlot(meta, true) },
+        "-",
+        { label: "📋 Incolla qui", disabled: zonePasteWhy(meta), run: () => zonePaste(meta) }]);
     });
-    svg.appendChild(r);
+    const g = el("g", { class: "zone-g" });                      // il «+» si vede col mouse sopra la zona
+    g.appendChild(r);
+    const plus = el("text", { x: x + Math.max(4, w) / 2, y: y + h / 2 + 5, class: "zone-plus" }); plus.textContent = "+";
+    g.appendChild(plus);
+    svg.appendChild(g);
     dropZones.push({ svg, rect: r, meta, cx: x + w / 2, cy: y + h / 2 });
   }
   const isCoilElt  = elt => /^coil/.test(elt || "");
@@ -2371,7 +2840,7 @@
   }
   // Etichetta sopra un elemento: simbolo e/o indirizzo (menu "Etichette" in alto)
   function opLabel(svg, cx, y, op, editing, fresh, maxW) {
-    const cls = "elt-label" + (editing ? " editing" : "");
+    const cls = "elt-label" + (editing ? " editing" : "") + (opMissing(op) ? " op-missing" : "");
     if ((fresh && editing) || fresh === "unset") return text(svg, cx, y - LABEL_DY, "?", cls);   // "unset": senza indirizzo
     if (isMemOp(op)) {
       const l = memLabel(op);
@@ -2385,6 +2854,109 @@
     if (mode === "sym") return symText(svg, cx, y - LABEL_DY, `"${name}"`, cls + " symname");
     symText(svg, cx, y - LABEL_DY - SYM_LINE, `"${name}"`, cls + " symname");
     text(svg, cx, y - LABEL_DY, addr, cls + " addr2");
+  }
+  // ── Denys 20-11-2026: clic sinistro = selezione (niente popup), proprietà dal tasto destro («Proprietà…»), operando
+  //    scritto direttamente sul suo testo con i suggerimenti ──
+  let selNode = null;
+  const propsOf = new WeakMap();                         // elemento → apre le sue proprietà (x, y del clic destro)
+  // clic su uno spazio vuoto dei network (non su un elemento: quelli fermano il clic): via la selezione (Denys 21-11-2026)
+  document.addEventListener("click", e => {
+    if (!selNode || !e.target || !e.target.closest || !e.target.closest("#networks")) return;
+    selNode = null; render();
+  });
+  function selectable(rect, node, props) {
+    propsOf.set(node, props);
+    if (node === selNode) rect.classList.add("selected");
+    rect.addEventListener("click", e => { e.stopPropagation(); if (selNode !== node) { selNode = node; closeMenus(); render(); } });
+  }
+  // testi dell'etichetta appena disegnati (da n0) sopra un contatto o una bobina: clic = campo per l'operando
+  function editableLabel(svg, n0, node, forCoil) {
+    for (let i = n0; i < svg.childNodes.length; i++) {
+      const tx = svg.childNodes[i];
+      if (tx.tagName !== "text") continue;
+      opCtx(tx, node.op, node);
+      editableOp(tx, () => (node.unset || node._fresh || !node.op ? "" : bitField(node.op)), "bool", txt => setBitOp(node, forCoil, txt));
+    }
+  }
+  // tasto destro sul testo di un operando (Denys 20-11-2026): Online «Modifica» solo di quella variabile (o forzare il bit),
+  // fuori da Online il menu con «Proprietà…» dell'elemento
+  function opCtx(tx, o, node) {
+    tx.style.pointerEvents = "all";
+    tx.addEventListener("contextmenu", e => {
+      e.preventDefault(); e.stopPropagation(); hideTip();
+      if (liveMonitoring && o && o.k === undefined) {
+        if (isNumVar(o) && o.ns !== "L") showMenu(e.clientX, e.clientY, node, [numForceItem(o)]);
+        else if (!isNumVar(o) && memType(o) !== "DTL") openForceMenu(e.clientX, e.clientY, node, o);
+        else showMenu(e.clientX, e.clientY, node, [{ label: "nessun valore da modificare qui", disabled: "variabile della FC o data e ora" }]);
+      } else if (!liveMonitoring && propsOf.get(node)) showMenu(e.clientX, e.clientY, node, []);
+    });
+  }
+  function editableOp(tx, init, kind, apply) {
+    if (liveMonitoring) return;                          // Online: il testo mostra i valori, si forza dal tasto destro
+    tx.classList.add("op-edit");
+    tx.addEventListener("click", e => { e.stopPropagation(); inlineEdit(tx, init(), kind, apply); });
+  }
+  // campo sopra il testo dell'operando: Invio o clic fuori = conferma, Esc = annulla; un errore resta nella riga in basso
+  let inlineInp = null;
+  function inlineEdit(tx, val, kind, apply) {
+    if (inlineInp) inlineInp.remove();
+    const r = tx.getBoundingClientRect(), fs = parseFloat(getComputedStyle(tx).fontSize) || 12;
+    const inp = document.createElement("input");
+    inp.className = "inline-op"; inp.value = val; inp.spellcheck = false;
+    Object.assign(inp.style, { left: Math.max(4, r.left - 6) + "px", top: (r.top - 4) + "px", width: Math.max(150, r.width + 40) + "px", fontSize: Math.max(12, fs) + "px" });
+    document.body.appendChild(inp); inlineInp = inp;
+    attachSuggest(inp, kind);
+    let done = false;
+    const close = () => { done = true; acClose(); inp.remove(); if (inlineInp === inp) inlineInp = null; };
+    const commit = fuori => {
+      if (done) return;
+      const txt = inp.value.trim();
+      if (txt === String(val).trim()) { close(); return; }
+      const err = apply(txt);
+      // errore: con Invio il campo resta (rosso); con un clic fuori si chiude e l'operando resta com'era, così il
+      // focus va dove ha cliccato l'utente (es. la finestra delle proprietà), l'errore resta nella riga in basso
+      if (err) { setStatusLine(err, "err"); if (fuori) close(); else { inp.classList.add("bad"); inp.focus(); } return; }
+      close(); markEditDirty(); render();
+    };
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); commit(); }
+      else if (e.key === "Escape") { e.preventDefault(); close(); }
+    });
+    inp.addEventListener("input", () => inp.classList.remove("bad"));
+    inp.addEventListener("blur", () => setTimeout(() => { if (!done && document.activeElement !== inp) commit(true); }, 150));
+    inp.focus(); inp.select();
+    acShow(inp, kind);
+  }
+  // testo → operando di un contatto o di una bobina (come nel popup: bit I, Q, M, simbolo, campo BOOL di un DB, #var)
+  function setBitOp(node, forCoil, txt) {
+    const r = parseArg({ type: "BOOL", dir: forCoil ? "out" : "in", v: {} }, txt);
+    if (!r.o) return r.err || "scrivi un bit (I0, M5, Dati.Avvio, #abil)";
+    if (r.o.k !== undefined) return "qui serve un bit, non una costante";
+    if (forCoil && !isMemOp(r.o) && !(r.o.ns in NS_WRITE)) return `${varKey(r.o)}: una bobina non scrive in quest'area`;
+    takeUndo();
+    node.op = r.o; delete node.unset; delete node._fresh;
+    return "";
+  }
+  function setBoxField(n, key, txt) {
+    let r;
+    if (!txt) r = { o: undefined };
+    else if (["r", "ld", "cd"].includes(key)) r = parseArg({ type: "BOOL", dir: "in", v: {} }, txt);
+    else if (isRdt(n)) r = parseArg({ type: "DTL", dir: "out", v: {} }, txt);
+    else { r = parseNumOp(txt); if (r.o && key === "out" && isKonst(r.o)) return "OUT: qui serve una variabile, non una costante"; }
+    if (r.err) return r.err;
+    takeUndo();
+    if (r.o === undefined) delete n[key]; else n[key] = r.o;
+    const pins = boxPins(n);
+    if (pins.L.concat(pins.R).every(([, o]) => o !== undefined)) { delete n.unset; delete n._fresh; }
+    return "";
+  }
+  function setCallArg(c, p, txt) {
+    const r = parseArg(p, txt);
+    if (r.err) return r.err;
+    takeUndo();
+    c.args = c.args || {};
+    if (r.o === undefined) delete c.args[p.name]; else c.args[p.name] = r.o;
+    return "";
   }
   // nome di un simbolo: l'ultima riga sta a y, quelle prima salgono; nome fra gli apici e punti coi loro colori
   function symText(svg, cx, y, s, cls) {
@@ -2412,7 +2984,7 @@
     const syc = sy && sy.comment ? (mm ? sy.comment : ut(`sym:${key}`, sy.comment)) : "";
     h += syc ? `<div class="tt-com" translate="no">${escapeHtml(syc)}</div>` : `<div class="tt-com none">nessun commento</div>`;
     const nv = isNumVar(op) ? odVal(op) : undefined;
-    const live = !showLive() ? "" : isNumVar(op) ? (nv === undefined ? "" : ` · Online: <b>${fmtNum(nv, numT(op) === "REAL")}</b>`)
+    const live = !showLive() ? "" : isNumVar(op) ? (nv === undefined ? "" : ` · Online: <b>${fmtNum(nv, isFlt(numT(op)))}</b>`)
                                  : ` · Online: <b class="${readBit(op) ? "on" : ""}">${readBit(op) ? 1 : 0}</b>`;
     if (extra || live) h += `<div class="tt-kind">${escapeHtml(extra || "")}${live}</div>`;
     return h;
@@ -2524,7 +3096,12 @@
     // solo gli operandi globali: le variabili # sono locali della FC (una FC chiamata 1000 volte non riempie l'elenco)
     const all = collectRefs().filter(r => !r.key.startsWith("#"));
     let hits;
+    // L8 (16-11): una DB intera, esatta (DB1 non prende DB10…DB19), o per nome: «Dati», e il nome di un modulo I/O
+    // («io2», «vasca»: la sua DB delle tabelle I/O) mostra tutti i suoi campi
+    const dbName = (project.dbs || []).find(d => (d.name || "").toLowerCase() === raw.toLowerCase());
     if (!Q) hits = all;
+    else if (/^DB\d+$/.test(Q)) hits = all.filter(r => r.key.startsWith(Q + "."));
+    else if (dbName) hits = all.filter(r => r.key.startsWith(`DB${dbName.number}.`));
     else if (/^(FC|MDI|MB|MW|MI|MD|MR|[IQMT])\d+$/.test(Q)) hits = all.filter(r => r.key === Q);        // operando esatto
     else if (/^(FC|MDI|MB|MW|MI|MD|MR|[IQMT])$/.test(Q)) hits = all.filter(r => (/^([A-Z]+)/.exec(r.key) || [])[1] === Q);   // tutta l'area
     else if (EspSymbols.lookup(raw)) hits = all.filter(r => r.key === EspSymbols.lookup(raw).key);   // nome esatto
@@ -2557,7 +3134,11 @@
         const tr = document.createElement("tr");
         tr.appendChild(td(k, "key"));
         tr.appendChild(td(EspIR.blockLabel(r.b)));
-        tr.appendChild(td(r.n >= 0 ? String(r.n + 1) : "—"));
+        // L8: network con il suo titolo e il commento (come nell'editor)
+        const sg = r.n >= 0 && r.b.segments ? r.b.segments[r.n] : null, nc = td(r.n >= 0 ? String(r.n + 1) : "—", "net");
+        if (sg && sg.title) nc.textContent += " · " + U(sg.title);
+        if (sg && sg.comment) { const s = document.createElement("span"); s.className = "sub"; s.textContent = U(sg.comment); nc.appendChild(s); }
+        tr.appendChild(nc);
         tr.appendChild(td(r.use, (r.plain && coils.length > 1) ? "warn" : ""));
         tr.addEventListener("click", () => {
           tb.querySelectorAll("tr.sel").forEach(x => x.classList.remove("sel"));
@@ -2573,6 +3154,44 @@
     const nUse = hits.filter(r => !r.def).length;
     document.getElementById("xref-count").textContent = `${keys.length} operandi · ${nUse} usi`;
   }
+  // L22 (16-11): chiave dei riferimenti di un oggetto dell'albero, una regola sola per tutti i menu. FC → «FCn»; DB → «DBn»
+  // (esatta: DB1001 non prende DB10010; per la DB di un modulo I/O sono i suoi campi); modulo I/O → il nome della sua DB.
+  // Main, StartUp e strutture il motore dei riferimenti non li conosce: nessuna chiave, nessuna voce
+  function refKeyOfTree(kind, o) {
+    if (!o) return "";
+    if (kind === "block") return o.type === "fc" && Number.isInteger(o.number) ? "FC" + o.number : "";
+    if (kind === "db") return Number.isInteger(o.number) ? "DB" + o.number : "";
+    if (kind === "iomod") { const d = (project.dbs || []).find(x => (x.name || "").toLowerCase() === String(o).toLowerCase()); return d ? d.name : ""; }
+    return "";
+  }
+  const refItem = (kind, o) => { const k = refKeyOfTree(kind, o); return k ? [{ label: `🔍 Riferimenti di ${k}`, run: () => openXref(k) }] : []; };
+  // dalla Diagnostica (Moduli I/O, tasto destro su un modulo): la Diagnostica si chiude, i riferimenti si aprono al suo posto
+  window.ESPPLC_XREF_MENU = (x, y, name) => {
+    const it = refItem("iomod", name);
+    if (it.length) showMenu(x, y, null, [{ label: it[0].label, run: () => { if (window.EspDiag) EspDiag.close(); it[0].run(); } }]);
+    return it.length > 0;
+  };
+  // L7: dove è usata la DB «name» (un modulo I/O): [{ key, block, net, title, use }] per l'avviso prima di «Togli»
+  window.ESPPLC_XREF_DB = name => {
+    const d = (project.dbs || []).find(x => (x.name || "").toLowerCase() === String(name || "").toLowerCase());
+    if (!d) return [];
+    return collectRefs().filter(r => !r.def && r.key.startsWith(`DB${d.number}.`)).map(r => {
+      const sg = r.n >= 0 && r.b.segments ? r.b.segments[r.n] : null;
+      return { key: keyText(r.key), block: EspIR.blockLabel(r.b), net: r.n + 1, title: sg && sg.title ? sg.title : "", use: r.use };
+    });
+  };
+  // L40: dal buffer diagnostico (doppio clic): blocco (0 Main, 0xFFFF StartUp, n = FCn) e network (da 0); false se il
+  // blocco non c'è nell'editor
+  window.ESPPLC_STATUS = (t, k) => setStatusLine(t, k);   // riga di stato dalla Diagnostica (L40)
+  window.ESPPLC_GOTO_NET = (blk, net) => {
+    const b = blk === 0 ? (project.blocks || []).find(x => x.type === "main")
+      : blk === 0xFFFF ? (project.blocks || []).find(x => x.type === "startup")
+      : (project.blocks || []).find(x => x.type === "fc" && x.number === blk);
+    if (!b) return false;
+    if (window.EspDiag && EspDiag.isOpen()) EspDiag.close();
+    gotoRef({ b, n: net >= 0 ? net : -1, key: EspIR.blockLabel(b), use: "buffer diagnostico", node: null });
+    return true;
+  };
   function gotoRef(r) {
     // si va sempre al blocco: chiude quello che c'è al suo posto (DB, tabella dei simboli, moduli), come aprire un blocco dall'albero
     if (r.b !== program || dbPage != null || modPage || symPageOpen) setBlock(r.b.id);
@@ -2793,6 +3412,7 @@
     if (!b) return;
     closeMenus();
     program = b; netBlocks = [];
+    if (verify && verify.key !== bkey(b)) { verify = null; vfMark = null; vfPlanNow = null; }
     if (modPage) { modPage = false; document.getElementById("canvas-wrap").classList.remove("mod-mode"); }
     if (dbPage != null) { dbPage = null; document.getElementById("canvas-wrap").classList.remove("db-mode"); }
     if (symPageOpen) { symPageOpen = false; symExtra.clear(); symMsg = null;
@@ -2883,6 +3503,8 @@
     if (keep.length) project.sysPlaced = keep; else delete project.sysPlaced;
   }
   function renderBlocks() {
+    treeSig = treeSigNow();
+    zonesVis();
     renderStructs();
     const tree = document.getElementById("block-tree");
     if (!tree) return;
@@ -2906,11 +3528,11 @@
     });
     // rilascio di un blocco o di una cartella su una cartella (o sulla radice)
     const dropTarget = (el, folderId) => {
-      el.addEventListener("dragover", e => { if (e.dataTransfer.types.includes("espplc-tree")) { e.preventDefault(); el.classList.add("drop-over"); } });
+      el.addEventListener("dragover", e => { if (e.dataTransfer.types.includes("mia-tree")) { e.preventDefault(); el.classList.add("drop-over"); } });
       el.addEventListener("dragleave", () => el.classList.remove("drop-over"));
       el.addEventListener("drop", e => {
         el.classList.remove("drop-over");
-        const v = e.dataTransfer.getData("espplc-tree"); if (!v) return;
+        const v = e.dataTransfer.getData("mia-tree"); if (!v) return;
         e.preventDefault(); e.stopPropagation();
         moveTreeItem(v, folderId);
       });
@@ -2920,7 +3542,7 @@
       el.addEventListener("dragstart", e => {
         const multi = treeSel.size > 1 && treeSel.has(v);            // più elementi selezionati: si spostano tutti
         if (!multi && treeSel.size) { treeSel.clear(); tree.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); }
-        e.dataTransfer.setData("espplc-tree", multi ? "multi" : v);
+        e.dataTransfer.setData("mia-tree", multi ? "multi" : v);
         if (call && !multi) { dragElt = call; e.dataTransfer.setData("element-type", call); }   // FC nel network = chiamata
         e.dataTransfer.effectAllowed = call && !multi ? "copyMove" : "move";
       });
@@ -2975,7 +3597,7 @@
         d.className = "block-item db" + (db.hw ? " hw" : "") + (dbPage === db.number ? " active" : "");
         d.innerHTML = `<span class="bi-exec"></span><span class="bi-icon">${db.hw ? "SDB" : "DB"}</span><span class="bi-name" translate="no"></span><span class="bi-count"></span>`;
         d.dataset.db = db.number;
-        d.querySelector(".bi-name").textContent = `${dbTag(db.number)} ${db.name}`;
+        d.querySelector(".bi-name").textContent = `${dbTag(db.number)} ${db.name}${Number.isInteger(db.inst) ? ` (FB${db.inst})` : ""}`;
         d.querySelector(".bi-count").textContent = db.fields.length + (db.retain ? " · R" : "");
         d.title = d.dataset.tip = `Dati globali: negli operandi ${db.name}.campo${db.retain ? " · ritentivo" : ""} (tasto destro: rinomina, numero, sposta, elimina)`;
         d.addEventListener("click", e => { if (!treeClick(e, key)) openDbPage(db.number); });
@@ -3000,7 +3622,7 @@
         ctx(d, "block:" + b.id, e => {
           if (b.type === "fc") openBlockMenu(e.clientX, e.clientY, b);
           else if (b.type === "startup") openStartupMenu(e.clientX, e.clientY, b);
-          else showMenu(e.clientX, e.clientY, null, [{ label: "↗ Apri", run: () => setBlock(b.id) }, ...moveItems(b)]);
+          else showMenu(e.clientX, e.clientY, null, [{ label: "↗ Apri", run: () => setBlock(b.id) }, ...verifyItem(b), ...moveItems(b)]);
         });
         drag(d, "block:" + b.id, b.type === "fc" ? "call-" + b.number : null);
         row(d, depth, "block:" + b.id);
@@ -3191,6 +3813,11 @@
       { label: "# Rinumera tutte le FC in ordine (1, 2, 3…)", run: renumberAll },
     ];
   }
+  // E03 (17-11): con il Modbus le FC 900-999 sono sue (generate da EspIR.modbusSync): le FC dell'utente non le prendono
+  const mbOn = () => (project.modules || []).some(x => x.type === "modbus");
+  // L44: FC 800-899 degli interrupt (generate dal catalogo I/O, EspIR.irqSync): sempre riservate
+  const fcReserved = n => (mbOn() && n >= 900 && n <= 999) || (n >= EspIR.IRQ_FC_FIRST && n <= EspIR.IRQ_FC_LAST);
+  const userFcs = () => project.blocks.filter(b => b.type === "fc" && !EspIR.isMbFc(b) && !EspIR.isIrqFc(b));
   // Rinumera: le chiamate seguono da sole; anche testi tradotti, interfaccia e cartella. Serve il Download completo
   function renumberFcs(map) {                                   // Map numero vecchio → nuovo
     if (![...map].some(([a, b]) => a !== b)) return false;
@@ -3222,12 +3849,15 @@
     return true;
   }
   async function askRenumber(b) {
+    if (EspIR.isIrqFc(b)) { setStatusLine("FC di un interrupt: il numero lo dà il suo posto (slot) in MiaConfig", "warn"); return; }
     const v = await askText("Rinumera funzione", `Nuovo numero per ${EspIR.blockLabel(b)} (1-1023):`, String(b.number),
       "Le chiamate a questa FC cambiano da sole. Sul PLC i blocchi cambiano: serve il Download completo.");
     if (v === null) return;
     const n = parseInt(v, 10);
     if (!Number.isInteger(n) || n < 1 || n > 1023 || String(n) !== v.trim()) { setStatusLine("numero da 1 a 1023", "warn"); return; }
     if (n === b.number) return;
+    if (n >= EspIR.IRQ_FC_FIRST && n <= EspIR.IRQ_FC_LAST) { setStatusLine("FC800-FC899 sono degli interrupt: scegli un altro numero", "warn"); return; }
+    if (fcReserved(n)) { setStatusLine("FC900-FC999 sono del Modbus: scegli un altro numero", "warn"); return; }
     const other = project.blocks.find(x => x.type === "fc" && x.number === n);
     if (other) { setStatusLine(`FC${n} c'è già (${EspIR.blockLabel(other)})`, "warn"); return; }
     const o = b.number;
@@ -3235,7 +3865,7 @@
     setStatusLine(`FC${o} → FC${n}: chiamate aggiornate. Compile + Download completo per il PLC`, "warn");
   }
   function renumberAll() {
-    const fcs = project.blocks.filter(b => b.type === "fc").sort((a, b) => a.number - b.number);
+    const fcs = userFcs().sort((a, b) => a.number - b.number);   // le FC del Modbus restano dove sono
     const map = new Map(fcs.map((b, i) => [b.number, i + 1]));
     if (!renumberFcs(map)) { setStatusLine("le FC sono già numerate in ordine (1, 2, 3…)"); return; }
     setStatusLine(`${fcs.length} FC rinumerate da 1 a ${fcs.length}: chiamate aggiornate. Compile + Download completo per il PLC`, "warn");
@@ -3245,7 +3875,7 @@
     if (!clip || !clip.fc) return;
     const src = jclone(clip.fc);
     const used = new Set(project.blocks.filter(b => b.type === "fc").map(b => b.number));
-    let n = 1; while (used.has(n)) n++;
+    let n = 1; while (used.has(n) || fcReserved(n)) n++;
     if (n > 1023) { setStatusLine("FC finite (al massimo 1023)", "warn"); return; }
     const names = new Set(project.blocks.filter(b => b.type === "fc").map(b => (b.name || "").toLowerCase()));
     let nm = src.name && src.name !== "FC" + src.number ? src.name + " copia" : "FC" + n;
@@ -3270,12 +3900,14 @@
     document.querySelectorAll("#block-tree .block-item").forEach(d => {
       const sp = d.querySelector(".bi-exec"); if (!sp) return;
       if (d.dataset.db) {                                // v4.8: DB, uguale o diverso dal PLC
-        const same = blockSame({ type: "db", number: +d.dataset.db });
+        const n = +d.dataset.db, same = blockSame({ type: "db", number: n });
+        const why = same === false ? dbDiffCause(n) : "";
         d.classList.toggle("blk-diff", same === false);
-        d.title = same === false ? "Diverso dal PLC: Download per caricarlo" : (d.dataset.tip || "");
+        d.title = same === false ? `Diverso dal PLC (${why}): Download per caricarlo` : (d.dataset.tip || "");
         const off = !liveMonitoring || !liveStatus || same !== false;
         sp.textContent = off ? "" : "≠"; sp.className = "bi-exec" + (off ? "" : " diff");
-        sp.title = off ? "" : "Offline: questo DB è diverso da quello sul PLC, i valori attuali non si vedono";
+        sp.title = off ? "" : `Offline: questo DB è diverso da quello sul PLC (${why}), i valori attuali non si vedono`;
+        dbDiffNote(n, off ? "" : why);
         return;
       }
       const b = project.blocks.find(x => x.id === d.dataset.id);
@@ -3352,7 +3984,10 @@
     });
   }
   async function addFunction(folderId) {
-    const n = project.blocks.filter(b => b.type === "fc").reduce((m, b) => Math.max(m, b.number), 0) + 1;
+    let n = userFcs().reduce((m, b) => Math.max(m, b.number), 0) + 1;
+    const used = new Set(project.blocks.filter(b => b.type === "fc").map(b => b.number));
+    while (used.has(n) || fcReserved(n)) n++;
+    if (n > 1023) { setStatusLine("FC finite (al massimo 1023)", "warn"); return; }
     const lang = await askLanguage(n);
     if (!lang) return;
     const name = await askText("Nuova funzione", `Nome di FC${n}:`, "", "Facoltativo, es. Nastro, Pompa, Allarmi. Per chiamarla trascinala dall'albero dei blocchi in un network.");
@@ -3364,9 +3999,12 @@
     markEditDirty();
     setBlock(b.id);
   }
+  // «Verifica web/PLC» (L36): solo su un blocco «≠»
+  const verifyItem = b => blockSame(b) === false ? [{ label: "⇄ Verifica web/PLC", run: () => openVerify(b) }] : [];
   function openStartupMenu(x, y, b) {
     showMenu(x, y, null, [
       { label: "↗ Apri", run: () => setBlock(b.id) },
+      ...verifyItem(b),
       ...moveItems(b),
       "-",
       { label: "✕ Elimina StartUp", danger: true,
@@ -3380,11 +4018,20 @@
     ]);
   }
   function openBlockMenu(x, y, b) {
-    const callers = callersOf(b.number);
+    const callers = callersOf(b.number), K = EspIR.isFB(b) ? "FB" : "FC";
     showMenu(x, y, null, [
       { label: "↗ Apri", run: () => setBlock(b.id) },
-      { label: "✎ Rinomina", run: async () => {
-          const v = await askText("Rinomina funzione", `Nome di FC${b.number}:`, b.name === "FC" + b.number ? "" : b.name);
+      ...verifyItem(b),
+      ...refItem("block", b),
+      ...(EspIR.isIrqFc(b) ? [{ label: "⚡ Fai scattare l'interrupt", run: async () => {      // L44: un evento finto, stessa coda del pin
+          try {
+            const r = await postJson(`/api/plc/irq/fire?slot=${b.irq.slot}`);
+            setStatusLine(r.ok ? `${EspIR.blockLabel(b)}: interrupt fatto scattare (parte al prossimo fine network, con il PLC in RUN)`
+                               : r.status === 403 ? "interrupt di prova: solo con il firmware in modalità sviluppatore (MiaConfig → Avanzate)"
+                               : `interrupt di prova non riuscito (${r.status})`, r.ok ? undefined : "warn");
+          } catch (e) { setStatusLine(`interrupt di prova: ${e.message}`, "warn"); } } }] : []),
+      { label: "✎ Rinomina", disabled: EspIR.isIrqFc(b) ? "il nome è quello del pin in MiaConfig" : null, run: async () => {
+          const v = await askText("Rinomina funzione", `Nome di ${K}${b.number}:`, b.name === "FC" + b.number ? "" : b.name);
           if (v === null) return;
           const nm = v.trim() || "FC" + b.number;
           const dup = project.blocks.find(x => x !== b && x.type === "fc" && (x.name || "").toLowerCase() === nm.toLowerCase());
@@ -3392,13 +4039,14 @@
           b.name = nm;
           markEditDirty(); renderBlocks(); render(); } },
       { label: "# Rinumera…", run: () => askRenumber(b) },
-      { label: "📄 Copia FC", run: () => { setClip({ fc: jclone(b) }); setStatusLine(`copiata ${EspIR.blockLabel(b)}: tasto destro nell'elenco dei blocchi → Incolla FC`); } },
+      { label: `📄 Copia ${K}`, run: () => { setClip({ fc: jclone(b) }); setStatusLine(`copiata ${EspIR.blockLabel(b)}: tasto destro nell'elenco dei blocchi → Incolla FC`); } },
       ...moveItems(b),
       "-",
-      { label: `✕ Elimina FC${b.number}`, danger: true,
-        disabled: callers.length ? `chiamata da: ${callers.join(", ")} — elimina prima le chiamate` : null,
+      // Denys 21-11-2026: si elimina anche se è chiamata; le chiamate restano, in rosso («FC1 mancante»), da togliere o rifare
+      { label: `✕ Elimina ${K}${b.number}`, danger: true,
         run: async () => {
-          if (!(await confirmAction(`Eliminare ${EspIR.blockLabel(b)}?`, `Contiene ${b.segments.length} network.`, "Sì, elimina"))) return;
+          if (!(await confirmAction(`Eliminare ${EspIR.blockLabel(b)}?`, `Contiene ${b.segments.length} network.` +
+              (callers.length ? ` È chiamata da: ${callers.join(", ")}: le chiamate restano in rosso, senza parametri.` : ""), "Sì, elimina"))) return;
           project.blocks.splice(project.blocks.indexOf(b), 1);
           setPlace(b.id, null);
           if (program === b) program = project.blocks[0];
@@ -3768,7 +4416,8 @@
         leaf.series.items.push({ type: "Call", fc });
       } else return;
       markEditDirty(); render();
-      setStatusLine(`chiamata FC${fc} inserita — doppio clic sul box per aprire la funzione`);
+      setStatusLine(EspIR.isFB(fcOf(fc)) ? `chiamata FB${fc} inserita, con il suo DB d'istanza — doppio clic sul box per aprire la FB`
+                                         : `chiamata FC${fc} inserita — doppio clic sul box per aprire la funzione`);
       return;
     }
 
@@ -3835,7 +4484,7 @@
   // Elemento trascinato dalla tavolozza: resta nel network senza indirizzo (alone giallo), senza popup;
   // si configura col clic. Il Download lo rifiuta finché non è configurato.
   function toUnset(t) { if (t && t._fresh) { delete t._fresh; t.unset = true; } }
-  const UNSET_MSG = "inserito senza indirizzo: clic sull'elemento per configurarlo";
+  const UNSET_MSG = "inserito senza operando: clic sul «?» per scriverlo, tasto destro → Proprietà per il resto";
 
   // ── Annulla inserimento ──────────────────────────────
   // Prima di inserire un elemento nuovo si salva una copia del programma:
@@ -3870,10 +4519,10 @@
     document.getElementById("row-sym").classList.toggle("hidden", pickerCall);
     document.getElementById("row-sym-hint").classList.toggle("hidden", pickerCall);
     if (pickerCall) {
-      const sel = document.getElementById("call-fc");
-      const fcs = project.blocks.filter(b => b.type === "fc" && !(program.type === "fc" && b.number === program.number));
-      sel.innerHTML = fcs.map(b => `<option value="${b.number}">${escapeHtml(EspIR.blockLabel(b))}</option>`).join("");
-      sel.value = String(target.fc);
+      const sel = document.getElementById("call-fc");        // la funzione chiamata non si cambia (Denys 21-11-2026)
+      const cf = fcOf(target.fc);
+      sel.innerHTML = `<option value="${target.fc}">${escapeHtml(cf ? EspIR.blockLabel(cf) : "FC" + target.fc)}</option>`;
+      sel.value = String(target.fc); sel.disabled = true;
     }
     pickerTarget = target; pickerForCoil = forCoil; pickerUndo = undo || null;
     const op = target.op;
@@ -4160,7 +4809,7 @@
     sel.value = isCmp ? target.cmp : (target.box || "MOVE");
     document.getElementById("np-row-op").classList.toggle("hidden", isTrig);
     BOX_F.forEach(f => { document.getElementById("np-" + f).value = odField(target[f]); attachSuggest(document.getElementById("np-" + f), "num"); });
-    attachSuggest(document.getElementById("np-out"), "num");
+    attachSuggest(document.getElementById("np-out"), isRdt(target) ? "t:DTL" : "num");
     document.getElementById("np-out").value = odField(target.out);
     ["r", "ld", "cd"].forEach(f => { const i = document.getElementById("np-" + f); i.value = bitField(target[f]); attachSuggest(i, "bool"); });
     document.querySelectorAll('input[name="np-trunc"]').forEach(r => { r.checked = r.value === (target.trunc ? "1" : "0"); });
@@ -4180,11 +4829,11 @@
     const op = document.getElementById("np-op").value;
     const nIn = isCmp ? 2 : isTrig ? 0 : BOX_IN[op];
     const show = (id, v) => document.getElementById(id).classList.toggle("hidden", !v);
-    show("np-row-a", !isTrig); show("np-row-b", nIn >= 2); show("np-row-c", nIn >= 3); show("np-row-d", nIn >= 4); show("np-row-e", nIn >= 5);
+    show("np-row-a", !isTrig && nIn >= 1); show("np-row-b", nIn >= 2); show("np-row-c", nIn >= 3); show("np-row-d", nIn >= 4); show("np-row-e", nIn >= 5);
     show("np-row-out", !isCmp && !isTrig);
     const cnt = !isCmp && !isTrig && (op === "CTU" || op === "CTD" || op === "CTUD");
     ["r", "ld", "cd"].forEach(x => show("np-row-" + x, cnt && CNT_BITS[op].includes(x)));
-    document.getElementById("np-out-label").textContent = cnt ? "CV:" : "OUT:";
+    document.getElementById("np-out-label").textContent = cnt ? "CV:" : (op === "INC" || op === "DEC") && !isCmp ? "IN_OUT:" : "OUT:";
     const pins = !isCmp && BOX_PINS[op];
     if (pins) pins.forEach((p, i) => { document.getElementById(`np-${BOX_F[i]}-label`).textContent = p + ":"; });
     show("np-row-trunc", op === "CONV" && !isCmp && !isTrig); show("np-row-mem", isTrig);
@@ -4196,9 +4845,13 @@
       MOVE: "OUT = IN", ADD: "OUT = IN1 + IN2", SUB: "OUT = IN1 − IN2", MUL: "OUT = IN1 × IN2", DIV: "OUT = IN1 / IN2 (interi: verso lo zero)",
       MOD: "OUT = resto di IN1 / IN2 (solo interi)", NEG: "OUT = −IN", ABS: "OUT = |IN|", CONV: "IN nel tipo di OUT",
       MIN: "OUT = il minore", MAX: "OUT = il maggiore", LIMIT: "OUT = IN tenuto tra MN e MX", SQRT: "OUT = √IN (REAL)", SQR: "OUT = IN² (REAL)",
+      SIN: "OUT = sin IN (REAL, radianti)", COS: "OUT = cos IN (REAL, radianti)", LN: "OUT = ln IN (REAL)", EXP: "OUT = e elevato IN (REAL)",
+      CEIL: "OUT = IN arrotondato per eccesso (REAL)", FLOOR: "OUT = IN arrotondato per difetto (REAL)",
+      INC: "IN_OUT = IN_OUT + 1 (interi)", DEC: "IN_OUT = IN_OUT − 1 (interi)",
       SCALE: "IN da IN_MIN..IN_MAX a OUT_MIN..OUT_MAX", AND: "OUT = IN1 AND IN2 (bit)", OR: "OUT = IN1 OR IN2 (bit)", XOR: "OUT = IN1 XOR IN2 (bit)",
       INV: "OUT = bit di IN invertiti", SHL: "OUT = IN << N", SHR: "OUT = IN >> N", ROL: "OUT = IN ruotato a sinistra di N", ROR: "OUT = IN ruotato a destra di N",
       SWAP: "OUT = byte di IN rovesciati",
+      RD_LOC_T: "OUT (DTL) = data e ora locali · WEEKDAY: 1 domenica … 7 sabato", RD_SYS_T: "OUT (DTL) = data e ora UTC",
       CTU: "CV + 1 a ogni fronte di salita della corrente (CU) · Q = CV ≥ PV", CTD: "CV − 1 a ogni fronte di salita della corrente (CD) · Q = CV ≤ 0",
       CTUD: "corrente (CU) avanti, CD indietro · QU = CV ≥ PV" }[op] || "");
     const msg = document.getElementById("np-msg");
@@ -4229,7 +4882,7 @@
         h.style.color = r.err ? "var(--bad)" : ""; h.textContent = r.err ? "⚠ " + r.err : r.o ? (isMemOp(r.o) ? memText(r.o) : varKey(r.o)) : "nessuno (0)";
         if (r.err) err = `${x.toUpperCase()}: ${r.err}`; else f[x] = r.o || null;
       }
-      if (!err && [f.a, f.out].every(v => v !== undefined) && [f.a, f.out].filter(isNumVar).some(v => numT(v) === "REAL")) err = "i contatori contano solo con numeri interi (INT, DINT, WORD, UDINT, BYTE)";
+      if (!err && [f.a, f.out].every(v => v !== undefined) && [f.a, f.out].filter(isNumVar).some(v => isFlt(numT(v)) || EspIR.TYPE_W[numT(v)] === 8)) err = "i contatori contano solo con numeri interi fino a 32 bit (SINT, USINT, BYTE, INT, UINT, WORD, DINT, UDINT)";
       if (!err && f.out === null) err = "manca la variabile del conteggio (CV)";
     }
     const typeErr = list => {                                  // stesso tipo, costanti nel campo → messaggio o null; ty in typeErr.ty
@@ -4237,13 +4890,16 @@
       if (!vars.length) return "serve almeno un operando variabile";
       const ty = numT(vars[0]);
       if (vars.some(v => numT(v) !== ty)) return `tipi diversi (${vars.map(v => odText(v) + " " + numT(v)).join(", ")}): usa CONV per cambiare tipo`;
-      const R = ty === "REAL" ? null : T_RANGE[ty];
-      const bad = list.filter(isKonst).find(k => R ? (!Number.isInteger(k.k) || k.k < R[0] || k.k > R[1]) : !isFinite(Math.fround(k.k)));
+      const R = isFlt(ty) ? null : T_RANGE[ty];
+      const bad = list.filter(isKonst).find(k => R ? (!Number.isInteger(k.k) || k.k < R[0] || k.k > R[1]) : !isFinite(ty === "LREAL" ? k.k : Math.fround(k.k)));
       if (bad) return `${bad.k} non sta in un ${ty}${R ? ` (intero ${R[0]}..${R[1]})` : ""}`;
       typeErr.ty = ty; return null;
     };
     if ([f.a, f.b, f.c, f.d, f.e, f.out].includes(undefined)) err = "completa gli operandi";
-    else if (!isCmp && op === "SCALE") {
+    else if (!isCmp && (op === "RD_LOC_T" || op === "RD_SYS_T")) {
+      if (!f.out || !isMemOp(f.out) || memType(f.out) !== "DTL") err = "OUT: serve una variabile DTL (in un DB o nell'interfaccia della FC)";
+      else msg.textContent = op === "RD_LOC_T" ? "data e ora locali nel DTL" : "data e ora UTC nel DTL";
+    } else if (!isCmp && op === "SCALE") {
       const e1 = typeErr([f.a, f.b, f.c]), t1 = typeErr.ty, e2 = e1 ? null : typeErr([f.d, f.e, f.out]), t2 = typeErr.ty;
       if (e1 || e2) err = (e1 ? "IN, IN_MIN, IN_MAX: " + e1 : "OUT_MIN, OUT_MAX, OUT: " + e2);
       else if (isKonst(f.b) && isKonst(f.c) && f.b.k === f.c.k) err = "IN_MIN e IN_MAX uguali";
@@ -4256,21 +4912,22 @@
         if (!vars.length) err = "serve almeno un operando variabile";
         else if (vars.some(v => numT(v) !== ty)) err = `tipi diversi (${vars.map(v => odText(v) + " " + numT(v)).join(", ")}): usa CONV per cambiare tipo`;
         else {
-          const R = ty === "REAL" ? null : T_RANGE[ty];
-          const bad = list.filter(isKonst).find(k => R ? (!Number.isInteger(k.k) || k.k < R[0] || k.k > R[1]) : !isFinite(Math.fround(k.k)));
+          const R = isFlt(ty) ? null : T_RANGE[ty];
+          const bad = list.filter(isKonst).find(k => R ? (!Number.isInteger(k.k) || k.k < R[0] || k.k > R[1]) : !isFinite(ty === "LREAL" ? k.k : Math.fround(k.k)));
           if (bad) err = `${bad.k} non sta in un ${ty}${R ? ` (intero ${R[0]}..${R[1]})` : ""}`;
-          else if (op === "MOD" && ty === "REAL" && !isCmp) err = "MOD solo con numeri interi";
-          else if ((op === "NEG" || op === "ABS") && !isCmp && (ty === "WORD" || ty === "UDINT" || ty === "BYTE")) err = `${op} non ha senso su ${ty} (senza segno)`;
+          else if (op === "MOD" && isFlt(ty) && !isCmp) err = "MOD solo con numeri interi";
+          else if ((op === "NEG" || op === "ABS") && !isCmp && (ty === "WORD" || ty === "UDINT" || ty === "BYTE" || ty === "ULINT")) err = `${op} non ha senso su ${ty} (senza segno)`;
           else if (!isCmp && (op === "DIV" || op === "MOD") && isKonst(f.b) && f.b.k === 0) err = "divisione per zero";
-          else if (!isCmp && (op === "SQRT" || op === "SQR") && ty !== "REAL") err = `${op} solo con REAL (usa CONV)`;
-          else if (!isCmp && BOX_INT[op] && ty === "REAL") err = `${op} solo con numeri interi`;
+          else if (!isCmp && BOX_FLT[op] && !isFlt(ty)) err = `${op} solo con REAL o LREAL (usa CONV)`;
+          else if (!isCmp && (op === "INC" || op === "DEC") && isFlt(ty)) err = `${op} solo con numeri interi (per REAL: ADD / SUB)`;
+          else if (!isCmp && BOX_INT[op] && isFlt(ty)) err = `${op} solo con numeri interi`;
           else if (!isCmp && op === "SWAP" && ty === "BYTE") err = "SWAP su un BYTE non cambia niente";
           else if (!isCmp && op === "LIMIT" && isKonst(f.a) && isKonst(f.c) && f.a.k > f.c.k) err = "MN maggiore di MX";
           else msg.textContent = isCmp ? `confronto tra ${ty}` : `${op} ${ty}`;
         }
       } else if (f.a && f.out) {
         const ti = isNumVar(f.a) ? numT(f.a) : null, to = numT(f.out);
-        const notes = convNotes(ti || "REAL", to, ti ? undefined : f.a.k);
+        const notes = convNotes(ti || (to === "LREAL" ? "LREAL" : "REAL"), to, ti ? undefined : f.a.k);
         msg.innerHTML = escapeHtml(`da ${ti || "costante"} a ${to}` + (notes.length ? "" : ": nessuna perdita")) +
           notes.map(t => `<div class="np-note${/^⚠/.test(t) ? " warn" : ""}">${escapeHtml(t)}</div>`).join("");
       }
@@ -4312,12 +4969,13 @@
   }
 
   // Online, tasto destro su un confronto o un box: "Modifica valore" degli operandi variabili
+  const numForceItem = o => {
+    const k = opKey(o), v = liveNum.get(k), nm = isMemOp(o) ? memText(o) : k;
+    return { label: `✎ Modifica ${nm}${!isMemOp(o) && EspSymbols.nameOf(o) ? ` "${EspSymbols.nameOf(o)}"` : ""} (ora ${v === undefined ? "?" : fmtNum(v, isFlt(numT(o)))})`, run: () => editNumValue(o) };
+  };
   function openNumForceMenu(x, y, node) {
     const vars = [node.a, node.b, node.c, node.d, node.e, node.out].filter(isNumVar).filter(o => o.ns !== "L").filter((o, i, a) => a.findIndex(z => opKey(z) === opKey(o)) === i);
-    const items = vars.map(o => {
-      const k = opKey(o), v = liveNum.get(k), nm = isMemOp(o) ? memText(o) : k;
-      return { label: `✎ Modifica ${nm}${!isMemOp(o) && EspSymbols.nameOf(o) ? ` "${EspSymbols.nameOf(o)}"` : ""} (ora ${v === undefined ? "?" : fmtNum(v, numT(o) === "REAL")})`, run: () => editNumValue(o) };
-    });
+    const items = vars.map(numForceItem);
     if (!items.length) items.push({ label: "nessun valore da modificare", disabled: "solo costanti o fronte" });
     showMenu(x, y, node, items);
   }
@@ -4351,16 +5009,25 @@
     const timers = new Set(), bytes = { I: new Set(), Q: new Set(), M: new Set(), T: new Set() };
     const bit = o => { if (o && o.bit == null && bytes[o.ns] && Number.isInteger(o.idx)) bytes[o.ns].add(o.idx >> 3); };
     const dbOps = new Map();
-    const add = o => { if (o && o.ns === "DB") dbOps.set(opKey(o), o); };
+    const add = o => {
+      if (!o || o.ns !== "DB") return;
+      if (memType(o) === "DTL") { EspIR.DTL_FIELDS.forEach(f => add({ ns: "DB", db: o.db, f: o.f + "." + f.name })); return; }   // data e ora: i suoi campi
+      dbOps.set(opKey(o), o);
+    };
     const tmr = x => {
       if (isTimerObj(x) && x.op && Number.isInteger(x.op.idx)) timers.add(x.op.idx);
       if (isTimerObj(x) && x.op && x.op.ns === "DB") ["ET", "Q"].forEach(k => add({ ns: "DB", db: x.op.db, f: x.op.f + "." + k }));   // timer in un DB
     };
-    const addAll = x => { [x.a, x.b, x.c, x.d, x.e, x.out, x.op].forEach(add); if (x.args) Object.values(x.args).forEach(add); bit(x.op); };
+    const addAll = x => {
+      [x.a, x.b, x.c, x.d, x.e, x.out, x.op].forEach(add); if (x.args) Object.values(x.args).forEach(add); bit(x.op);
+      if ((x.type === "Call" || x.kind === "CALL") && Number.isInteger(x.inst))   // FB: gli OUT non collegati, dal DB d'istanza
+        fcParams(fcOf(x.fc)).forEach(p => { if (p.dir === "out" && !(x.args || {})[p.name]) add({ ns: "DB", db: x.inst, f: p.name }); });
+    };
     const ser = s => s.items.forEach(it => { if (it.type === "Parallel") it.branches.forEach(ser); else { tmr(it); addAll(it); } });
     const node = n => { ser(n.series); if (n.coil) { tmr(n.coil); addAll(n.coil); } (n.outputs || []).forEach(node); };
     // solo i network a vista, e solo se il blocco è Online (modificato o diverso dal PLC: non si chiede niente)
-    if (program && blockLiveOk(program)) program.segments.forEach((sg, i) => { if (!netIo || visNets.has(i)) sg.rungs.forEach(node); });
+    const nl = program && !blockLiveOk(program) ? netLiveSet(program) : null;   // blocco modificato: solo i network ancora uguali
+    if (program && (blockLiveOk(program) || nl)) program.segments.forEach((sg, i) => { if ((!nl || nl.has(i)) && (!netIo || visNets.has(i))) sg.rungs.forEach(node); });
     // byte → intervalli: I0-1,M3,M10 (al PLC le uscite si chiedono come O)
     const b = [];
     for (const ns of BIT_NS) {
@@ -4383,7 +5050,7 @@
     const sts = inStruct ? [] : (project.structs || []).filter(x => !x.local), cur = isArr ? "ARRAY" : v.type;
     const loc = localOk && isLocalStruct(v.type);
     td.classList.add("type-cell");
-    td.innerHTML = `<select class="t-kind">${opts(EspIR.TYPES, cur)}${opt("TIMER", "TIMER", cur)}` +
+    td.innerHTML = `<select class="t-kind">${opts(EspIR.TYPES, cur)}${opt("TIMER", "TIMER", cur)}${opt("DTL", "DTL", cur)}` +
       (arrOk || isArr ? opt("ARRAY", "ARRAY", cur) : "") +
       (localOk ? opt(loc ? v.type : "+L", "Struttura", cur) : "") +
       (sts.length ? `<optgroup label="Strutture">${sts.map(st => opt(st.id, st.name || st.id, cur)).join("")}</optgroup>` : "") +
@@ -4411,24 +5078,47 @@
     if (es) es.addEventListener("change", () => { v.type = es.value; msg(""); changed(); });
   }
   // ── v4.8: DB e interfaccia delle FC ──────────────────
-  const T_BYTES = { BOOL: 1, BYTE: 1, WORD: 2, INT: 2, DINT: 4, UDINT: 4, REAL: 4, SINT: 1, USINT: 1, UINT: 2, TIME: 4 };
+  const T_BYTES = { BOOL: 1, BYTE: 1, WORD: 2, INT: 2, DINT: 4, UDINT: 4, REAL: 4, SINT: 1, USINT: 1, UINT: 2, TIME: 4, DATE: 2, TOD: 4, LINT: 8, ULINT: 8, LREAL: 8 };
   function dbDecode(bytes, at, v) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     switch (EspIR.baseType(v.type)) {
       case "SINT": return dv.getInt8(at);
       case "BOOL": return ((bytes[at] >> v.bit) & 1) === 1;
       case "BYTE": return dv.getUint8(at);   case "WORD": return dv.getUint16(at, true); case "INT": return dv.getInt16(at, true);
-      case "DINT": return dv.getInt32(at, true); case "UDINT": return dv.getUint32(at, true); default: return dv.getFloat32(at, true);
+      case "DINT": return dv.getInt32(at, true); case "UDINT": return dv.getUint32(at, true);
+      case "LINT": return Number(dv.getBigInt64(at, true)); case "ULINT": return Number(dv.getBigUint64(at, true));   // esatti fino a 2^53
+      case "LREAL": return dv.getFloat64(at, true);
+      default: return dv.getFloat32(at, true);
     }
   }
   function dbEncode(type, x) {
     const b = new Uint8Array(T_BYTES[type]), dv = new DataView(b.buffer);
     ({ SINT: () => dv.setInt8(0, x), BYTE: () => dv.setUint8(0, x), WORD: () => dv.setUint16(0, x, true), INT: () => dv.setInt16(0, x, true), DINT: () => dv.setInt32(0, x, true),
-       UDINT: () => dv.setUint32(0, x, true), REAL: () => dv.setFloat32(0, x, true) })[EspIR.baseType(type)]();
+       UDINT: () => dv.setUint32(0, x, true), REAL: () => dv.setFloat32(0, x, true),
+       LINT: () => dv.setBigInt64(0, BigInt(Math.trunc(x)), true), ULINT: () => dv.setBigUint64(0, BigInt(Math.trunc(x)), true),
+       LREAL: () => dv.setFloat64(0, x, true) })[EspIR.baseType(type)]();
     return b;
   }
   const toHex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
-  const fmtVal = (type, v) => type === "TIME" && typeof v === "number" ? "T#" + (v < 0 ? "-" + formatPT(-v) : formatPT(v)) : fmtNum(v, type === "REAL");
+  // DATE: giorni dal 1990-01-01 → D#2026-11-12; TOD: ms da mezzanotte → TOD#06:30:00 (v5.3)
+  const D1990 = Date.UTC(1990, 0, 1), p2 = x => String(x).padStart(2, "0");
+  const fmtDate = v => { const d = new Date(D1990 + v * 86400000); return `D#${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`; };
+  const fmtTod = v => { const s = Math.floor(v / 1000), ms = v % 1000; return `TOD#${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}${ms ? "." + String(ms).padStart(3, "0") : ""}`; };
+  function parseDate(s) {
+    const m = /^(?:D#|DATE#)?(\d{4})-(\d{1,2})-(\d{1,2})$/i.exec(s);
+    if (!m) return null;
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+    if (d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+    const v = Math.round((t - D1990) / 86400000);
+    return v >= 0 && v <= 65535 ? v : null;
+  }
+  function parseTod(s) {
+    const m = /^(?:TOD#|TIME_OF_DAY#)?(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/i.exec(s);
+    if (!m || +m[1] > 23 || +m[2] > 59 || +(m[3] || 0) > 59) return null;
+    return ((+m[1] * 60 + +m[2]) * 60 + +(m[3] || 0)) * 1000 + +((m[4] || "0").padEnd(3, "0"));
+  }
+  const fmtVal = (type, v) => type === "TIME" && typeof v === "number" ? "T#" + (v < 0 ? "-" + formatPT(-v) : formatPT(v))
+    : type === "DATE" && typeof v === "number" ? fmtDate(v) : type === "TOD" && typeof v === "number" ? fmtTod(v) : fmtNum(v, isFlt(type));
   async function dbReadRange(off, len) {
     const out = new Uint8Array(len);
     for (let p = 0; p < len; p += 2048) {
@@ -4440,7 +5130,7 @@
   async function dbWriteBytes(off, bytes) {
     for (let p = 0; p < bytes.length; p += 64) {
       const r = await postJson("/api/plc/db", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ off: off + p, hex: toHex(bytes.subarray(p, p + 64)) }) });
-      if (!r.ok) throw new Error((r.j && r.j.msg) || "HTTP " + r.status);
+      if (!r.ok) throw new Error(whyNot(r));
     }
   }
   // DB uguale sul PLC: stesso blocco, oppure stessa struttura (cambiati solo i valori iniziali: i valori attuali valgono)
@@ -4454,6 +5144,8 @@
     const want = new Map();
     for (const o of liveOperands().dbOps) { if (!want.has(o.db)) want.set(o.db, []); want.get(o.db).push(o.f); }
     if (dbPage != null && dbOf(dbPage)) want.set(dbPage, leafVars(dbOf(dbPage).fields).map(x => x.path));
+    const fbv = program && program.type === "fc" && dbPage == null ? fbViewDb(program) : null;   // FB: la chiamata scelta
+    if (fbv) want.set(fbv.number, [...(want.get(fbv.number) || []), ...leafVars(fbv.fields).map(x => x.path)]);
     { const mf = mbLiveFields(); if (mf.length) want.set(EspIR.MODBUS_DB, [...(want.get(EspIR.MODBUS_DB) || []), ...mf]); }
     const L = EspIR.layoutDbs(project);
     for (const [n, fields] of want) {
@@ -4472,6 +5164,8 @@
         const j = await fetchJson(`/api/plc/fcdata?fc=${program.number}`, FETCH_TO), b = hexToBytes(j.hex), lay = EspIR.layoutIface(program);
         if (b.length >= lay.size) for (const v of lay.vars.values()) if (!v.struct) map.set("#" + v.name, dbDecode(b, v.off, v));
       } catch (e) {}
+      // FB: IN, OUT e STATIC della chiamata scelta, dal suo DB d'istanza (Denys 21-11-2026); TEMP restano dell'ultima chiamata
+      if (fbv) for (const { path } of leafVars(fbv.fields)) { const k = `DB${fbv.number}.${path}`; if (map.has(k)) map.set("#" + path, map.get(k)); }
     }
   }
   // valore scritto da tastiera → numero del tipo, o messaggio d'errore
@@ -4479,11 +5173,14 @@
     const s = String(txt).trim().replace(",", ".");
     if (type === "BOOL") { if (/^(1|true|vero)$/i.test(s)) return { v: true }; if (/^(0|false|falso)$/i.test(s)) return { v: false }; return { err: "BOOL: 0 / 1 (o TRUE / FALSE)" }; }
     if (type === "TIME" && !/^[+-]?\d+$/.test(s)) { const ms = parsePT(s); return ms == null ? { err: "TIME: T#5s, 1m30s, 250ms o i ms" } : { v: ms }; }
+    if (type === "DATE" && !/^\d+$/.test(s)) { const d = parseDate(String(txt).trim()); return d == null ? { err: "DATE: D#2026-11-12 (dal 1990 al 2169)" } : { v: d }; }
+    if (type === "TOD" && !/^\d+$/.test(s)) { const t = parseTod(String(txt).trim()); return t == null ? { err: "TOD: TOD#06:30, 06:30:15 o i ms da mezzanotte" } : { v: t }; }
     type = EspIR.baseType(type);
     const v = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
     if (!isFinite(v)) return { err: `«${U(txt)}» non è un numero` };
     const lim = T_RANGE[type];
     if (type === "REAL") return isFinite(Math.fround(v)) ? { v: Math.fround(v) } : { err: "fuori dal campo di un REAL (±3.4e38)" };
+    if (type === "LREAL") return { v };
     if (!Number.isInteger(v) || v < lim[0] || v > lim[1]) return { err: `non sta in un ${type} (intero ${lim[0]}..${lim[1]})` };
     return { v };
   }
@@ -4499,7 +5196,7 @@
     if (!dbOnPlc(o.db)) { setStatusLine(`${memText(o)}: il DB${o.db} sul PLC è diverso da quello dell'editor (Download)`, "warn"); return; }
     try {
       const q = await postJson("/api/plc/db", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ off: at.off, bit: at.bit, value: val }) });
-      if (!q.ok) throw new Error((q.j && q.j.msg) || "HTTP " + q.status);
+      if (!q.ok) throw new Error(whyNot(q));
       setStatusLine(`${memText(o)} = ${val ? 1 : 0} scritto nel PLC`);
       pollStatus();
     } catch (e) { setStatusLine(`${memText(o)}: ` + e.message, "err"); }
@@ -4518,9 +5215,9 @@
     try {
       if (m.type === "BOOL") {
         const q = await postJson("/api/plc/db", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ off: L.base + v.off, bit: v.bit, value: r.v }) });
-        if (!q.ok) throw new Error((q.j && q.j.msg) || "HTTP " + q.status);
+        if (!q.ok) throw new Error(whyNot(q));
       } else await dbWriteBytes(L.base + v.off, dbEncode(m.type, r.v));
-      setStatusLine(`${memText(o)} = ${m.type === "BOOL" ? (r.v ? 1 : 0) : fmtNum(r.v, m.type === "REAL")} scritto nel PLC`);
+      setStatusLine(`${memText(o)} = ${m.type === "BOOL" ? (r.v ? 1 : 0) : fmtNum(r.v, isFlt(m.type))} scritto nel PLC`);
       pollStatus();
     } catch (e) { setStatusLine(`${memText(o)}: ` + e.message, "err"); }
   }
@@ -4535,6 +5232,29 @@
       if (onlyBlock && b !== onlyBlock) continue;
       EspIR.eachElement({ blocks: [b] }, fix);
     }
+    if (!onlyBlock) remapModOps(fn);
+  }
+  // operands of the rows of Data exposure (tx/rx) and HMI data: they follow «Change number» and renamed fields too
+  // (before they kept the old DB number or field, and a new DB with that number was read in silence)
+  function remapModOps(fn) {
+    for (const m of project.modules || []) {
+      const rows = m.type === "data" ? [...(m.tx || []), ...(m.rx || [])] : m.type === "hmi" ? m.rows || [] : [];
+      for (const r of rows) if (r.op && typeof r.op === "object") { const n = fn(r.op); if (n) r.op = n; }
+    }
+  }
+  // keys of the translated texts (project.texts[lang]): «db:<n>:<field>» follow the DB and the field
+  function remapTextKeys(fn) {
+    for (const l of Object.keys(project.texts || {})) {
+      const m = project.texts[l], out = {};
+      for (const k of Object.keys(m)) out[fn(k) || k] = m[k];
+      project.texts[l] = out;
+    }
+  }
+  // FC in ST/C whose text names a field of DB d: the text is not changed, it is said
+  function textFcsWith(d, field) {
+    const re = new RegExp("\\." + field.replace(/[^\w]/g, "") + "\\b", "i"), dbn = new RegExp("\\bDB" + d.number + "\\b", "i");
+    return project.blocks.filter(b => b.text && (b.text.includes(`"${d.name}"`) || dbn.test(b.text)) && re.test(b.text))
+                         .map(b => b.name || EspIR.blockLabel(b));
   }
 
   // ── Tabella del DB ──
@@ -4589,6 +5309,12 @@
     const cur = placeOfDb(d), list = folderList().map(f => ({ id: f.id, path: folderPath(f.id) })).sort((a, c) => a.path.localeCompare(c.path, "it", { numeric: true }));
     showMenu(x, y, null, [
       { label: "↗ Apri", run: () => openDbPage(d.number) },
+      ...refItem("db", d),
+      // DB d'istanza: si rinomina anche dall'albero (Denys 21-11-2026); il numero lo decide la chiamata
+      ...(Number.isInteger(d.inst) ? [{ label: "✎ Rinomina", run: async () => {
+            const v = await askText("Rinomina DB", `Nome di DB${d.number} (DB d'istanza di FB${d.inst}):`, d.name);
+            if (v === null) return;
+            const e = dbRename(d, v); if (e) setStatusLine(e, "warn"); } }] : []),
       ...(d.hw || Number.isInteger(d.inst) ? [] : [
         { label: "✎ Rinomina", run: async () => {
             const v = await askText("Rinomina DB", `Nome di DB${d.number}:`, d.name);
@@ -4601,7 +5327,7 @@
       ...(list.length ? ["-", ...[{ id: null, path: "Programma (fuori dalle cartelle)" }, ...list].filter(f => f.id !== cur)
         .map(f => ({ label: `📁 Sposta in: ${f.path}`, run: () => moveTreeItem("db:" + d.number, f.id) }))] : []),
       "-",
-      { label: `✕ Elimina DB${d.number}`, danger: true, run: async () => {
+      { label: `✕ Elimina DB${d.number}`, danger: true, disabled: Number.isInteger(d.inst) ? `DB d'istanza: si toglie eliminando la chiamata della FB${d.inst}` : null, run: async () => {
           if (!(await confirmAction(`Eliminare DB${d.number} «${U(d.name)}»?`, `Ha ${d.fields.length} campi.`, "Sì, elimina"))) return;
           deleteDb(d); } },
     ]);
@@ -4627,10 +5353,19 @@
         <td class="f-typec"></td>
         <td class="f-initc"></td><td class="f-cur num"></td>
         <td class="f-off muted"></td>
+        <td class="f-retc"></td>
         <td><input class="f-com" maxlength="120"></td>
         <td class="del"><button class="icon f-up" title="Su">↑</button><button class="icon f-down" title="Giù">↓</button><button class="icon f-del" title="Elimina il campo">✕</button></td>`;
       tr.querySelector(".f-namec").style.paddingLeft = (4 + depth * 18) + "px";
       tr.querySelector(".f-off").textContent = lv ? pg.off(path, lv) : "";
+      if (pg.kind === "db" && !depth && pg.d && !pg.d.hw) {   // 20-11-2026: campo ritentivo (tutto il DB ritentivo: tutti)
+        const rc = document.createElement("input"); rc.type = "checkbox"; rc.className = "f-ret";
+        const inst = Number.isInteger(pg.d.inst);
+        rc.checked = !!(pg.d.retain || f.retain); rc.disabled = !!pg.d.retain || inst;
+        rc.title = pg.d.retain ? "tutto il DB è ritentivo" : inst ? "si cambia nell'interfaccia della FB (STATIC, colonna «Ritentivo»)" : "il campo resta allo spegnimento";
+        rc.addEventListener("change", () => { if (rc.checked) f.retain = true; else delete f.retain; markEditDirty(); });
+        tr.querySelector(".f-retc").appendChild(rc);
+      }
       const tg = tr.querySelector(".st-tog");
       if (struct) {
         tg.textContent = open ? "▾" : "▸"; tg.classList.add("on");
@@ -4645,7 +5380,12 @@
         if (list.some(x => x !== f && x.name.toLowerCase() === nv.toLowerCase())) { dbMsg(`c'è già un campo ${nv}`, "warn"); ni.value = f.name; return; }
         const old = f.name; dbMsg("");
         if (owner) remapStructField(owner, old, nv);    // campo di una struttura: anche negli operandi che ci passano
-        else remapOps(o => o.ns === "DB" && o.db === pg.d.number && (o.f === old || o.f.startsWith(old + ".")) ? Object.assign({}, o, { f: nv + o.f.slice(old.length) }) : undefined);
+        else {
+          remapOps(o => o.ns === "DB" && o.db === pg.d.number && (o.f === old || o.f.startsWith(old + ".")) ? Object.assign({}, o, { f: nv + o.f.slice(old.length) }) : undefined);
+          if (pg.d) remapTextKeys(k => k === `db:${pg.d.number}:${old}` ? `db:${pg.d.number}:${nv}` : null);
+          const fcs = pg.d ? textFcsWith(pg.d, old) : [];
+          if (fcs.length) dbMsg(`il campo ${old} è anche nel testo di ${fcs.join(", ")}: da cambiare a mano`, "warn");
+        }
         f.name = nv;
         if (struct && stClosed.delete(ck)) { stClosed.add(pg.key + ":" + pre + nv); saveStClosed(); }
         markEditDirty(); pg.rerender(); if (owner) { renderStructs(true); render(); }
@@ -4656,7 +5396,7 @@
         pruneLocalStructs(); markEditDirty(); pg.rerender(); if (pg.kind === "st") renderStructs(true);
       }, !!owner, pg.kind === "db" && !owner);
       const ic = tr.querySelector(".f-initc");
-      if (struct) ic.innerHTML = `<span class="muted">${f.type === "TIMER" ? "timer" : "struttura"}</span>`;
+      if (struct) ic.innerHTML = `<span class="muted">${f.type === "TIMER" ? "timer" : f.type === "DTL" ? "data e ora" : "struttura"}</span>`;
       else if (f.type === "BOOL") {
         const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!f.init;
         cb.addEventListener("change", () => { if (cb.checked) f.init = true; else delete f.init; markEditDirty(); });
@@ -4686,7 +5426,7 @@
       if (st) {                                          // struttura sul momento: i campi si scrivono qui
         fieldRows(tb, pg, st.fields, depth + 1, path + ".", st.id);
         const ar = document.createElement("tr"); ar.className = "st-mem st-addrow";
-        ar.innerHTML = `<td colspan="7"><button class="ghost st-add">+ campo</button></td>`;
+        ar.innerHTML = `<td colspan="8"><button class="ghost st-add">+ campo</button></td>`;
         ar.firstChild.style.paddingLeft = (4 + (depth + 1) * 18 + 18) + "px";
         ar.querySelector(".st-add").onclick = () => {
           let k = st.fields.length + 1; while (st.fields.some(x => x.name.toLowerCase() === "campo" + k)) k++;
@@ -4751,7 +5491,8 @@
     const L = EspIR.layoutDbs(project), lay = L.dbs.get(d.number);
     const pageEl = document.getElementById("db-page");
     pageEl.classList.remove("st-mode");
-    document.getElementById("db-title").textContent = dbTag(d.number);
+    { const fb = Number.isInteger(d.inst) ? fcOf(d.inst) : null;   // DB d'istanza: la FB a cui è legato (Denys 20-11-2026)
+      document.getElementById("db-title").textContent = dbTag(d.number) + (fb ? ` · DB d'istanza di FB${fb.number}${fb.name && fb.name !== "FC" + fb.number ? ` «${fb.name}»` : ""}` : ""); }
     pageEl.classList.toggle("hwdb", !!d.hw);   // DB dell'hardware: solo campi, indirizzi e valori
     { const lim = plcLimits() || {}, area = lim.dbSize || EspIR.DB_SIZE, one = Math.min(lim.dbMax || area, 0xFFFF);
       document.getElementById("db-info").textContent = `${lay ? lay.size : 0} / ${one} byte · DB in tutto ${L.size} / ${area} byte`; }
@@ -4761,9 +5502,11 @@
     document.getElementById("db-retain").checked = !!d.retain;
     if (d.hw || Number.isInteger(d.inst)) {              // HWDB: generata dalle tabelle I/O; DB d'istanza di una FB
       dbMsg(d.sys ? "Variabili di sistema: le scrive il PLC a ogni scansione, nel programma si leggono (Sistema.tick_ms, Sistema.rssi…)"
-            : Number.isInteger(d.inst) ? `Memoria di una chiamata della FB${d.inst}: i campi sono le sue STATIC e si cambiano nell'interfaccia della FB. Qui gli indirizzi e i valori attuali`
+            : Number.isInteger(d.inst) ? `Memoria di una chiamata della FB${d.inst}: i campi sono i suoi IN, OUT e STATIC e si cambiano nell'interfaccia della FB. «Ritentivo»: questa memoria resta allo spegnimento. Qui gli indirizzi e i valori attuali`
             : "Generata dalle Tabelle I/O: nomi e punti si cambiano lì. Qui gli indirizzi e i valori attuali");
       setTimeout(() => document.querySelectorAll("#db-page input:not(.f-cur input), #db-page select, #db-add, #db-add2, #db-page .del button, #db-page .st-add").forEach(x => { x.disabled = true; }), 0);
+      // DB d'istanza: la ritentività di tutta la chiamata si sceglie qui (Denys 20-11-2026)
+      if (Number.isInteger(d.inst)) setTimeout(() => { document.getElementById("db-retain").disabled = false; document.getElementById("db-name").disabled = false; }, 0);
     } else {                                             // DB normale: riattiva quello che una HWDB aperta prima aveva spento
       document.querySelectorAll("#db-name, #db-num, #db-retain, #db-add, #db-add2").forEach(x => { x.disabled = false; });
     }
@@ -4772,7 +5515,7 @@
     const pg = { kind: "db", d, key: "db" + d.number, lay: lay ? lay.vars : new Map(), rerender: renderDbPage,
                  off: (path, v) => v.struct ? `DBB${v.off} · ${v.size} byte` : memAbs({ ns: "DB", db: d.number, f: path }).replace(/^DB\d+\./, "") };
     fieldRows(tb, pg, d.fields, 0, "", null);
-    if (!d.fields.length) tb.innerHTML = `<tr><td colspan="7" class="muted">Nessun campo: «+ Campo» per aggiungerne uno.</td></tr>`;
+    if (!d.fields.length) tb.innerHTML = `<tr><td colspan="8" class="muted">Nessun campo: «+ Campo» per aggiungerne uno.</td></tr>`;
     renderDbValues();
     pageCols(pg.key);
   }
@@ -4824,7 +5567,7 @@
       if (v.struct) continue;                           // strutture: i loro campi
       const x = EspIR.cleanVal(v.type, v.v.init);
       if (v.type === "BOOL") { if (x) img[v.off] |= 1 << v.bit; }
-      else img.set(dbEncode(v.type, x), v.off);
+      else { const e = dbEncode(v.type, x); for (let k = 0; k < (v.arr ? v.arr.n : 1); k++) img.set(e, v.off + k * e.length); }   // array: every element, as the compiler does
     }
     return { lay, img };
   }
@@ -4837,7 +5580,7 @@
       const take = (list, pre) => { for (const f of list) {          // anche i campi delle strutture sul momento
         const v = lay.vars.get(pre + f.name); if (!v) continue;
         if (v.struct) { const st = isLocalStruct(f.type) && structOf(f.type); if (st) take(st.fields, pre + f.name + "."); continue; }
-        const x = dbDecode(b, v.off, v); if (x) f.init = f.type === "REAL" ? Math.fround(x) : x; else delete f.init; } };
+        const x = dbDecode(b, v.off, v); if (x) f.init = f.type === "REAL" ? Math.fround(x) : x; else delete f.init; } };   // LINT, ULINT: esatti fino a ±2^53
       take(d.fields, "");
       markEditDirty(); renderDbPage();
       dbMsg("Valori attuali del PLC copiati nei valori iniziali (Download per mandarli al PLC).");
@@ -4864,7 +5607,8 @@
     if (!d || nv === d.name) return "";
     if (!EspIR.NAME_RE.test(nv)) return "nome del DB: lettere, cifre e _ (max 24, non all'inizio una cifra)";
     if (project.dbs.some(x => x !== d && x.name.toLowerCase() === nv.toLowerCase())) return `c'è già un DB «${U(nv)}»`;
-    d.name = nv; markEditDirty(); renderDbPageIfOpen(); renderBlocks();
+    d.name = nv; if (Number.isInteger(d.inst)) d.nameSet = true;   // DB d'istanza: il nome scelto resta (fbSync)
+    markEditDirty(); renderDbPageIfOpen(); renderBlocks();
     return "";
   }
   function dbRenumber(d, n) {
@@ -4875,6 +5619,7 @@
     const old = d.number; d.number = n; project.dbs.sort((a, b) => a.number - b.number);
     if (project.place && project.place["db" + old]) { setPlace("db" + n, project.place["db" + old]); setPlace("db" + old, null); }
     remapOps(o => o.ns === "DB" && o.db === old ? { ns: "DB", db: n, f: o.f } : undefined);
+    remapTextKeys(k => k.startsWith(`db:${old}:`) ? `db:${n}:` + k.slice(`db:${old}:`.length) : null);
     if (dbPage === old) dbPage = n;
     markEditDirty(); renderDbPageIfOpen(); renderBlocks();
     return "";
@@ -4914,7 +5659,7 @@
   }
   // nome della struttura: lettere, cifre e _, non TIMER né S1, S2…, non ripetuto → testo dell'errore, "" = valido
   function structNameErr(st, v) {
-    if (!EspIR.NAME_RE.test(v) || v === "TIMER" || EspIR.STRUCT_RE.test(v)) return "nome della struttura: lettere, cifre e _ (non TIMER né S1, S2…)";
+    if (!EspIR.NAME_RE.test(v) || EspIR.FIXED_STRUCTS[v] || EspIR.STRUCT_RE.test(v)) return "nome della struttura: lettere, cifre e _ (non TIMER, DTL né S1, S2…)";
     if ((project.structs || []).some(x => x !== st && (x.name || "").toLowerCase() === v.toLowerCase())) return `c'è già una struttura ${v}`;
     return "";
   }
@@ -4981,6 +5726,7 @@
         if (o.ns === "L" && o.v.includes(".")) { const n = fix(vars, o.v); return n && n !== o.v ? { ns: "L", v: n } : undefined; }
       }, b);
     }
+    remapModOps(o => { if (o.ns === "DB" && o.f.includes(".")) { const d = dbOf(o.db), n = d && fix(d.fields, o.f); return n && n !== o.f ? Object.assign({}, o, { f: n }) : undefined; } });
   }
   // palette, Strutture: clic = la sua pagina (come un DB), tasto destro = apri / rinomina / elimina
   function renderStructs(force) {
@@ -5006,6 +5752,14 @@
   // ── Interfaccia della FC aperta: IN, OUT, IN_OUT, TEMP ──
   const DIR_TXT = { in: "IN", out: "OUT", inout: "IN_OUT", static: "STATIC", temp: "TEMP" };
   let ifaceSig = null;
+  const fbView = new Map();                              // numero della FB → DB d'istanza che si guarda Online
+  const fbInsts = fb => (project.dbs || []).filter(d => d.inst === fb.number).sort((a, b) => a.number - b.number);
+  function fbViewDb(fb) {
+    const l = fb && EspIR.isFB(fb) ? fbInsts(fb) : [];
+    if (!l.length) return null;
+    const n = fbView.get(fb.number);
+    return l.find(d => d.number === n) || l[0];
+  }
   function ifaceOpen() { try { return localStorage.getItem("espplc.iface.closed") !== "1"; } catch (e) { return true; } }
   function renderIface(force) {
     const box = document.getElementById("iface");
@@ -5013,45 +5767,66 @@
     const fc = program && program.type === "fc";
     box.classList.toggle("hidden", !fc);
     if (!fc) { ifaceSig = null; return; }
-    const sig = program.id + "|" + JSON.stringify(program.iface || {}) + "|" + ifaceOpen();
+    const vd = fbViewDb(program), sig = program.id + "|" + JSON.stringify(program.iface || {}) + "|" + ifaceOpen() + "|" + (vd ? vd.number + vd.name : "") + "|" + fbInsts(program).length;
     if (!force && (sig === ifaceSig || box.contains(document.activeElement))) return;
     ifaceSig = sig;
     const f = program.iface || {}, lay = EspIR.layoutIface(program), open = ifaceOpen();
     const n = EspIR.DIRS.reduce((s, d) => s + (f[d] || []).length, 0);
-    box.innerHTML = `<div class="iface-head"><span class="iface-tog">${open ? "▾" : "▸"}</span> Interfaccia <span class="muted">${n} variabili · ${lay.size} byte di dati locali</span></div>`;
-    box.querySelector(".iface-head").onclick = () => { try { localStorage.setItem("espplc.iface.closed", open ? "1" : "0"); } catch (e) {} renderIface(true); };
+    box.innerHTML = `<div class="iface-head"><span class="iface-tog">${open ? "▾" : "▸"}</span> Interfaccia <span class="muted">${n} variabili · ${lay.size} byte di dati locali</span>` +
+      (vd ? `<span class="fb-view"><span class="muted">Online la chiamata con</span> <select class="fb-view-sel" title="Quale chiamata della FB si guarda Online: IN, OUT e STATIC dal suo DB d'istanza; TEMP dell'ultima chiamata eseguita"></select></span>` : "") + `</div>`;
+    box.querySelector(".iface-head").onclick = e => { if (e.target.closest(".fb-view")) return; try { localStorage.setItem("espplc.iface.closed", open ? "1" : "0"); } catch (e2) {} renderIface(true); };
+    if (vd) {
+      const sel = box.querySelector(".fb-view-sel");
+      sel.innerHTML = fbInsts(program).map(d => `<option value="${d.number}">"${escapeHtml(d.name)}" ${dbTag(d.number)}</option>`).join("");
+      sel.value = String(vd.number);
+      sel.addEventListener("change", () => { fbView.set(program.number, +sel.value); lastLiveSig = ""; renderIface(true); if (liveMonitoring) pollStatus(); });
+    }
     if (!open) return;
     if (sysFc(program)) setTimeout(() => box.querySelectorAll("input, select, button.v-add, button.v-del").forEach(x => { x.disabled = true; }), 0);   // generata: sola lettura
     const t = document.createElement("table");
     t.className = "iface-table";
     const txt = EspIR.TEXT_LANGS.includes(program.language);   // v5.1: array [min..max] solo nelle FC in testo
-    t.innerHTML = `<thead><tr><th></th><th>Nome</th><th>Tipo</th><th>Default</th><th>Commento</th><th></th></tr></thead>`;
+    const fbRet = EspIR.isFB(program);                   // 20-11-2026: colonna «Ritentivo» per le STATIC, solo nelle FB
+    t.innerHTML = `<thead><tr><th></th><th>Nome</th><th>Tipo</th><th>Default</th>${fbRet ? `<th title="La STATIC resta allo spegnimento (nel DB d'istanza di ogni chiamata)">Ritentivo</th>` : ""}<th>Commento</th><th></th></tr></thead>`;
     const tb = document.createElement("tbody");
     for (const dir of EspIR.DIRS) {
       const list = f[dir] || [];
       const hr = document.createElement("tr");
       hr.className = "iface-sec";
-      hr.innerHTML = `<td colspan="5"><b>${DIR_TXT[dir]}</b> <span class="muted">${{ in: "valori in ingresso (costanti ammesse; non collegati = default)", out: "risultati, copiati fuori alla fine (solo con EN = 1)",
+      hr.innerHTML = `<td colspan="${fbRet ? 6 : 5}"><b>${DIR_TXT[dir]}</b> <span class="muted">${{ in: "valori in ingresso (costanti ammesse; non collegati = default)", out: "risultati, copiati fuori alla fine (solo con EN = 1)",
         inout: "letti all'inizio e riscritti alla fine: vanno collegati a una variabile",
-        static: "memoria della FB: resta da una chiamata all'altra, ogni chiamata ha la sua (DB d'istanza)", temp: "di lavoro, a 0 a ogni chiamata" }[dir]}</span></td><td><button class="icon v-add" title="Aggiungi">＋</button></td>`;
-      hr.querySelector(".v-add").onclick = async () => {
+        static: "memoria della FB: resta da una chiamata all'altra, ogni chiamata ha la sua (DB d'istanza)", temp: "di lavoro, a 0 a ogni chiamata" }[dir]}</span></td><td></td>`;
+      // variabile nuova al posto at della sezione (Denys 20-11-2026: «＋» sotto l'ultima, tasto destro sopra / sotto)
+      const addVar = async at => {
         if (dir === "static" && !EspIR.isFB(program) && !(await confirmAction("La FC diventa una FB",
             "Con le variabili STATIC ogni chiamata ha la sua memoria: un DB d'istanza creato da solo, che resta da un ciclo all'altro.", "Sì, diventa FB"))) return;
         let k = 1; const all = EspIR.DIRS.flatMap(x => f[x] || []);
         while (all.some(v => v.name.toLowerCase() === (dir + k).toLowerCase())) k++;
         if (!program.iface) program.iface = {};
-        (program.iface[dir] = program.iface[dir] || []).push({ name: dir + k, type: dir === "temp" ? "INT" : "BOOL" });
-        markEditDirty(); renderIface(true); if (dir === "static") renderBlocks();
-        const ins = box.querySelectorAll(`tr[data-dir="${dir}"] .v-name`); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); }
+        const l = program.iface[dir] = program.iface[dir] || [];
+        l.splice(Math.max(0, Math.min(at, l.length)), 0, { name: dir + k, type: dir === "temp" ? "INT" : "BOOL" });
+        markEditDirty(); renderIface(true); renderBlocks();
+        const ni = [...box.querySelectorAll(`tr[data-dir="${dir}"] .v-name`)].find(x => x.value === dir + k); if (ni) { ni.focus(); ni.select(); }
       };
       tb.appendChild(hr);
       list.forEach((v, i) => {
         const tr = document.createElement("tr");
         tr.dataset.dir = dir;
+        tr.addEventListener("contextmenu", e => {
+          if (sysFc(program)) return;
+          e.preventDefault();
+          showMenu(e.clientX, e.clientY, null, [
+            { label: "＋ Aggiungi variabile sopra", run: () => addVar(i) },
+            { label: "＋ Aggiungi variabile sotto", run: () => addVar(i + 1) },
+            "-",
+            { label: `✕ Elimina ${v.name}`, danger: true, run: () => tr.querySelector(".v-del").click() }]);
+        });
         const lv = lay.vars.get(v.name);
         tr.innerHTML = `<td class="muted">${lv ? lv.off + (v.type === "BOOL" ? "." + lv.bit : "") : ""}</td><td><input class="v-name" maxlength="24" translate="no"></td>
           <td class="v-typec"></td>
-          <td>${(dir === "in" || dir === "static") && !EspIR.isStruct(v.type) ? `<input class="v-def">` : ""}</td><td><input class="v-com" maxlength="120"></td><td><button class="icon v-del" title="Elimina">✕</button></td>`;
+          <td>${(dir === "in" || dir === "static") && !EspIR.isStruct(v.type) ? `<input class="v-def">` : ""}</td>${fbRet ? `<td class="v-retc">${dir === "static" ? `<input type="checkbox" class="v-ret" title="Ritentiva: resta allo spegnimento">` : ""}</td>` : ""}<td><input class="v-com" maxlength="120"></td><td><button class="icon v-del" title="Elimina">✕</button></td>`;
+        const rc = tr.querySelector(".v-ret");
+        if (rc) { rc.checked = !!v.retain; rc.addEventListener("change", () => { if (rc.checked) v.retain = true; else delete v.retain; markEditDirty(); renderBlocks(); }); }
         typeCell(tr.querySelector(".v-typec"), v, txt && dir !== "static", t => { if (t) setStatusLine(t, "warn"); }, () => {
           if (v.def !== undefined) v.def = EspIR.cleanVal(v.type, v.def);
           markEditDirty(); renderIface(true); render();
@@ -5092,6 +5867,13 @@
         };
         tb.appendChild(tr);
       });
+      if (!sysFc(program)) {                               // «＋» sotto l'ultima variabile della sezione
+        const ar = document.createElement("tr");
+        ar.className = "iface-add";
+        ar.innerHTML = `<td></td><td colspan="${fbRet ? 6 : 5}"><button class="ghost v-add-row" title="Aggiungi una variabile ${DIR_TXT[dir]} in fondo">＋</button></td>`;
+        ar.querySelector("button").onclick = () => addVar(list.length);
+        tb.appendChild(ar);
+      }
     }
     t.appendChild(tb);
     box.appendChild(t);
@@ -5119,44 +5901,51 @@
     const ps = fcParams(fcOf(c.fc));
     if (!ps.length) return null;
     const a = c.args || {}, L = ps.filter(p => p.dir !== "out"), R = ps.filter(p => p.dir === "out");
-    const fs = exprFs(), pfs = Math.max(7, fs - 2), pinH = Math.max(14, pfs + 8);
-    const opTxt = p => a[p.name] ? argShow(a[p.name]) : p.dir === "in" ? (p.v.def === undefined ? (p.type === "BOOL" ? "FALSE" : "0") : p.type === "BOOL" ? (p.v.def ? "TRUE" : "FALSE") : fmtNum(p.v.def, p.type === "REAL")) : "";
-    const opW = list => Math.max(0, ...list.map(p => tw(opTxt(p), "num-expr", fs)));
+    const fs = exprFs(), pfs = Math.max(7, fs - 2), pinH = Math.max(14, pfs + 8) + (showLive() ? fs + 2 : 0);
+    const instDb = Number.isInteger(c.inst) ? dbOf(c.inst) : null;     // FB: gli OUT non collegati restano nel DB d'istanza
+    const opTxt = p => a[p.name] ? argShow(a[p.name]) : p.dir === "in" ? (p.v.def === undefined ? (p.type === "BOOL" ? "FALSE" : "0") : p.type === "BOOL" ? (p.v.def ? "TRUE" : "FALSE") : fmtNum(p.v.def, p.type === "REAL"))
+      : p.dir === "out" && EspIR.isFB(fcOf(c.fc)) ? "…" : "?";       // OUT di una FB non collegato: nel DB d'istanza (Denys 20-11-2026)
+    const opW = list => Math.max(0, ...list.map(p => Math.max(tw(opTxt(p), "num-expr", fs), showLive() && ((a[p.name] && a[p.name].k === undefined) || (p.dir === "out" && instDb)) ? tw(liveSample(a[p.name] || { ns: "DB", db: c.inst, f: p.name }, p.type), "num-live-v", fs) : 0)));
     const pinName = p => p.name + (p.dir === "inout" ? " ⇄" : "");
     const nw = list => Math.max(0, ...list.map(p => tw(pinName(p), "timer-pin", pfs)));
     const lw = Math.ceil(opW(L)) + 14, rw = Math.ceil(opW(R)) + 14;
-    const boxW = Math.max(TMR_W, Math.ceil(nw(L) + nw(R)) + 28, Math.ceil(tw("FC" + c.fc, "call-title", fs + 1)) + 50);
+    const fbx = fcOf(c.fc), ttl = fbx && EspIR.isFB(fbx) && fbx.name && fbx.name !== "FC" + fbx.number ? fbx.name : "FC" + c.fc;   // FB: il nome nel box
+    const boxW = Math.max(TMR_W, Math.ceil(nw(L) + nw(R)) + 28, Math.ceil(tw(ttl, "call-title", fs + 1)) + 50);
     const rows = Math.max(L.length, R.length);
-    return { L, R, a, fs, pfs, pinH, lw, rw, boxW, w: lw + boxW + rw, rows, boxPx: BOX_H + rows * pinH + 4, opTxt, pinName };
+    return { L, R, a, fs, pfs, pinH, pinH0: Math.max(14, pfs + 8), lw, rw, boxW, w: lw + boxW + rw, rows, boxPx: BOX_H + rows * pinH + 4, opTxt, pinName };
   }
   // Box numerici e confronti come le FC: nel box il nome, sotto un pin per operando, ingressi a sinistra e uscite a destra
-  const BOX_UNARY = { MOVE: 1, CONV: 1, NEG: 1, ABS: 1, SQRT: 1, SQR: 1, INV: 1, SWAP: 1 };
+  const BOX_UNARY = { MOVE: 1, CONV: 1, NEG: 1, ABS: 1, SQRT: 1, SQR: 1, INV: 1, SWAP: 1, SIN: 1, COS: 1, LN: 1, EXP: 1, CEIL: 1, FLOOR: 1 };
   function boxPins(n) {
-    if (n.cmp) return { L: [["IN1", n.a], ["IN2", n.b]], R: [] };
+    // [nome del pin, operando, campo del nodo] (il campo: modifica sul testo dell'operando)
+    if (n.cmp) return { L: [["IN1", n.a, "a"], ["IN2", n.b, "b"]], R: [] };
     let L;
     if (isCounter(n)) {
-      L = [["PV", n.a]];
-      if (n.box === "CTUD") L.push(["CD", n.cd]);
-      L.push(["R", n.r]);
-      if (n.box !== "CTU") L.push(["LD", n.ld]);
-      return { L, R: [["CV", n.out]] };
+      L = [["PV", n.a, "a"]];
+      if (n.box === "CTUD") L.push(["CD", n.cd, "cd"]);
+      L.push(["R", n.r, "r"]);
+      if (n.box !== "CTU") L.push(["LD", n.ld, "ld"]);
+      return { L, R: [["CV", n.out, "out"]] };
     }
-    if (BOX_PINS[n.box]) L = BOX_PINS[n.box].map((p, i) => [p, n[BOX_F[i]]]);
-    else if (BOX_UNARY[n.box]) L = [["IN", n.a]];
-    else L = [["IN1", n.a], ["IN2", n.b]];
-    return { L, R: [["OUT", n.out]] };
+    if (isRdt(n)) return { L: [], R: [["OUT", n.out, "out"]] };
+    if (n.box === "INC" || n.box === "DEC") return { L: [], R: [["IN_OUT", n.out, "out"]] };   // v5.5: la variabile stessa
+    if (BOX_PINS[n.box]) L = BOX_PINS[n.box].map((p, i) => [p, n[BOX_F[i]], BOX_F[i]]);
+    else if (BOX_UNARY[n.box]) L = [["IN", n.a, "a"]];
+    else L = [["IN1", n.a, "a"], ["IN2", n.b, "b"]];
+    return { L, R: [["OUT", n.out, "out"]] };
   }
   const pinOpText = o => !o ? "" : isKonst(o) || isNumVar(o) ? odText(o) : isMemOp(o) ? memText(o) : (EspSymbols.nameOf(o) || varKey(o));
   function boxGeom(n) {
     const { L, R } = boxPins(n);
-    const fs = exprFs(), pfs = Math.max(7, fs - 2), pinH = Math.max(14, pfs + 8);
-    const opW = list => Math.max(0, ...list.map(([, o]) => tw(pinOpText(o) || "?", "num-expr", fs)));
+    const fs = exprFs(), pfs = Math.max(7, fs - 2), pinH = Math.max(14, pfs + 8) + (showLive() ? fs + 2 : 0);
+    // Online il valore va a capo sotto la variabile (Denys 20-11-2026): la colonna è larga per tutti e due
+    const opW = list => Math.max(0, ...list.map(([, o]) => Math.max(tw(pinOpText(o) || "?", "num-expr", fs), showLive() && o && !isKonst(o) ? tw(liveSample(o), "num-live-v", fs) : 0)));
     const nw = list => Math.max(0, ...list.map(([p]) => tw(p, "timer-pin", pfs)));
     const title = n.cmp ? n.cmp : n.box;
     const lw = Math.ceil(opW(L)) + 14, rw = R.length ? Math.ceil(opW(R)) + 14 : 0;
     const boxW = Math.max(BOX_W + 16, Math.ceil(nw(L) + nw(R)) + 28, Math.ceil(tw(title, "call-title", fs + 1)) + 50);
     const rows = Math.max(L.length, R.length);
-    return { L, R, fs, pfs, pinH, lw, rw, boxW, w: lw + boxW + rw, rows, boxPx: BOX_H + rows * pinH + 4, title };
+    return { L, R, fs, pfs, pinH, pinH0: Math.max(14, pfs + 8), lw, rw, boxW, w: lw + boxW + rw, rows, boxPx: BOX_H + rows * pinH + 4, title };
   }
   // Box e chiamate si allungano verso il basso: righe intere se arrivano alla riga dopo, altrimenti solo i pixel che
   // escono dal fondo del rung (measPad: un box con un ingresso e un'uscita, MOVE, NEG… non resta tagliato)
@@ -5209,10 +5998,10 @@
   function openCallDialog(c) {
     closeMenus();
     callTarget = c;
-    const sel = document.getElementById("cd-fc");
-    const fcs = project.blocks.filter(b => b.type === "fc" && !(program.type === "fc" && b.number === program.number));
-    sel.innerHTML = fcs.map(b => `<option value="${b.number}">${escapeHtml(EspIR.blockLabel(b))}</option>`).join("");
-    sel.value = String(c.fc);
+    const sel = document.getElementById("cd-fc");          // la funzione chiamata non si cambia: si elimina la chiamata (Denys 21-11-2026)
+    const cf = fcOf(c.fc);
+    sel.innerHTML = `<option value="${c.fc}">${escapeHtml(cf ? (EspIR.isFB(cf) ? "FB" + cf.number + (cf.name && cf.name !== "FC" + cf.number ? " " + cf.name : "") : EspIR.blockLabel(cf)) : "FC" + c.fc)}</option>`;
+    sel.value = String(c.fc); sel.disabled = true;
     document.getElementById("cd-dl-bool").innerHTML = EspSymbols.list().filter(sy => sy.name && !NUM_NS.includes(sy.ns))
       .map(sy => `<option value="${escapeHtml(sy.name)}">${sy.key}</option>`).join("") + memOptions("bool");
     document.getElementById("cd-dl-num").innerHTML = memOptions("num");
@@ -5224,7 +6013,8 @@
   function callRows() {
     const fb = fcOf(+document.getElementById("cd-fc").value), rows = document.getElementById("cd-rows"), a = (callTarget && callTarget.args) || {};
     const ps = fcParams(fb);
-    rows.innerHTML = ps.length ? "" : `<div class="muted">${fb ? EspIR.blockLabel(fb) + " non ha parametri (Interfaccia della FC)." : ""}</div>`;
+    // revisione 12-11: il nome della FC viene dal progetto (file importato, PLC): mai come HTML
+    rows.innerHTML = ps.length ? "" : `<div class="muted">${fb ? escapeHtml(EspIR.blockLabel(fb)) + " non ha parametri (Interfaccia della FC)." : ""}</div>`;
     for (const p of ps) {
       const r = document.createElement("div");
       r.className = "row";
@@ -5236,7 +6026,7 @@
       inp.dataset.p = p.name;
       inp.value = a[p.name] ? argText(a[p.name]) : "";
       inp.placeholder = p.dir === "in" ? `non collegato = ${p.v.def === undefined ? (p.type === "BOOL" ? "FALSE" : "0") : p.type === "BOOL" ? (p.v.def ? "TRUE" : "FALSE") : fmtNum(p.v.def, p.type === "REAL")}`
-                      : p.dir === "out" ? "non collegato = scartato" : "va collegato a una variabile";
+                      : p.dir === "out" ? (EspIR.isFB(fb) ? "non collegato = nel DB d'istanza" : "va collegato a una variabile") : "va collegato a una variabile";
       inp.addEventListener("input", checkCallDialog);
       attachSuggest(inp, p.type === "BOOL" ? "bool" : "num");
       inp.addEventListener("keydown", e => { if (e.key === "Enter") commitCallDialog(); if (e.key === "Escape") closeCallDialog(); });
@@ -5274,7 +6064,19 @@
   //  kind: "bool" (contatti, bobine, parametri BOOL) o "num" (box, confronti, parametri numerici)
   let acBox = null, acInp = null, acItems = [], acSel = 0;
   function acList(t, kind) {
-    const out = [], low = t.toLowerCase(), okT = ty => kind === "bool" ? true : ty !== "BOOL";
+    // kind "t:DTL" (Denys 20-11-2026): solo variabili di quel tipo, e le strutture che lo contengono; quella giusta è finita
+    const want = /^t:/.test(kind) ? kind.slice(2) : null;
+    const hasT = (ty, d = 0) => ty === want || (d < 6 && EspIR.isStruct(ty) && (EspIR.structFields(ty) || []).some(f => f.name[0] !== "_" && hasT(f.type, d + 1)));
+    const out = [], low = t.toLowerCase(), okT = ty => want ? hasT(ty) : kind === "bool" ? true : ty !== "BOOL";
+    // voce di un campo: { text, label, det, more } o null se non va bene qui
+    const fieldItem = (base, f, lab) => {
+      const st = EspIR.isStruct(f.type);
+      if (want) {
+        if (f.type === want) return { text: base + f.name, label: lab, det: typeName(f.type) + (f.comment ? " — " + U(f.comment) : "") };
+        return st && hasT(f.type) ? { text: base + f.name + ".", label: lab + ".", det: typeName(f.type) + (f.comment ? " — " + U(f.comment) : ""), more: true } : null;
+      }
+      return undefined;                                  // senza tipo voluto: come prima
+    };
     const okF = ty => kind === "num" ? ty !== "BOOL" : true;          // bool: anche i numerici (poi il bit); any: tutti
     let m = /^#\s*([A-Za-z0-9_]*)$/.exec(t);
     if (m) {
@@ -5282,6 +6084,12 @@
       const f = (program && program.type === "fc" && program.iface) || {};
       for (const dir of EspIR.DIRS) for (const { path, v } of leafVars(f[dir] || [])) {
         const st = EspIR.isStruct(v.type);
+        if (want) {
+          if (!path.toLowerCase().startsWith(m[1].toLowerCase()) || path.slice(m[1].length).includes(".")) continue;
+          const it = fieldItem("#", { name: path, type: v.type }, "#" + path);
+          if (it) out.push(Object.assign(it, { det: `${DIR_TXT[dir]} ${typeName(v.type)}` }));
+          continue;
+        }
         if ((st || (kind === "bool" ? v.type === "BOOL" : v.type !== "BOOL")) && path.toLowerCase().startsWith(m[1].toLowerCase()) && (st || !path.slice(m[1].length).includes(".")))
           out.push({ text: "#" + path + (st ? "." : ""), label: "#" + path + (st ? "." : ""), det: `${DIR_TXT[dir]} ${typeName(v.type)}`, more: st });
       }
@@ -5292,6 +6100,12 @@
       const f = (program && program.type === "fc" && program.iface) || {};
       for (const dir of EspIR.DIRS) for (const { path, v } of leafVars(f[dir] || [])) {
         const st = EspIR.isStruct(v.type), rest = path.slice(m[1].length);
+        if (want) {
+          if (!path.toLowerCase().startsWith(m[1].toLowerCase()) || rest.includes(".")) continue;
+          const it = fieldItem("#", { name: path, type: v.type, comment: v.comment }, path.split(".").pop());
+          if (it) out.push(it);
+          continue;
+        }
         if (!path.toLowerCase().startsWith(m[1].toLowerCase()) || rest.includes(".") || !(st || (kind === "bool" ? v.type === "BOOL" : v.type !== "BOOL"))) continue;
         out.push({ text: "#" + path + (st ? "." : ""), label: path.split(".").pop() + (st ? "." : ""), det: `${DIR_TXT[dir]} ${typeName(v.type)}${v.comment ? " — " + U(v.comment) : ""}`, more: st });
       }
@@ -5306,6 +6120,7 @@
       const fs = head && EspIR.isStruct(head.v.type) ? EspIR.structFields(head.v.type) : null;
       for (const f of fs || []) {
         if (f.name[0] === "_" || !f.name.toLowerCase().startsWith(pre)) continue;
+        if (want) { const it = fieldItem(`${d.name}.${head.path}.`, f, f.name); if (it) out.push(it); continue; }
         const st = EspIR.isStruct(f.type);
         if (!st && !okF(f.type)) continue;
         out.push({ text: `${d.name}.${head.path}.${f.name}${st ? "." : ""}`, label: f.name + (st ? "." : ""), det: typeName(f.type) + (f.comment ? " — " + U(f.comment) : ""), more: st });
@@ -5324,6 +6139,7 @@
         return out;
       }
       for (const f of d.fields) {
+        if (want) { if (f.name.toLowerCase().startsWith(m[3].toLowerCase())) { const it = fieldItem(`${d.name}.`, f, f.name); if (it) out.push(it); } continue; }
         if (EspIR.isStruct(f.type) && f.name.toLowerCase().startsWith(m[3].toLowerCase())) {   // struttura: si continua con «.»
           out.push({ text: `${d.name}.${f.name}.`, label: f.name + ".", det: typeName(f.type) + (f.comment ? " — " + U(f.comment) : ""), more: true });
           continue;
@@ -5335,11 +6151,13 @@
       return out;
     }
     if (!/^[A-Za-z_]*$/.test(t)) return out;
+    const hashAt = out.length;                          // «#» (variabili della FC) in cima alla lista (Denys 20-11-2026)
     for (const d of project.dbs || [])
       if (d.name.toLowerCase().startsWith(low) && d.fields.some(f => okT(f.type)))
         out.push({ text: d.name + ".", label: d.name + ".", det: `${dbTag(d.number)} · ${d.fields.length} campi`, more: true });
-    if ((kind === "bool" || kind === "num") && program && program.type === "fc" && program.iface && (!t || "#".startsWith(low)))
-      out.push({ text: "#", label: "#", det: "variabili della FC", more: true });
+    if ((kind === "bool" || kind === "num" || (want && EspIR.DIRS.some(dir => ((program.iface || {})[dir] || []).some(v => hasT(v.type)))))
+        && program && program.type === "fc" && program.iface && (!t || "#".startsWith(low)))
+      out.splice(hashAt, 0, { text: "#", label: "#", det: "variabili della FC", more: true });
     const symOk = sy => kind === "bool" ? !NUM_NS.includes(sy.ns) : kind === "any" ? (sy.ns === "I" || sy.ns === "Q" || sy.ns === "M") && sy.bit == null : kind === "anyw" ? sy.ns === "M" && sy.bit == null : false;
     if (kind !== "num" && t)
       for (const sy of EspSymbols.list()) if (sy.name && symOk(sy) && sy.name.toLowerCase().startsWith(low) && out.length < 40)
@@ -5372,13 +6190,15 @@
     if (!inp || inp.dataset.ac) { if (inp) inp.dataset.ac = kind; return; }
     inp.dataset.ac = kind;
     inp.removeAttribute("list");
-    // la tendina si apre dal primo carattere scritto, non sul campo vuoto
-    inp.addEventListener("input", () => { if (inp.value.trim()) acShow(inp, inp.dataset.ac); else acClose(); });
+    // la tendina si apre al primo clic sul campo (anche vuoto: DB e variabili) e si restringe scrivendo (Denys 20-11-2026)
+    inp.addEventListener("input", () => acShow(inp, inp.dataset.ac));
+    inp.addEventListener("mousedown", () => { if (acInp !== inp || !acBox || acBox.classList.contains("hidden")) setTimeout(() => acShow(inp, inp.dataset.ac), 0); });
     inp.addEventListener("blur", () => setTimeout(() => { if (acInp === inp) acClose(); }, 100));
     inp.addEventListener("keydown", e => {
       if (acInp !== inp || !acBox || acBox.classList.contains("hidden")) return;
       const n = Math.min(acItems.length, 40);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { acSel = (acSel + (e.key === "ArrowDown" ? 1 : n - 1)) % n; }
+      else if (e.key === "Enter" && !inp.value.trim()) { acClose(); return; }   // L51: empty field + Enter = empty, not the first suggestion
       else if (e.key === "Enter" || e.key === "Tab") { acPick(acSel); }
       else if (e.key === "Escape") { acClose(); }
       else return;
@@ -5418,6 +6238,13 @@
     if (r) {
       if (r.err) return r;
       if (r.o.ns === "L") return { err: "le variabili # esistono solo dentro la FC" };
+      // come compiler.js (viewEntry): un DTL intero è una voce; array, TIMER e altre strutture intere no
+      const f = r.o.bit == null ? memVar(r.o) : null;
+      if (f && Number.isInteger(f.lo) && Number.isInteger(f.hi)) return { err: `${t}: un array intero non va, solo campi semplici` };
+      if (f && EspIR.isStruct(f.type) && f.type !== "DTL") {
+        const f0 = (EspIR.structFields(f.type) || []).find(x => x.name[0] !== "_");
+        return { err: `${t}: ${f.type === "TIMER" ? "un TIMER intero" : `una struttura intera (${typeName(f.type)})`} non va, scegli un suo campo${f0 ? ` (per esempio ${t}.${f0.name})` : ""}` };
+      }
       return { o: r.o, type: r.type };
     }
     const k = EspSymbols.parseKey(t) || EspSymbols.lookup(t);
@@ -5428,7 +6255,38 @@
     return { err: "scrivi I, Q, M (es. M5) o un campo di un DB (es. Dati.Vel, Dati.Cnt.3)" };
   }
   const dataOpText = o => !o ? "" : isMemOp(o) ? memText(o) : varKey(o);
-  const dataOpType = o => !o ? "" : isMemOp(o) ? (memType(o) || "?") : "BOOL";
+  const dataOpType = o => !o ? "" : isMemOp(o) ? (typeName(memType(o)) || "?") : "BOOL";   // nome IEC del tipo (TIME, DATE, DTL…)
+  // HMI lite (hmilite-ed.js): variables resolved as the Dati HMI rows (parseDataOp, then the compiler's viewEntry);
+  // MW20 and the other numeric areas of old projects: the field of the «Merker» DB with that name
+  window.EspHost = {
+    project: () => project,
+    resolve(t, write) {
+      let p = parseDataOp(t, write ? "rx" : "tx");
+      const k = String(t || "").trim();
+      if (p.err && /^(MB|MW|MI|MD|MDI|MR)\d+(\.\d+)?$/i.test(k)) {
+        const d = (project.dbs || []).find(x => /^Merker\d*$/i.test(x.name) && (x.fields || []).some(f => f.name.toLowerCase() === k.split(".")[0].toLowerCase()));
+        if (d) p = parseDataOp(d.name + "." + k, write ? "rx" : "tx");
+      }
+      if (p.err) return { err: p.err };
+      const e = window.EspViewAddr(project, p.o);
+      return typeof e === "string" ? { err: e } : { addr: HmiLite.toAddr(e), T: e.T, text: dataOpText(p.o) };
+    },
+    suggest: (inp, write) => attachSuggest(inp, write ? "anyw" : "any"),
+    // program CRC of hmilite.bin = crc32 of the Download package (header field, /api/plc/status «crc32»): the PLC's own when it
+    // runs this program (same bytecode, «PLC = editor»), otherwise the one of the package the Download of the editor would send;
+    // { err } when the program does not compile
+    async progCrc() {
+      await refreshEditorBc();
+      const s = liveStatus;
+      if (editorBc !== null && s && s.bc_crc32 !== undefined && (s.bc_crc32 >>> 0) === editorBc && s.crc32) return s.crc32 >>> 0;
+      const r = await compileIR(project, { limits: plcLimits() });
+      if (r.errors && r.errors.length) return { err: r.errors[0] };
+      const b = buildWireBlob(r.bytecode, r.source_gzip);
+      return new DataView(b.buffer, b.byteOffset).getUint32(16, true);
+    },
+    plcCrc: () => liveStatus && liveStatus.crc32 ? liveStatus.crc32 >>> 0 : null,
+    status: (m, k) => setStatusLine(m, k),
+  };
   // picoPlc (modulo 4): il programma del progetto gira sul modulo I/O quando manca il PLC; qui quando parte, le uscite
   // al passaggio e quando torna al PLC. Vanno al modulo col Download
   function openPplc() {
@@ -5461,7 +6319,7 @@
     const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? "var(--bad)" : ""; setStatusLine(t, bad ? "err" : null); };
     if (!(project.modules || []).some(x => x.type === "pplc")) { say("prima «Programma pPlc: Sì» e OK", true); return; }
     const r = await compileIR(project, {});
-    if (r.errors && r.errors.length) { say("errori: " + r.errors.join(" · "), true); return; }
+    if (r.errors && r.errors.length) { say(errSummary(r.errors), true); return; }
     const blob = buildWireBlob(r.bytecode, r.source_gzip), crc = (crc32(blob) >>> 0).toString(16);
     const url = off => `/api/bus/pplc?m=${encodeURIComponent(mod)}&total=${blob.length}&crc=${crc}&off=${off}`;
     try {
@@ -5469,7 +6327,7 @@
         const part = blob.subarray(off, off + 2048);
         say(`invio a ${mod}: ${off} / ${blob.length} B`);
         const res = await postJson(url(off), { body: u8ToBase64(part), headers: { "Content-Type": "text/plain" } }, 20000);
-        if (!res.ok) { say(`invio non riuscito: ${res.j.msg || res.status}`, true); return; }
+        if (!res.ok) { say(`invio non riuscito: ${whyNot(res)}`, true); return; }
         if (res.j.st === 5) { say(`${mod}: picoPlc spento nel modulo (editor collegato al modulo → Diagnostica → Ruolo della scheda → picoPlc: Acceso, poi riavvio)`, true); return; }
         if (res.j.st === 2) { say(`${mod}: il modulo non accetta il programma (memoria del modulo o CRC)`, true); return; }
         if (res.j.next === off + part.length) { off += part.length; tries = 0; }
@@ -5672,13 +6530,18 @@
     setStatusLine(modKind === "hmi" ? "modifiche dei Dati HMI annullate" : "modifiche dell'esposizione dati annullate");
   }
   // riga dei Dati HMI → testo dell'errore, "" = valida
-  function hmiRowErr(r, i) {
+  // the panel finds the values by name (plc_client_item): a name twice shows only the first; names up to 40 bytes in config.bin
+  function hmiRowErr(r, i, list) {
     const t = `${i} «${U(r.name)}»`;
     if (!r.name.trim()) return `${t}: nome vuoto`;
+    if (new TextEncoder().encode(r.name).length > 40) return `${t}: nome troppo lungo (al massimo 40 byte, le lettere accentate contano 2)`;
+    if (list && list.some(x => x !== r && x.name === r.name)) return `${t}: c'è già una voce con questo nome`;
     const p = parseDataOp(dataOpText(r.op), "tx");
     if (p.err) return `${t}: ${p.err}`;
     if (r.w && p.o.ns !== "M" && p.o.ns !== "DB") return `${t}: si scrivono solo M e campi dei DB`;
-    if (r.min !== undefined && r.max !== undefined && r.min > r.max) return `${t}: minimo più grande del massimo`;
+    const lim = r.min !== undefined && r.max !== undefined;
+    if (lim && (p.type === "BOOL" || p.type === "DTL")) return `${t}: un ${p.type} non ha minimo e massimo`;
+    if (lim && r.min > r.max) return `${t}: minimo più grande del massimo`;
     return "";
   }
   function modConfirm() {
@@ -5707,7 +6570,8 @@
       return;
     }
     if (modKind === "hmi") {
-      for (let i = 0; i < m.rows.length; i++) { const e = hmiRowErr(m.rows[i], i); if (e) { setStatusLine(e, "err"); return; } }
+      if (m.rows.length > 256) { setStatusLine(`Dati HMI: ${m.rows.length} voci, al massimo 256`, "err"); return; }
+      for (let i = 0; i < m.rows.length; i++) { const e = hmiRowErr(m.rows[i], i, m.rows); if (e) { setStatusLine(e, "err"); return; } }
       delete m.prev; delete m.editing;
       m.stamp = new Date().toISOString();
       markEditDirty(); renderModPage();
@@ -5734,18 +6598,44 @@
   const IO_TITLE = { bi: "bit, ingresso", bo: "bit, uscita", ri: "real, ingresso", ro: "real, uscita" };
   const IO_RAW = { "0-10V": [0, 10], "0-20mA": [0, 20], "4-20mA": [4, 20] };
   async function ioLoadCatalog(quiet) {
+    // tab of a uLink module (Denys 05-11-2026): /api/io/catalog is the board of the PLC (master), not the module's. The
+    // module's table is the one saved in the PLC and kept equal by the CRC: Compile and Download make no HWDB or I/O
+    // tables from it (before: the PLC's ones ended up in the pPlc of the module, refused as «another board», STOP)
+    if (devTab) {
+      if (!quiet) setStatusLine(`${devTab}: la tabella I/O del modulo è quella salvata nel PLC (Diagnostica → Moduli I/O)`, "warn");
+      return;
+    }
     let j;
     try { j = await fetchJson("/api/io/catalog", FETCH_TO); } catch (e) { if (!quiet) setStatusLine("punti della scheda: PLC non raggiungibile", "warn"); return; }
     const m = ioMod(true);
-    m.catalog = (j.points || []).map(p => Object.assign({ id: p.id, t: p.t, dir: p.dir }, p.modes ? { modes: true } : {}, p.error ? { err: p.error } : {}, p.used ? { used: true } : {},
+    const now = (j.points || []).map(p => Object.assign({ id: p.id, t: p.t, dir: p.dir }, p.modes ? { modes: true } : {}, p.error ? { err: p.error } : {}, p.used ? { used: true } : {},
                                                        Number.isInteger(p.i) ? { i: p.i } : {}, Number.isInteger(p.o) ? { o: p.o } : {},   // posto nei blocchi della DB
-                                                       p.dev ? { dev: p.dev } : {}, p.name ? { name: p.name } : {}));
+                                                       Number.isInteger(p.c) && Number.isInteger(p.b) ? { c: p.c, b: p.b } : {},   // valore con tipo (modulo uLink)
+                                                       p.dev ? { dev: p.dev } : {}, p.name ? { name: p.name } : {},
+                                                       p.irq && Number.isInteger(p.irq.slot) ? { irq: { slot: p.irq.slot, edge: p.irq.edge, hz: p.irq.hz } } : {}));   // L44
+    // uLink module that the PLC does not list now (not paired yet, or unplugged): its points stay those of the project,
+    // otherwise its rows would lose their place in the DB and the Compile would stop (Denys 05-11-2026, Belacqua)
+    const listed = new Set(now.filter(p => p.dev).map(p => p.dev));
+    const kept = (m.catalog || []).filter(p => p.dev && !listed.has(p.dev));
+    const away = [...new Set(kept.map(p => p.dev))];
+    m.catalog = now.concat(kept);
     m.board = j.board || "";
+    // 20-11-2026: interrupt e Counter (scheda e moduli) come strutture nelle DB; le FC 800+ di prima si tolgono
+    const objs = (Array.isArray(j.objects) ? j.objects : []).filter(o => o && typeof o.id === "string" && EspIR.OBJ_T[o.k])
+      .map(o => Object.assign({ id: o.id, k: o.k, name: String(o.name || o.id) }, o.dev ? { dev: String(o.dev) } : {}));
+    const objChanged = JSON.stringify(objs) !== JSON.stringify(m.objects || []);
+    if (objs.length) m.objects = objs; else delete m.objects;
+    if (j.obj) m.obj = true; else delete m.obj;
+    if (EspIR.irqSync(project)) { netBlocks = []; renderBlocks(); }
+    if (objChanged && !m.editing) { hwdbSync(m); renderBlocks(); }
     let hw = j.hw_id;                                    // firmware di prima: l'impronta da /api/fw/info
     if (hw === undefined) try { hw = (await fetchJson("/api/fw/info", FETCH_TO)).hw_id; } catch (e) {}
     if (typeof hw === "string" && hw) m.cathw = hw; else delete m.cathw;
+    if (Number.isInteger(j.tab_max)) m.tabmax = j.tab_max; else delete m.tabmax;   // P57: tabelle versione 5 dal firmware 0.3.154
     markEditDirty();
-    if (!quiet || modPage) setStatusLine(j.error ? `punti della scheda: ${j.error}` : `punti della scheda «${U(m.board)}»: ${m.catalog.length}`, j.error ? "warn" : undefined);
+    const awayTxt = away.length ? ` · moduli non collegati ora (punti del progetto): ${away.map(U).join(", ")}` : "";
+    if (!quiet || modPage || away.length) setStatusLine(j.error ? `punti della scheda: ${j.error}` : `punti della scheda «${U(m.board)}»: ${m.catalog.length}${awayTxt}`,
+                                                        j.error || away.length ? "warn" : undefined);
     if (modPage && modKind === "io") renderModPage();
   }
   // punti adatti a una lista: tipo (bit/real) e verso (ingresso/uscita; io va bene per tutti e due)
@@ -5772,17 +6662,43 @@
       list.push(Object.assign({ name, res: p.id }, p.dev ? { dev: p.dev } : {}));
     }
   }
-  const ioFits = (p, k) => p.t === (k[0] === "r" ? "real" : "bit") && (p.dir === "io" || p.dir === (k[1] === "i" ? "in" : "out")) && !p.used;
+  // valore con tipo di un modulo uLink: codice conosciuto e dentro i byte dei valori del frame (IO_VAL_BYTES)
+  const ioFits = (p, k) => p.t === (k[0] === "r" ? "real" : "bit") && (p.dir === "io" || p.dir === (k[1] === "i" ? "in" : "out")) && !p.used &&
+    (p.c === undefined || (EspIR.ioTyped(p) && p.b + EspIR.IO_VAL_W[p.c] <= EspIR.IO_VAL_BYTES));
+  // byte dei valori usati da un dispositivo per verso (fino a IO_VAL_BYTES nel frame µLink): REAL di prima a 4 × indice, valori con tipo al loro posto
+  function ioValUse(cat, dev, out) {
+    let used = 0, over = "";
+    const taken = new Array(EspIR.IO_VAL_BYTES).fill(null);
+    for (const p of cat) {
+      if ((p.dev || "") !== dev || p.t !== "real" || p.used || p.dir !== (out ? "out" : "in")) continue;
+      const s = EspIR.ioValSpan(p, out);
+      if (!s) continue;
+      if (s[0] + s[1] > EspIR.IO_VAL_BYTES || s[0] % s[1]) { over = over || `${p.id} (byte ${s[0]}) non sta nei ${EspIR.IO_VAL_BYTES} byte`; continue; }
+      for (let j = s[0]; j < s[0] + s[1]; j++) { if (taken[j]) over = over || `${p.id} e ${taken[j]} sugli stessi byte`; taken[j] = p.id; }
+      used = Math.max(used, s[0] + s[1]);
+    }
+    return { used, over };
+  }
   function ioCheck(m) {
     const cat = m.catalog || [];
     const names = new Map(), pts = new Set();
+    for (const o of m.objects || []) names.set((o.dev || "") + " " + EspIR.objName(o).toLowerCase(), 1);   // strutture di interrupt e Counter
     for (const k of EspIR.IO_LISTS) for (const r of m[k] || []) {
       const dev = r.dev || "", t = `Tabelle I/O, ${dev || "scheda del PLC"} · ${IO_TITLE[k]} «${U(r.name)}»`;
       if (!EspIR.NAME_RE.test(r.name)) return `${t}: nome come un campo di un DB (lettere, cifre e _, max 24)`;
       const key = dev + "\u0000" + r.name.toLowerCase();
-      if (names.has(key)) return `${t}: nome ripetuto nello stesso dispositivo`;
+      if (names.has(key)) return `${t}: nome ripetuto nello stesso dispositivo (o di un interrupt o Counter)`;
       names.set(key, 1);
       if (!r.res) return `${t}: scegli il punto`;
+      if (k === "ri" && EspIR.ioThr(r)) {                 // P57: bit della soglia, un campo in più nella DB
+        const tn = EspIR.ioThrName(r);
+        if (!EspIR.NAME_RE.test(tn)) return `${t}: con la soglia il nome può avere al più 18 caratteri (il bit è ${tn})`;
+        if (names.has(dev + " " + tn.toLowerCase())) return `${t}: il bit della soglia ${tn} ha il nome di un altro punto`;
+        names.set(dev + " " + tn.toLowerCase(), 1);
+        if (r.hys !== undefined && !(r.hys >= 0)) return `${t}: isteresi da 0 in su`;
+      }
+      if (r.safe && dev) return `${t}: il valore in STOP vale solo per le uscite della scheda del PLC`;
+      if (r.safe === "val" && !(typeof r.sv === "number" && isFinite(r.sv))) return `${t}: scrivi il valore in STOP`;
       if (pts.has(r.res)) return `${t}: punto ${r.res} usato due volte`;
       pts.add(r.res);
       const p = cat.find(x => x.id === r.res);
@@ -5790,6 +6706,11 @@
       if (p && !ioFits(p, k)) return `${t}: il punto ${r.res} non è ${IO_TITLE[k]}`;
       if (r.raw && r.eng && r.raw[0] === r.raw[1]) return `${t}: grezzo minimo e massimo uguali`;
     }
+    for (const dev of new Set(cat.filter(p => p.dev && cat.some(q => q.dev === p.dev && EspIR.ioTyped(q))).map(p => p.dev)))
+      for (const out of [false, true]) {
+        const u = ioValUse(cat, dev, out);
+        if (u.over) return `Tabelle I/O, ${dev}: valori in ${out ? "uscita" : "ingresso"}, ${u.over} del frame µLink (configurazione del modulo in MiaConfig)`;
+      }
     for (const dev of new Set(EspIR.IO_LISTS.flatMap(k => (m[k] || []).map(r => r.dev || ""))))
       if (dev && !EspIR.NAME_RE.test(dev)) return `Tabelle I/O: il nome del dispositivo «${U(dev)}» non va bene come nome di una DB`;
     return "";
@@ -5797,11 +6718,20 @@
   // Una DB per dispositivo, generata alla conferma: scheda del PLC → HWDB (DB1000), modulo → DB col suo nome (DB1001…).
   // Nel programma: HWDB.Start, vasca.Livello. Un campo per riga, BOOL o REAL, commento con il punto
   function hwdbSync(m) {
-    const by = new Map();
+    const by = new Map(), cat = m.catalog || [];
+    for (const o of m.objects || []) {                   // 20-11-2026: interrupt e Counter, una struttura per oggetto
+      const dev = o.dev || "";
+      if (!by.has(dev)) by.set(dev, []);
+      by.get(dev).push({ name: EspIR.objName(o), type: EspIR.OBJ_T[o.k], comment: (o.id + " · " + (EspIR.OBJ_LABEL[o.k] || o.k)).slice(0, 120) });
+    }
     for (const k of EspIR.IO_LISTS) for (const r of m[k] || []) {
       const dev = r.dev || "";
       if (!by.has(dev)) by.set(dev, []);
-      by.get(dev).push({ name: r.name, type: k[0] === "r" ? "REAL" : "BOOL", comment: `${r.res}${r.unit ? " · " + r.unit : ""}${r.comment ? " · " + r.comment : ""}`.slice(0, 120) });
+      // valore con tipo di un modulo uLink: il campo ha il suo tipo (LINT, UINT…), il resto REAL o BOOL come prima
+      const type = k[0] === "r" ? EspIR.ioValType(cat.find(p => p.id === r.res && (p.dev || "") === dev)) : "BOOL";
+      by.get(dev).push({ name: r.name, type, comment: `${r.res}${r.unit ? " · " + r.unit : ""}${r.comment ? " · " + r.comment : ""}`.slice(0, 120) });
+      if (k === "ri" && EspIR.ioThr(r))                  // P57: il bit della soglia
+        by.get(dev).push({ name: EspIR.ioThrName(r), type: "BOOL", comment: `${r.name} ≥ ${r.thr}${r.hys ? `, torna a 0 sotto ${r.thr - r.hys}` : ""}`.slice(0, 120) });
     }
     m.devdb = m.devdb || {};
     for (const d of Object.keys(m.devdb)) if (!by.has(d)) delete m.devdb[d];
@@ -5846,6 +6776,10 @@
     const m = ioMod(false), cat = (m && m.catalog) || [];
     if (!m || !cat.length || !m.cathw) return;
     const ids = new Set(cat.filter(p => !p.dev).map(p => p.id));
+    // the rows as they were: if the realign does not pass the check they come back (before: rows of the unused points
+    // stayed without their HWDB field and the Compile stopped with «manca nella DB HWDB»)
+    const saved = {};
+    for (const k of EspIR.IO_LISTS) saved[k] = (m[k] || []).map(r => Object.assign({}, r));
     let gone = 0;
     for (const k of EspIR.IO_LISTS) {
       const before = (m[k] || []).length;
@@ -5857,7 +6791,11 @@
     ioFillDefaults(m);
     const now = EspIR.IO_LISTS.reduce((a, k) => a + (m[k] || []).filter(r => !r.dev).length, 0);
     const e = ioCheck(m);
-    if (e) { setStatusLine("Tabelle I/O non riallineate: " + e, "warn"); return; }
+    if (e) {
+      for (const k of EspIR.IO_LISTS) m[k] = saved[k];
+      setStatusLine("Tabelle I/O non riallineate (restano come erano): " + e, "warn");
+      return;
+    }
     const old = m.hw;
     m.hw = m.cathw; m.stamp = new Date().toISOString();
     hwdbSync(m);
@@ -5903,19 +6841,29 @@
       any = true;
       const head = document.createElement("tr");
       head.className = "io-sec";
-      head.innerHTML = `<th colspan="2">${IO_TITLE[k][0].toUpperCase() + IO_TITLE[k].slice(1)}</th><th>Nome</th><th>Commento</th>` + (real
-        ? `<th>Segnale</th><th>Grezzo min</th><th>Grezzo max</th><th>Valore min</th><th>Valore max</th><th>Unità</th>${isOut ? "" : "<th>Media</th>"}<th>Se manca</th>`
-        : `<th>Invertito</th>${isOut ? "" : "<th>Filtro ms</th><th>Se manca</th>"}`);
+      // modulo con valori con tipo: i byte usati dei valori del frame (IO_VAL_BYTES)
+      const vu = real && cat.some(p => mine(p) && EspIR.ioTyped(p)) ? ioValUse(cat, ioDev, isOut) : null;
+      const title = IO_TITLE[k][0].toUpperCase() + IO_TITLE[k].slice(1) + (vu ? ` · ${vu.used} byte su ${EspIR.IO_VAL_BYTES}` : "");
+      head.innerHTML = `<th colspan="2">${escapeHtml(title)}</th><th>Nome</th><th>Commento</th>` + (real
+        ? `<th>Segnale</th><th>Grezzo min</th><th>Grezzo max</th><th>Valore min</th><th>Valore max</th><th>Unità</th>${isOut ? "" : "<th>Media</th>"}<th>Se manca</th>` +
+          (isOut ? (ioDev ? "" : "<th>In STOP</th>") : "<th>Soglia</th><th>Isteresi</th>")
+        : `<th>Invertito</th>${isOut ? (ioDev ? "" : "<th>In STOP</th>") : "<th>Filtro ms</th><th>Se manca</th>"}`);
       tb.appendChild(head);
       for (const { p, r } of pts) {
         const tr = document.createElement("tr");
         const fail = `<select class="d-fail"><option value="">0</option><option value="hold"${r && r.fail === "hold" ? " selected" : ""}>ultimo valore</option><option value="sf"${r && r.fail === "sf" ? " selected" : ""}>0 ed errore SF</option></select>`;
-        tr.innerHTML = `<td class="d-type" translate="no">${escapeHtml(p.id)}</td><td class="muted">${p.gone ? "⚠ non più nel dispositivo" : escapeHtml(p.name || "") + (p.err ? " ⚠ " + escapeHtml(p.err) : "")}</td>` +
-          `<td><input class="d-name" maxlength="24" translate="no"></td><td><input class="d-com" maxlength="120"></td>` + (real
+        // P57: uscita della scheda in STOP (dopo un RUN; all'accensione e negli aggiornamenti sempre spenta)
+        const safeSel = rl => `<select class="d-safe"><option value="">spenta</option><option value="${rl ? "val" : "on"}"${r && r.safe === (rl ? "val" : "on") ? " selected" : ""}>${rl ? "valore" : "accesa"}</option>` +
+          `<option value="last"${r && r.safe === "last" ? " selected" : ""}>ultimo valore</option></select>`;
+        const typed = EspIR.ioTyped(p);                  // valore con tipo: così com'è, senza segnale né scala
+        const tyTxt = typed ? `${p.name ? " · " : ""}${EspIR.ioValType(p)}, byte ${p.b}` : "";
+        tr.innerHTML = `<td class="d-type" translate="no">${escapeHtml(p.id)}</td><td class="muted">${p.gone ? "⚠ non più nel dispositivo" : escapeHtml(p.name || "") + escapeHtml(tyTxt) + (p.err ? " ⚠ " + escapeHtml(p.err) : "")}</td>` +
+          `<td><input class="d-name" maxlength="24" translate="no"></td><td><textarea class="d-com" maxlength="120" rows="1"></textarea></td>` + (real
           ? `<td>${p.modes ? `<select class="d-mode"><option value="">—</option>${EspIR.IO_MODES.map(x => `<option${r && r.mode === x ? " selected" : ""}>${x}</option>`).join("")}</select>` : "—"}</td>` +
             `<td><input class="d-r0"></td><td><input class="d-r1"></td><td><input class="d-e0"></td><td><input class="d-e1"></td><td><input class="d-unit" maxlength="12"></td>` +
-            (isOut ? "" : `<td><input class="d-avg" type="number" min="1" max="100"></td>`) + `<td>${fail}</td>`
-          : `<td><input type="checkbox" class="d-inv"></td>` + (isOut ? "" : `<td><input class="d-filt" type="number" min="0" max="60000"></td><td>${fail}</td>`));
+            (isOut ? "" : `<td><input class="d-avg" type="number" min="1" max="100"></td>`) + `<td>${fail}</td>` +
+            (isOut ? (ioDev ? "" : `<td>${safeSel(true)} <input class="d-sv" size="6"></td>`) : `<td><input class="d-thr" size="7"></td><td><input class="d-hys" size="6"></td>`)
+          : `<td><input type="checkbox" class="d-inv"></td>` + (isOut ? (ioDev ? "" : `<td>${safeSel(false)}</td>`) : `<td><input class="d-filt" type="number" min="0" max="60000"></td><td>${fail}</td>`));
         const q = c => tr.querySelector(c);
         q(".d-name").value = r ? r.name : ""; q(".d-com").value = r && r.comment || "";
         if (!r && p.dir !== "io" && !p.gone) q(".d-name").placeholder = ioDefName(p.id);   // senza nome: alla conferma prende questo
@@ -5925,8 +6873,11 @@
           const raw = (r && r.raw) || [], eng = (r && r.eng) || [];
           q(".d-r0").value = raw[0] ?? ""; q(".d-r1").value = raw[1] ?? ""; q(".d-e0").value = eng[0] ?? ""; q(".d-e1").value = eng[1] ?? "";
           q(".d-unit").value = r && r.unit || ""; if (q(".d-avg")) q(".d-avg").value = r && r.avg || "";
+          if (q(".d-thr")) { q(".d-thr").value = r && r.thr !== undefined ? r.thr : ""; q(".d-hys").value = r && r.hys || ""; }
+          if (q(".d-sv")) { q(".d-sv").value = r && r.sv !== undefined ? r.sv : ""; q(".d-sv").style.display = r && r.safe === "val" ? "" : "none"; }
         }
         tr.querySelectorAll("input, select").forEach(x => { x.disabled = !ed || (!r && !x.classList.contains("d-name")); });
+        if (typed) tr.querySelectorAll(".d-mode, .d-r0, .d-r1, .d-e0, .d-e1, .d-avg").forEach(x => { x.disabled = true; x.title = "valore con tipo: va così com'è"; });
         // il nome crea la riga, il nome vuoto la toglie; gli altri campi valgono solo con il nome
         q(".d-name").addEventListener("change", e => {
           const v = e.target.value.trim(), i = list.indexOf(r);
@@ -5942,6 +6893,15 @@
           ch(".d-inv", el => { if (el.checked) r.inv = true; else delete r.inv; });
           ch(".d-filt", el => { const v = parseInt(el.value, 10); if (v > 0) r.filt = Math.min(60000, v); else delete r.filt; });
           ch(".d-fail", el => { if (el.value) r.fail = el.value; else delete r.fail; });
+          ch(".d-safe", el => { if (el.value) r.safe = el.value; else delete r.safe; if (r.safe !== "val") delete r.sv; renderModPage(); });
+          const numIn = (sel, key, pos) => ch(sel, el => {
+            const v = numOf(el.value);
+            if (Number.isNaN(v) || (pos && v < 0)) { el.classList.add("bad"); setStatusLine(pos ? "scrivi un numero da 0 in su (o lascia vuoto)" : "scrivi un numero (o lascia vuoto)", "warn"); return; }
+            el.classList.remove("bad");
+            if (v === undefined) delete r[key]; else r[key] = v;
+            if (key === "thr") renderModPage();
+          });
+          numIn(".d-thr", "thr", false); numIn(".d-hys", "hys", true); numIn(".d-sv", "sv", false);
           ch(".d-unit", el => { const u = el.value.trim(); if (u) r.unit = u; else delete r.unit; });
           ch(".d-avg", el => { const v = parseInt(el.value, 10); if (v > 1) r.avg = Math.min(100, v); else delete r.avg; });
           ch(".d-mode", el => { if (el.value) { r.mode = el.value; if (!r.raw || !r.raw.some(x => x)) r.raw = IO_RAW[r.mode].slice(); } else delete r.mode; renderModPage(); });
@@ -5979,8 +6939,9 @@
       const t = `Modbus, dispositivo «${U(d.name || "")}»`;
       if (!EspIR.NAME_RE.test(d.name || "")) return `${t}: nome come un campo di un DB (lettere, cifre e _)`;
       if (devs.filter(x => x.name.toLowerCase() === d.name.toLowerCase()).length > 1) return `${t}: nome ripetuto`;
-      if (!ip4(d.ip)) return `${t}: indirizzo IP`;
-      if (!(d.port >= 1 && d.port <= 65535)) return `${t}: porta da 1 a 65535`;
+      const rtu = !!(mbCaps || m.caps || {}).rtu_master;  // L58: master RTU, i dispositivi sono sulla seriale (niente IP)
+      if (!rtu && !ip4(d.ip)) return `${t}: indirizzo IP`;
+      if (!rtu && !(d.port >= 1 && d.port <= 65535)) return `${t}: porta da 1 a 65535`;
       if (!(d.id >= 0 && d.id <= 247)) return `${t}: id da 0 a 247`;
       if (!(d.timeout >= 50 && d.timeout <= 10000)) return `${t}: tempo massimo da 50 a 10000 ms`;
       combos.add(`${d.port}|${d.timeout}`);
@@ -6088,7 +7049,8 @@
       devs: "Ogni dispositivo si apre con ▸: i suoi registri con l'indirizzo vero (40001 o 400001 holding, 30001 input, 10001 ingressi, 1 coil), leggi o scrivi, ogni quanto. I valori nella DB Modbus: <dispositivo>_<registro>_0…, esito in _esito (0 ok, 1-11 eccezione, 256 tempo scaduto, 257 non collegato, 258 risposta non valida, 259 WiFi non permesso).",
       maps: "Registri che il PLC offre ai master: tabella, primo indirizzo vero, quantità. Sotto, ogni indirizzo con il suo campo della DB Modbus e, online, il valore (registri: WORD; coil e ingressi: BYTE, 8 per byte)."
     }[mbTab];
-    const head = mbTab === "devs" ? ["", "Nome", "IP", "Porta", "Id", "Tempo max ms", "Registri", ""] : ["Nome", "Tabella", "Primo indirizzo", "Quantità", "Indirizzi", ""];
+    const rtuM = !!(mbCaps || (mbMod(false) || {}).caps || {}).rtu_master;   // L58: master RTU: dispositivi sulla seriale, IP e porta non servono
+    const head = mbTab === "devs" ? ["", "Nome", rtuM ? "IP (solo TCP)" : "IP", rtuM ? "Porta (solo TCP)" : "Porta", "Id", "Tempo max ms", "Registri", ""] : ["Nome", "Tabella", "Primo indirizzo", "Quantità", "Indirizzi", ""];
     document.querySelector("#mod-table thead").innerHTML = "<tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr>";
     const tb = document.querySelector("#mod-table tbody");
     const sel = (opts, v) => `<select${ed ? "" : " disabled"}>` + opts.map(([k, t]) => `<option value="${escapeHtml(String(k))}"${String(k) === String(v) ? " selected" : ""}>${escapeHtml(t)}</option>`).join("") + "</select>";
@@ -6112,7 +7074,7 @@
       const open = mbOpen.has(d), tr = document.createElement("tr");
       tr.className = "mb-dev";
       tr.innerHTML = `<td><button class="icon mb-tog" title="${open ? "Chiudi" : "Apri i registri"}">${open ? "▾" : "▸"}</button></td>` +
-        [inp(d.name, "9em"), inp(d.ip, "9em"), inp(d.port, "5em", true), inp(d.id, "4em", true), inp(d.timeout, "6em", true)].map(x => `<td>${x}</td>`).join("") +
+        [inp(d.name, "9em"), rtuM ? inp("seriale (RTU)", "9em").replace("<input", "<input disabled") : inp(d.ip, "9em"), rtuM ? inp("", "5em").replace("<input", "<input disabled") : inp(d.port, "5em", true), inp(d.id, "4em", true), inp(d.timeout, "6em", true)].map(x => `<td>${x}</td>`).join("") +
         `<td class="muted">${(d.regs || []).length}</td><td class="del"><button class="icon mb-dup" title="Duplica: stesso dispositivo con l'IP dopo"${ed ? "" : " disabled"}>⧉</button><button class="icon d-del" title="Elimina il dispositivo"${ed ? "" : " disabled"}>✕</button></td>`;
       bind(tr, d, ["name", "ip", "port", "id", "timeout"], key => { if (key === "name") renderModPage(); });
       tr.querySelector(".mb-tog").onclick = () => { if (open) mbOpen.delete(d); else mbOpen.add(d); renderModPage(); };
@@ -6129,7 +7091,7 @@
         r.innerHTML = [inp(g.name, "8em"), inp(g.reg, "6em"), sel([["0", "leggi"], ["1", "scrivi"]], g.w ? "1" : "0"), inp(g.qty, "4em", true),
                        inp(g.period, "5em", true)].map(x => `<td>${x}</td>`).join("") +
           `<td class="mb-fc${info.bad ? " bad" : ""}">${escapeHtml(info.t)}</td><td class="mb-com">${inp(g.comment || "", "100%")}</td>` +
-          `<td class="num mb-val" data-mbf="${escapeHtml(f)}_esito" data-n="1"></td><td class="num mb-val" data-mbf="${escapeHtml(f)}_0" data-n="${info.bad ? 0 : mbBitsT(info.table) ? Math.ceil(info.q / 8) : info.q}"></td>` +
+          `<td class="num mb-val" data-mbf="${escapeHtml(f)}_esito" data-n="1"></td><td class="num mb-val" data-mbf="${escapeHtml(f)}_0" data-n="${info.bad ? 0 : mbBitsT(info.table) ? Math.ceil(info.q / 8) : +info.q || 0}"></td>` +   // revisione 12-11: sempre un numero
           `<td class="del"><button class="icon d-del" title="Elimina il registro"${ed ? "" : " disabled"}>✕</button></td>`;
         r.querySelectorAll("td:not(.del):not(.mb-val) input, td:not(.del):not(.mb-val) select").forEach((el, j) => {
           const key = ["name", "reg", "w", "qty", "period", "comment"][j];
@@ -6161,7 +7123,7 @@
       maps.forEach((x, i) => {
         const tr = document.createElement("tr");
         tr.innerHTML = [inp(x.name, "9em"), sel(MB_TABLE_T.map((t, k) => [k, t]), x.table), inp(EspIR.mbRegText(x.table, x.start || 0), "7em"), inp(x.qty, "5em", true)]
-          .map(c => `<td>${c}</td>`).join("") + `<td class="muted">${mbRange(x)}</td><td class="del"><button class="icon d-del" title="Elimina"${ed ? "" : " disabled"}>✕</button></td>`;
+          .map(c => `<td>${c}</td>`).join("") + `<td class="muted">${escapeHtml(mbRange(x))}</td><td class="del"><button class="icon d-del" title="Elimina"${ed ? "" : " disabled"}>✕</button></td>`;   // revisione 12-11: mappa del progetto, mai come HTML
         bind(tr, x, ["name", "table", "start", "qty"]);
         tr.querySelector(".d-del").onclick = () => { maps.splice(i, 1); markEditDirty(); renderModPage(); };
         tb.appendChild(tr);
@@ -6173,7 +7135,7 @@
           const bits = mbBitsT(x.table), n = bits ? Math.ceil((x.qty || 1) / 8) : x.qty || 1;
           for (let k = 0; k < n && rows.length < 1000; k++) {
             const a = (x.start || 0) + (bits ? k * 8 : k), last = bits ? Math.min(a + 7, (x.start || 0) + (x.qty || 1) - 1) : a;
-            rows.push(`<tr><td>${EspIR.mbRegText(x.table, a)}${last > a ? "–" + EspIR.mbRegText(x.table, last) : ""}</td><td class="muted">${MB_TABLE_T[x.table]}</td>` +
+            rows.push(`<tr><td>${escapeHtml(EspIR.mbRegText(x.table, a) + (last > a ? "–" + EspIR.mbRegText(x.table, last) : ""))}</td><td class="muted">${escapeHtml(MB_TABLE_T[x.table])}</td>` +   // revisione 12-11
                       `<td translate="no">Modbus.${escapeHtml(x.name)}_${k}</td><td class="muted">${bits ? "BYTE" : "WORD"}</td><td class="num mb-val" data-mbf="${escapeHtml(x.name)}_${k}" data-n="1"${bits ? ' data-bits="1"' : ""}></td></tr>`);
           }
         }
@@ -6233,7 +7195,7 @@
       oi.addEventListener("change", () => {
         const p = parseDataOp(oi.value, modTab);
         if (p.err) { oi.classList.add("bad"); setStatusLine(p.err, "warn"); return; }
-        oi.classList.remove("bad"); r.op = p.o; ty.textContent = p.type;
+        oi.classList.remove("bad"); r.op = p.o; ty.textContent = typeName(p.type);
         if (/^campo\d+$/.test(r.name)) {                       // nome ancora quello automatico: quello dell'operando
           const base = (isMemOp(p.o) ? p.o.f + (p.o.bit != null ? "_" + p.o.bit : "") : (EspSymbols.nameOf(p.o) || varKey(p.o))).replace(/[^A-Za-z0-9_.\-]/g, "_").slice(0, 32);
           if (EspIR.DATA_NAME_RE.test(base) && !list.some(x => x !== r && x.name === base)) { r.name = base; ni.value = base; }
@@ -6274,12 +7236,12 @@
       [ni, oi, wi, ui, mi, xi, di].forEach(x => { x.disabled = !ed; });
       tr.querySelectorAll("button").forEach(b => { b.disabled = !ed; });
       attachSuggest(oi, "any");
-      const chk = () => { const e = hmiRowErr(r, i); tr.classList.toggle("bad", !!e); if (e) setStatusLine(e, "warn"); };
+      const chk = () => { const e = hmiRowErr(r, i, list); tr.classList.toggle("bad", !!e); if (e) setStatusLine(e, "warn"); };
       ni.addEventListener("change", () => { r.name = ni.value.trim(); markEditDirty(); chk(); });
       oi.addEventListener("change", () => {
         const p = parseDataOp(oi.value, "tx");
         if (p.err) { oi.classList.add("bad"); setStatusLine(p.err, "warn"); return; }
-        oi.classList.remove("bad"); r.op = p.o; ty.textContent = p.type;
+        oi.classList.remove("bad"); r.op = p.o; ty.textContent = typeName(p.type);
         if (/^campo\d+$/.test(r.name)) { r.name = (isMemOp(p.o) ? p.o.f + (p.o.bit != null ? "." + p.o.bit : "") : (EspSymbols.nameOf(p.o) || varKey(p.o))).slice(0, 32); ni.value = r.name; }
         markEditDirty(); chk();
       });
@@ -6341,8 +7303,24 @@
   }
   // ── Menu contestuali (offline): rami, uscite, eliminazione ──
   let ctxNode = null;
+  // Regola generale (Denys 20-11-2026): col tasto destro si vede sempre su cosa si apre il menu. Se il menu non ha un
+  // elemento del ladder (che si evidenzia già), si evidenzia quello cliccato: riga di una tabella (DB, interfaccia, simboli…),
+  // blocco o DB nell'albero, zona tratteggiata, network
+  let ctxClick = null, ctxFocusEl = null;
+  document.addEventListener("contextmenu", e => { ctxClick = { t: e.target, at: performance.now() }; }, true);
+  function ctxFocus(node) {
+    if (ctxFocusEl) { ctxFocusEl.classList.remove("ctx-focus"); ctxFocusEl = null; }
+    if (node || !ctxClick || performance.now() - ctxClick.at > 300 || !ctxClick.t || !ctxClick.t.closest) return;
+    const t = ctxClick.t;
+    ctxFocusEl = t.matches && t.matches("rect.dropzone") ? t
+      : t.closest("tr, li, .block-item, .db-item, .tree-folder, .pal-item, .network") || null;
+    if (ctxFocusEl) ctxFocusEl.classList.add("ctx-focus");
+  }
   function showMenu(x, y, node, items) {
     closeMenus(); hideTip();
+    ctxFocus(node);
+    const pf = node && propsOf.get(node);                // Denys 20-11-2026: le proprietà dal tasto destro, prima voce
+    if (pf && !liveMonitoring) items = [{ label: "✎ Proprietà…", run: () => pf(x, y) }, ...(items.length ? ["-", ...items] : [])];
     const m = document.getElementById("ctxmenu");
     m.innerHTML = "";
     for (const it of items) {
@@ -6363,6 +7341,7 @@
     m.style.top  = Math.min(y, window.innerHeight - r.height - 8) + "px";
   }
   function closeMenus() {
+    if (ctxFocusEl) { ctxFocusEl.classList.remove("ctx-focus"); ctxFocusEl = null; }
     const had = ctxNode || forceNode;
     document.getElementById("ctxmenu").classList.add("hidden");
     document.getElementById("forcemenu").classList.add("hidden");
@@ -6381,19 +7360,47 @@
   let slotSel = null;
   const SLOT_KEYS = { a: "contact-no", c: "contact-nc", p: "contact-p", n: "contact-n", ">": "cmp", "<": "cmp", "=": "cmp", "!": "not" };
   const SLOT_COIL_KEYS = { b: "coil", "/": "coil-neg", s: "coil-set", r: "coil-reset", t: "timer-TON" };
+  // zona → segnaposto «?»: bit (contatto, confronto, fronte, NOT; in fondo a un network aperto una bobina) o box (cx:
+  // MOVE, calcoli, timer, contatori, FC). Si sceglie poi col clic sul «?» (Denys 20-11-2026)
+  function zoneAddSlot(meta, cx) {
+    const P = cx ? { type: "Slot", unset: true, cx: true } : mkSlot();
+    takeUndo();
+    if (meta.kind === "new-rung") {
+      const rungs = program.segments[meta.segIdx].rungs;
+      if (rungs.length) return;
+      rungs.push(EspIR.rung(mkSeries([P]), []));
+    } else if (meta.kind === "gap") meta.series.items.splice(meta.index, 0, P);
+    else if (meta.kind === "open-end") {
+      if (cx) meta.node.series.items.push(P);
+      else meta.node.outputs = [{ series: mkSeries(), coil: { kind: "SLOT", unset: true } }];
+    } else if (meta.kind === "coil") {                            // sull'elemento finale: davanti, in linea
+      const leaf = meta.where && meta.where.leaf;
+      if (!leaf || leaf.coil !== meta.coil) return;
+      leaf.series.items.push(P);
+    } else return;
+    markEditDirty(); render();
+    setStatusLine(cx ? "box da scegliere: clic sul «?»" : "elemento da scegliere: clic sul «?»");
+  }
   function slotPut(sl, elt) {
     if (sl.kind === "SLOT") {                                      // uscita «?»
       const w = parentOf.get(sl), leaf = w && w.leaf;
       if (!leaf || !elt || leaf.coil !== sl) return;
       if (!(isCoilElt(elt) || isTimerElt(elt) || isCallElt(elt) || isBoxElt(elt))) { setStatusLine("al posto dell'uscita vanno bobine, timer, FC o box", "warn"); return; }
       slotSel = null;
-      if (isCoilElt(elt)) { takeUndo(); leaf.coil = newCoil(elt); toUnset(leaf.coil); markEditDirty(); render(); setStatusLine(leaf.coil.kind === "RET" ? "RET inserito" : UNSET_MSG); return; }
+      if (isCoilElt(elt)) { const undo = takeUndo(); leaf.coil = newCoil(elt); toUnset(leaf.coil); markEditDirty(); render(); if (leaf.coil.kind === "RET") setStatusLine("RET inserito"); else openPicker(leaf.coil, true, undo); return; }
       delete leaf.coil; leaf.outputs = [];                          // timer, FC, box: come in fondo a un network aperto
       onDropPalette(elt, { kind: "open-end", node: leaf, accepts: "end", where: w });
       return;
     }
     const pos = parentOf.get(sl);
     if (!pos || !elt) return;
+    if (sl.cx) {                                                    // box da scegliere: in linea
+      if (!(isBoxElt(elt) || isTimerElt(elt) || isCallElt(elt) || elt === "cmp")) { setStatusLine("qui va un box: funzione, timer, contatore, confronto o FC", "warn"); return; }
+      slotSel = null;
+      pos.series.items.splice(pos.index, 1);
+      onDropPalette(elt, { kind: "gap", series: pos.series, index: pos.index, accepts: "both", where: null });
+      return;
+    }
     if (!/^contact-|^cmp$|^not$|^trig-/.test(elt)) { setStatusLine("nel ramo parallelo vanno contatti, confronti, fronti o NOT", "warn"); return; }
     slotSel = null;
     pos.series.items.splice(pos.index, 1);                         // il segnaposto lascia il posto all'elemento
@@ -6403,6 +7410,15 @@
     if (sl.kind === "SLOT") {
       const C = [["coil", "( ) Bobina", "B"], ["coil-neg", "(/) Bobina negata", "/"], ["coil-set", "(S) Set", "S"], ["coil-reset", "(R) Reset", "R"], ["timer-TON", "TON Timer", "T"]];
       showMenu(x, y, sl, C.map(([e, t, k]) => ({ label: `${t}   (${k})`, run: () => slotPut(sl, e) })));
+      return;
+    }
+    if (sl.cx) {                                                    // box da scegliere
+      const fcs = project.blocks.filter(b => b.type === "fc" && !(program.type === "fc" && b.number === program.number) && !EspIR.isIrqFc(b));
+      const X = [["box-MOVE", "MOVE"], ["box-ADD", "ADD +"], ["box-SUB", "SUB −"], ["box-MUL", "MUL ×"], ["box-DIV", "DIV /"], ["box-CONV", "CONV"],
+                 ["cmp", "Confronto"], ["timer-TON", "TON Timer"], ["timer-TOF", "TOF Timer"], ["timer-TP", "TP Impulso"],
+                 ["box-CTU", "CTU Contatore"], ["box-CTD", "CTD Contatore indietro"], ["box-CTUD", "CTUD Contatore avanti e indietro"]];
+      showMenu(x, y, sl, [...X.map(([e, l]) => ({ label: l, run: () => slotPut(sl, e) })),
+                          ...(fcs.length ? ["-", ...fcs.map(b => ({ label: "Chiama " + EspIR.blockLabel(b), run: () => slotPut(sl, "call-" + b.number) }))] : [])]);
       return;
     }
     const L = [["contact-no", "⊣⊢ Contatto NA", "A"], ["contact-nc", "⊣/⊢ Contatto NC", "C"], ["contact-p", "P Fronte di salita", "P"],
@@ -6436,13 +7452,16 @@
   const CLIP_LS = "espplc.clip";
   function setClip(c) {
     clip = c;
-    if (document.body) document.body.classList.toggle("has-clip", !!c);   // zone «visibili con qualcosa da incollare»
+    clipZones(!!(c && (c.line || c.lines || c.coil)));
     try { localStorage.setItem(CLIP_LS, JSON.stringify({ t: Date.now(), c })); } catch (e) {}
   }
   window.addEventListener("storage", e => {
     if (e.key !== CLIP_LS || !e.newValue) return;
-    try { clip = JSON.parse(e.newValue).c || null; document.body.classList.toggle("has-clip", !!clip); } catch (x) {}
+    try { clip = JSON.parse(e.newValue).c || null; } catch (x) {}
   });
+  // zone «visibili con qualcosa da incollare»: dalla copia fino all'incolla o a Esc, non per sempre (Denys 22-11-2026)
+  function clipZones(on) { if (document.body) document.body.classList.toggle("has-clip", on); }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("has-clip")) clipZones(false); });
   try { const v = JSON.parse(localStorage.getItem(CLIP_LS) || "null"); if (v && v.c && Date.now() - v.t < 86400000) clip = v.c; } catch (e) {}
   // ogni elemento (e bobina) di un pezzo di programma: serie, rami del parallelo, rami aperti, uscite
   function walkItems(items, fn) {
@@ -6498,6 +7517,7 @@
     const fx = pasteFix(fn => walkItems(items, fn), program.type === "fc" ? program.number : null);
     if (fx.err) { setStatusLine(fx.err, "warn"); return; }
     edit(() => { put(clip.lines ? items : items[0]); });
+    clipZones(false);
     const n = items[0], memM = items.find(x => x.mem && x.mem.ns === "M");
     const what = clip.lines ? `${items.length} elementi` : clipName(n);
     const warn = memM ? ` — il fronte usa la stessa memoria M${memM.mem.idx} dell'originale: cambiala` : "";
@@ -6603,7 +7623,9 @@
       ...(rk ? [{ label: `🔍 Riferimenti di ${rk}`, run: () => openXref(rk) }] : []),
       ...(openFc ? [{ label: `↗ Apri ${EspIR.blockLabel(openFc)}`, run: () => setBlock(openFc.id) }] : []),
       ...(rk || openFc ? ["-"] : []),
-      { label: "⤵ Ramo parallelo (OR) da qui", run: () => edit(() => {                 // aperto: si chiude dopo
+      // un ramo già aperto da qui (Denys 20-11-2026: ripetuto ne apriva tanti nello stesso punto, uno sopra l'altro)
+      { label: "⤵ Ramo parallelo (OR) da qui", disabled: pos.index > 0 && (pos.series.items[pos.index - 1] || {}).type === "Open" ? "c'è già un ramo aperto da qui: completalo e chiudilo" : null,
+        run: () => edit(() => {                                                          // aperto: si chiude dopo
           pos.series.items.splice(pos.index, 0, { type: "Open", branch: mkSeries([mkSlot()]) }); }) },   // «?» da scegliere, niente popup
     ];
     if (par) {
@@ -6651,7 +7673,12 @@
       ...(rk || openFc ? ["-"] : []),
       { label: "⤵ Aggiungi uscita parallela (prima di questa bobina)", run: () => {
           takeUndo();
-          EspIR.splitAt(w.leaf, w.leaf.series.items.length, { series: mkSeries(), coil: { kind: "SLOT", unset: true } });   // «?», niente popup
+          const nl = { series: mkSeries(), coil: { kind: "SLOT", unset: true } };          // «?», niente popup
+          // Denys 21-11-2026: la bobina è già su una diramazione senza niente davanti → un'uscita in più nello stesso punto,
+          // sotto questa (prima ogni volta un'altra diramazione dentro la prima: il «ragno»)
+          const sib = !w.leaf.series.items.length && w.parent && Array.isArray(w.parent.outputs) ? w.parent.outputs : null;
+          if (sib) sib.splice(sib.indexOf(w.leaf) + 1, 0, nl);
+          else EspIR.splitAt(w.leaf, w.leaf.series.items.length, nl);
           markEditDirty(); render(); } },
       "-",
       { label: "⧉ Copia", run: () => copyEnd(coil) },
@@ -6675,8 +7702,6 @@
               r.series.items.push(...(w.leaf.series.items || []));      // i contatti dell'uscita restano
               r.outputs = [];
             }) },
-      "-",
-      { label: `✕ Elimina Network ${w.segIdx + 1}`, danger: true, run: () => deleteNetwork(w.segIdx, true) },
     ]);
   }
 
@@ -6714,13 +7739,15 @@
                `il valore scritto resta finché un SET/RESET non lo cambia.`;
       else
         note = `Nessuna bobina scrive ${key}: il valore scritto resta.`;
+      // revisione 12-11: operando e nomi dei blocchi (nella nota) vengono dal progetto: mai come HTML
+      const keyH = escapeHtml(key);
       m.innerHTML =
-        `<div class="fm-head">Comanda <b class="fm-key">${key}</b>` +
+        `<div class="fm-head">Comanda <b class="fm-key">${keyH}</b>` +
         (EspSymbols.nameOf(op) ? ` <span class="fm-sym">"${escapeHtml(EspSymbols.nameOf(op))}"</span>` : "") +
         `<span class="fm-cur ${cur ? "on" : ""}">ora ${cur ? "1" : "0"}</span></div>` +
-        `<div class="fm-item" data-v="1"><span class="fm-dot on"></span>SET TRUE &nbsp;→ <b>${key} = 1</b></div>` +
-        `<div class="fm-item" data-v="0"><span class="fm-dot"></span>SET FALSE → <b>${key} = 0</b></div>` +
-        `<div class="fm-note${coil.length ? " warn" : ""}">${note}</div>`;
+        `<div class="fm-item" data-v="1"><span class="fm-dot on"></span>SET TRUE &nbsp;→ <b>${keyH} = 1</b></div>` +
+        `<div class="fm-item" data-v="0"><span class="fm-dot"></span>SET FALSE → <b>${keyH} = 0</b></div>` +
+        `<div class="fm-note${coil.length ? " warn" : ""}">${escapeHtml(note)}</div>`;
       m.querySelectorAll(".fm-item").forEach(it =>
         it.addEventListener("click", ev => { ev.stopPropagation(); const v = +it.dataset.v; closeMenus(); if (op.ns === "DB") writeDbBit(op, !!v); else writeM(op.idx, v); }));
     }
@@ -6746,7 +7773,7 @@
         body: JSON.stringify({ idx, value }) });
       if (r.status === 404 && !r.j.idx && r.j.msg !== "bad index")
         setStatusLine("il firmware non ha ancora POST /api/plc/mem/m (vedi start.md)", "err");
-      else if (!r.ok) setStatusLine(`M${idx} ← ${value}: ` + (r.j.msg || r.status), "err");
+      else if (!r.ok) setStatusLine(`M${idx} ← ${value}: ` + whyNot(r), "err");
       else setStatusLine(`M${idx} ← ${value} inviato`);
       pollStatus();
     } catch (e) { setStatusLine(`M${idx}: ` + e.message, "err"); }
@@ -6754,8 +7781,12 @@
 
   // ── Stato modifiche ──────────────────────────────────
   function markStructChanged() { lastStructSig = String(performance.now()); }
+  // quello che l'albero del progetto mostra (blocchi, network, DB e campi): cambiato → l'albero si ridisegna
+  const treeSigNow = () => project.blocks.map(b => `${b.id}:${EspIR.blockLabel(b)}:${b.segments.length}:${EspIR.isFB(b) ? 1 : 0}`).join("|") + "#" +
+                           (project.dbs || []).map(d => `${d.number}:${d.name}:${(d.fields || []).length}`).join("|");
   function markEditDirty() {
     EspIR.fbSync(project);                               // FB: un DB d'istanza per chiamata, campi = le STATIC
+    if (treeSigNow() !== treeSig) queueMicrotask(() => { if (treeSigNow() !== treeSig) renderBlocks(); });   // es. network aggiunto, DB d'istanza nuovo
     dbLayCache = null;
     if (!EspIR.TEXT_LANGS.includes(program.language)) program.segments.forEach(seg => { seg.rungs = seg.rungs.map(EspIR.tidyRung); });
     editorDirty = true;
@@ -6764,12 +7795,22 @@
     lastBlob = null;
     document.getElementById("btn-download").disabled = false;   // il Download compila da solo
     markStructChanged();
-    if (liveMonitoring) {                                // Online resta: esce solo il blocco modificato, fino al Download
-      dropEditorBlk(); render();
-      setStatusLine(`modificato — ${EspIR.blockLabel(program)} fuori da Online fino al Download, gli altri blocchi restano Online`, "warn");
+    if (liveMonitoring) {                                // Denys 20-11-2026: una modifica spegne Online (il tasto destro torna quello delle modifiche)
+      dropEditorBlk(); setOnline(false); render();
+      setStatusLine("modificato — Online spento: Download, poi di nuovo Online", "warn");
     } else {
       setStatusLine("modificato — Download per scaricarlo (compila da solo)");
     }
+  }
+  // Denys 21-11-2026: pulsante in alto per mostrare / nascondere le zone tratteggiate (Grafica → «Zone di inserimento»,
+  // ricordato); nascoste restano attive e trascinando si vedono
+  function zonesBtn() {
+    const b = document.getElementById("btn-zones"), v = window.EspView && EspView.get().zoneShow;
+    if (!b || !v) return;
+    const on = v === "always";
+    b.classList.toggle("on", on);
+    b.textContent = on ? "▦ Zone" : "▢ Zone";
+    b.title = on ? "Zone di inserimento visibili: clic per nasconderle (si vedono trascinando)" : "Zone di inserimento nascoste: clic per mostrarle";
   }
   function setOnline(v) {
     liveMonitoring = v;
@@ -6785,17 +7826,18 @@
     if (!(liveMemory && liveMemory.vm_version)) { try { return JSON.parse(localStorage.getItem("espplc.limits") || "null"); } catch (e) { return null; } }
     const l = { vm: liveMemory.vm_version, instrMax: liveMemory.instr_max, callDepth: liveMemory.call_depth,
                 vmStack: liveMemory.vm_stack, ops: liveMemory.ops, ioIn: liveMemory.io_in, ioOut: liveMemory.io_out,
-                dbSize: liveMemory.db_size, dbMax: liveMemory.db_max, retainDbMax: liveMemory.retain_db_max };
+                dbSize: liveMemory.db_size, dbMax: liveMemory.db_max, retainDbMax: liveMemory.retain_db_max, retainFields: !!liveMemory.retain_fields };
     try { localStorage.setItem("espplc.limits", JSON.stringify(l)); } catch (e) {}
     return l;
   };
   // titolo della scheda del browser (Denys 02-11-2026): «MIA Editor <chip> <IP>» («MIA uLink …» per un modulo I/O), con più PLC aperti
   // si riconosce subito quale è quale. Una volta per collegamento, da /api/fw/info
-  let titleAsked = false, titleRole = null;
+  let titleAsked = false, titleRole = null, plcEnv = "";   // plcEnv: nome della scheda in MiaConfig (L15, nome del file salvato)
   async function plcTitle(role) {
     titleAsked = true; titleRole = role;
     let inf;
     try { inf = await fetchJson("/api/fw/info", FETCH_TO); } catch (e) { titleAsked = false; return; }
+    plcEnv = String(inf.env || "");
     const usb = window.EspUsb && EspUsb.on && EspUsb.on();
     const chip = String(inf.chip || "esp32").toUpperCase().replace(/^ESP32(?=.)/, "");   // ESP32P4 → P4, ESP32 resta ESP32
     document.title = `MIA ${role === "io" ? "uLink" : "Editor"} ${chip} ${usb ? "USB" : location.hostname}`;   // modulo I/O: «MIA uLink»
@@ -6804,14 +7846,17 @@
     ensureUid();
     await ioAutoHwdb(true);                              // la HWDB della scheda c'è sempre nel programma che va al PLC
     await ioRealign();                                   // ... ed è quella della scheda che c'è adesso
-    EspIR.fbSync(project);                               // DB d'istanza delle FB anche per un progetto appena aperto
+    { const was = JSON.stringify((project.dbs || []).map(d => d.number));
+      EspIR.fbSync(project);                             // DB d'istanza delle FB anche per un progetto appena aperto
+      if (JSON.stringify((project.dbs || []).map(d => d.number)) !== was) { renderBlocks(); render(); } }   // il nome del DB d'istanza sopra la FB
     const r = await compileIR(project, { limits: plcLimits() });
     if (r.errors && r.errors.length) {
-      setStatusLine("errori: " + r.errors.join(" · "), "err");
+      setStatusLine(errSummary(r.errors), "err", false, r.errors.join("\n"));
       lastBlob = null;
       document.getElementById("btn-download").disabled = false;   // il Download compila da solo
       return null;
     }
+    if (errNets.size) { errNets = new Map(); netBlocks = []; render(); renderBlocks(); }   // Compile riuscito: niente più segni rossi
     lastBlob = buildWireBlob(r.bytecode, r.source_gzip);
     lastCompiled = { src: r.source_gzip, texts: textsOf(project), r, blob: lastBlob, project: JSON.parse(projJson()) };
     // controllo dimensioni con i limiti letti dal PLC (/api/plc/memory): meglio
@@ -6901,7 +7946,7 @@
     // solo i blocchi cambiati in RUN: i nuovi stanno accanto al programma in funzione (RAM libera + IRAM libera)
     const what = patch ? patch.changed.map(c => c.label + (c.code ? "" : " (solo testi)"))
                           .concat(patch.removed.map(k => blkName(k) + " (tolta)"))
-                          .concat(patch.projChanged ? ["nome del progetto"] : []) : [];
+                          .concat(patch.projChanged ? ["dati del progetto (nome, DB, cartelle)"] : []) : [];
     let noPatch = "";
     if (!patch) noPatch = otherProject ? "sul PLC c'è un altro progetto" : !(id && id.exists) ? "sul PLC non c'è un programma" : "il programma sul PLC è diverso";
     else if (running && M.work_total_bytes) {
@@ -6915,26 +7960,24 @@
     if (noPatch) patch = null;
     // 3) la scelta: «Download» (solo i blocchi cambiati) o «Download completo»
     const suNote = patch && patch.changed.some(c => c.label === "StartUp" && c.code) ? " StartUp è cambiato: gira al prossimo STOP→RUN." : "";
-    // Download completo (Denys 01-11-2026): sempre STOP, il programma di prima cancellato del tutto (memoria di lavoro, flash,
-    // sorgente) come se non ci fosse, poi il nuovo: nessun bisogno di spazio per due programmi insieme
+    // Download completo (Denys 01-11-2026): sempre STOP. P123 (Denys 19-11-2026): il programma di prima resta nella flash
+    // finché il nuovo non è installato e controllato (firmware 0.3.154, memoria di caricamento nostra); se i due non ci
+    // stanno insieme il PLC toglie prima il vecchio da solo. Così un Download rifiutato lascia il programma di prima
     const fullStop = !patch;
     // la valutazione sceglie: solo i blocchi cambiati quando si può, altrimenti tutto; un pulsante solo (Denys 31-10-2026)
     let body = otherProject ? `Sul PLC: «${U(id.name) || "senza nome"}» (ID ${id.uid}). Stai scaricando: «${U(project.name)}» (ID ${project.uid}).\n\n` : "";
     body += patch ? `Blocchi cambiati: ${what.join(", ") || "nessuno"}.` + (running ? " Il PLC resta in RUN, timer e merker restano." + suNote : "")
                   : `Programma completo: ${project.blocks.length} ${project.blocks.length === 1 ? "blocco" : "blocchi"} (${noPatch}). ` +
-                    "Il PLC va in STOP (uscite spente), il programma di adesso viene cancellato (memoria, flash e sorgente) e si carica il nuovo; il PLC resta in STOP.";
+                    (!id || id.exists ? "Il PLC va in STOP (uscite spente) e si carica il nuovo programma; quello di adesso resta finché il nuovo non è installato e controllato. Il PLC resta in STOP."
+                                     : "Il PLC si carica in STOP e resta in STOP.");
     if (others.length) body += "\n\n" + (others.length === 1 ? "C'è un altro editor collegato: " : `Ci sono altri ${others.length} editor collegati: `) +
                                others.map(c => who(c) + (c.on ? " (Online)" : " (editor aperto)")).join(", ") + ".";
     if ((await confirmModal("Download", body, "Download", null)) === "cancel") { setStatusLine("download annullato"); return; }
     // 4) invio al PLC, ricezione, installazione, esito: solo l'avanzamento nella finestra del Download
     if (fullStop) {
-      setStatusLine("STOP del PLC e cancellazione del programma per il Download completo…");
-      try { const s = await postJson("/api/plc/stop"); if (!s.ok) throw new Error("STOP non riuscito"); }
+      setStatusLine("STOP del PLC per il Download completo…");
+      try { const s = await postJson("/api/plc/stop"); if (!s.ok) throw new Error("STOP non riuscito, " + whyNot(s)); }
       catch (e) { setStatusLine("download annullato: il PLC non è andato in STOP (" + e.message + ")", "err"); return; }
-      if (id && id.exists) try {
-        const r = await fetch("/api/plc/program", { method: "DELETE" });
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).msg || "HTTP " + r.status);
-      } catch (e) { setStatusLine("download annullato: programma di prima non cancellato (" + e.message + "), il PLC è in STOP", "err"); return; }
       try { showState(await fetchJson("/api/plc/status")); } catch (e) {}
     }
     setStatusLine(patch ? `download dei blocchi cambiati (${what.join(", ")})…` : "download completo…");
@@ -6956,7 +7999,19 @@
           const part = blob.subarray(off, Math.min(blob.length, off + P));
           const fd = new FormData();
           fd.append("prog", new Blob([part], { type: "application/octet-stream" }), "part.bin");
-          const r = await postProgress(`/api/plc/program/part?${sid}&off=${off}`, fd, null, 10000);
+          // primo pezzo: il PLC prima pulisce lo spazio dei file (pieno e sporco: anche decine di secondi):
+          // si aspetta fino a 90 s e la riga di stato conta i secondi (mai sembrare fermi)
+          let tic = null;
+          if (off === 0) {
+            const t0 = Date.now();
+            tic = setInterval(() => {
+              const s = Math.round((Date.now() - t0) / 1000);
+              if (s >= 2) setStatusLine(`il PLC prepara lo spazio dei file per il programma: ${s} s (al massimo 90)`);
+            }, 1000);
+          }
+          let r;
+          try { r = await postProgress(`/api/plc/program/part?${sid}&off=${off}`, fd, null, off === 0 ? 90000 : 30000); }
+          finally { if (tic) { clearInterval(tic); setStatusLine("download in corso…"); } }
           if (!r.ok) return r;
           DL.progress(off + part.length, blob.length);
         }
@@ -6967,7 +8022,9 @@
       // Il PLC intanto risponde a tutti (prima rete e USB restavano ferme per secondi con un programma grande).
       const waitInstall = async r => {
         const t0 = Date.now();
-        while (r && r.status === 202 && Date.now() - t0 < DL_TIMEOUT) {
+        // P18: l'installazione di un programma di MB sul P4 dura oltre 60 s (81 s il primo da 4 MB, oltre 150 s dopo qualche
+        // Download): limite suo, l'avanzamento arriva intanto (DL.installStep)
+        while (r && r.status === 202 && Date.now() - t0 < 600000) {
           await new Promise(res => setTimeout(res, 400));
           try { const x = await fetch("/api/plc/program/result"); r = { ok: x.ok, status: x.status, j: await x.json().catch(() => ({})) }; }
           catch (e) { r = { ok: false, status: 202, j: {} }; }   // collegamento perso un attimo: si riprova
@@ -7004,7 +8061,7 @@
         const why = r.status === 409 && (patch || !(r.j && r.j.msg)) ? "il programma sul PLC è cambiato nel frattempo (un altro editor?): serve il Download completo"
                   : r.status === 507 ? (patch ? "memoria del PLC insufficiente per i blocchi cambiati accanto al programma in funzione: serve il Download completo"
                                               : "memoria del PLC insufficiente con il programma in funzione: metti il PLC in STOP e rifai il Download completo")
-                  : (FAULT_TEXT[r.j && r.j.msg] || (r.j && r.j.msg) || r.status);
+                  : whyNot(r);
         setStatusLine("download non riuscito, resta il programma di prima: " + why, "err");
         return;
       }
@@ -7037,7 +8094,7 @@
   async function loadProgramFromCpu() {
     try {
       let p;
-      try { p = await fetchJson("/api/plc/program", 30000); }   // programma + sorgente: lento con un programma grande (8 s non bastavano)
+      try { p = await fetchProgram(); }   // programma + sorgente: lento con un programma grande (8 s non bastavano)
       catch (e) { if (/404/.test(e.message)) return { ok: false, kind: "empty" }; throw e; }
       if (p.source_size > 0 && p.source_b64gz) {
         const srcBytes = b64decode(p.source_b64gz);
@@ -7105,7 +8162,7 @@
       if (q.known) return { exists: true, uid: q.uid || null, name: q.name || "" };
     } catch (e) {}
     try {
-      const p = await fetchJson("/api/plc/program", 30000);
+      const p = await fetchProgram();
       let uid = null, name = "";
       if (p.source_size > 0 && p.source_b64gz) {
         const srcBytes = b64decode(p.source_b64gz);
@@ -7177,7 +8234,7 @@
     if (devTab) { setStatusLine(`${devTab}: RUN e STOP del pPlc li decide il modulo (manca il PLC / PLC tornato)`, "warn"); return; }
     try {
       const r = await postJson("/api/plc/run");
-      if (!r.ok) throw new Error(r.j.msg || r.status);
+      if (!r.ok) throw new Error(whyNot(r));
       setStatusLine(r.j.state === "running" ? "PLC in RUN" : "nessun programma da eseguire", r.j.state === "running" ? null : "warn");
       pollStatus();
       // se l'errore c'è ancora, il PLC riparte e torna in STOP per errore alla prima scansione
@@ -7192,7 +8249,7 @@
     if (!(await confirmAction("Fermare il PLC?", "Lo scan si ferma e le uscite vanno in stato sicuro (spente).", "Sì, ferma"))) return;
     try {
       const r = await postJson("/api/plc/stop");
-      if (!r.ok) throw new Error(r.j.msg || r.status);
+      if (!r.ok) throw new Error(whyNot(r));
       setStatusLine("PLC in STOP");
       pollStatus();
     } catch (e) { setStatusLine("stop: " + e.message, "err"); }
@@ -7237,7 +8294,7 @@
       else if (d.cmd === "delete") ok = await deleteProgram(d.save ? "ok" : "alt");
       else if (d.cmd === "restore" && d.file) {
         if (window.EspDiag) EspDiag.close();
-        if (/\.(miaplc\.bkp|miaulink\.bkp|bkesplc)$/i.test(d.file.name) && window.EspFw) { await EspFw.openFile(d.file); setStatusLine("backup del PLC: controlla e premi «Avvia»"); }   // immagine del PLC
+        if (/\.(miaplcbk|miaiobk)$/i.test(d.file.name) && window.EspFw) { await EspFw.openFile(d.file); setStatusLine("backup del PLC: controlla e premi «Avvia»"); }   // immagine del PLC
         else await openFile(d.file);
         ok = true;
       }
@@ -7246,7 +8303,7 @@
   };
 
   // ── Backup / Restore ──
-  // Backup = immagine del PLC in un file .bkesplc (firmware.js): firmware, editor, impostazioni, simboli,
+  // Backup = immagine del PLC in un file .miaplcbk (firmware.js): firmware, editor, impostazioni, simboli,
   // programma e valori dei DB. Si ricarica con «Aggiorna firmware» (stesso PLC) o con il Recupero (scheda nuova).
   async function doBackup() {
     if (!window.EspFw || !EspFw.backup) { setStatusLine("backup non disponibile in questo editor", "err"); return false; }
@@ -7498,7 +8555,7 @@
     el.textContent = !d || d.heap === undefined ? "debug: il firmware non dà RAM e IRAM"
       : `RAM libera ${kbd(d.heap)} KB (minima ${kbd(d.heap_min)} KB) · blocco più grande ${kbd(d.block)} KB · IRAM libera ${kbd(d.iram)} KB (minima ${kbd(d.iram_min)} KB)`;
   }
-  window.addEventListener("espplc-debug", () => { memDebug(); if (dbgOn()) pollMemory(); });
+  window.addEventListener("mia-debug", () => { memDebug(); if (dbgOn()) pollMemory(); });
   setInterval(() => { if (dbgOn() && !dlActive) pollMemory(); }, 5000);   // debug: valori ogni 5 s
   // memoria del PLC ogni 3 s (Denys 24-10-2026), solo con le barre a vista, la pagina in primo piano e il PLC collegato
   setInterval(() => {
@@ -7530,7 +8587,8 @@
     const b = document.getElementById("mod-modbus");
     if (b && M) b.classList.toggle("hidden", M.modbus === false);
     if (M && M.modbus && typeof M.modbus === "object") {                // parti del progetto MiaConfig (firmware 0.3.45)
-      const c = { master: !!M.modbus.master, slave: !!M.modbus.slave, port: M.modbus.port || 502, id: M.modbus.id || 1 };
+      const c = { master: !!M.modbus.master, slave: !!M.modbus.slave, port: M.modbus.port || 502, id: M.modbus.id || 1,
+                  ...(M.modbus.rtu ? { rtu: true, rtu_master: !!M.modbus.rtu_master } : {}) };   // L58: Modbus RTU sulla seriale
       const was = JSON.stringify(mbCaps); mbCaps = c;
       if (was !== JSON.stringify(c) && modPage && modKind === "modbus") renderModPage();
     }
@@ -7672,7 +8730,9 @@
     on("db-put",       "click", dbLoadInitToActual);
     on("db-name",      "change", dbSetName);
     on("db-num",       "change", dbSetNumber);
-    on("db-retain",    "change", e => { const d = dbOf(dbPage); if (!d) return; d.retain = e.target.checked; markEditDirty(); renderBlocks(); });
+    on("btn-zones",    "click", () => { if (window.EspView) { EspView.set({ zoneShow: EspView.get().zoneShow === "always" ? "drag" : "always" }); zonesBtn(); } });
+    if (window.EspView) { EspView.onChange(zonesBtn); zonesBtn(); }
+    on("db-retain",    "change", e => { const d = dbOf(dbPage); if (!d) return; d.retain = e.target.checked; markEditDirty(); renderBlocks(); renderDbPage(); });
     on("cd-fc",        "change", callRows);
     on("cd-ok",        "click", commitCallDialog);
     on("cd-cancel",    "click", closeCallDialog);
@@ -7724,6 +8784,7 @@
     on("badge-sf",     "click", e => { e.stopPropagation(); openSfMenu(); });
     on("btn-stop",     "click", stopPlc);
     on("file-open",    "change", e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ""; });
+    window.EspOpenFile = f => openFile(f);            // a File/Blob opened as if chosen in «Apri» (examples of the website simulator: no file input, which some company PCs hook)
     on("btn-diag",     "click", e => { e.preventDefault(); openDiag(""); });
     on("btn-ram",      "click", e => { e.preventDefault(); window.EspDiag && EspDiag.ram(); });
     if (/[?&]diag\b/.test(location.search)) setTimeout(() => openDiag(location.hash.slice(1)), 0);   // vecchio indirizzo diag.html
@@ -7775,7 +8836,7 @@
     // USB collegata dopo l'avvio (porta scelta a mano): si legge il programma come all'avvio,
     // se l'editor non ha niente di suo
     let usbLoaded = r.ok;
-    window.addEventListener("espplc-usb", async e => {
+    window.addEventListener("mia-usb", async e => {
       if (e.detail.state !== "on") return;
       const n = window.EspUsb.note();
       if (n) setStatusLine("USB: " + n, "warn");

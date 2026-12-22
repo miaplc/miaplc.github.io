@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="it">
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Copyright (C) 2026 Denys Momotenko -->
+<html lang="it" data-page="diag">
 <head>
   <meta charset="utf-8">
-  <title>MiaPLC</title>
+  <title>MIAplc</title>
   <!-- La Diagnostica è dentro l'editor: questo indirizzo apre l'editor con la Diagnostica aperta -->
-  <script>location.replace("index.html" + (location.search ? location.search + "&diag" : "?diag") + location.hash);</script>
+  <!-- revisione 12-11: il salto è in theme.js (nessuno script scritto nella pagina: CSP script-src 'self') -->
+  <script src="theme.js"></script>
 </head>
 <body></body>
 </html>

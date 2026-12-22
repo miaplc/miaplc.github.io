@@ -15,8 +15,10 @@
     en: [["motor-start-stop", "Motor start / stop"], ["traffic-light", "Traffic light"], ["canzoncina", "The relay song (Italian comments)"]],
   };
   const T = {
-    it: { title: "Esempi del sito", pc: "📁 Dal computer…", err: "Esempio non trovato: " },
-    en: { title: "Website examples", pc: "📁 From your computer…", err: "Example not found: " },
+    it: { title: "Esempi del sito", pc: "📁 Dal computer…", err: "Esempio non trovato: ",
+          file: "Pagina aperta da file: il browser non lascia leggere gli esempi. Aprila da un server web (http)." },
+    en: { title: "Website examples", pc: "📁 From your computer…", err: "Example not found: ",
+          file: "Page opened from a file: the browser does not let it read the examples. Open it from a web server (http)." },
   };
   const lang = () => { try { return localStorage.getItem("espplc.lang") === "en" ? "en" : "it"; } catch (e) { return "it"; } };
 
@@ -27,12 +29,18 @@
       const r = await fetch(BASE + encodeURIComponent(name) + ".miaplc", { cache: "no-cache" });
       if (!r.ok) throw new Error(r.status);
       const blob = await r.blob();
-      const dt = new DataTransfer();
-      dt.items.add(new File([blob], name + ".miaplc", { type: "application/json" }));
-      input.files = dt.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
+      const file = new File([blob], name + ".miaplc", { type: "application/json" });
+      // Straight to the editor (21-12-2026): putting a made-up file in the <input type=file> is hooked by the security
+      // extensions of some company PCs («Processing…» that never ends). The input stays only for older editors.
+      if (window.EspOpenFile) await window.EspOpenFile(file);
+      else {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       try { const p = JSON.parse(await blob.text()).project; return { uid: p.uid, name: p.name }; } catch (e) { return null; }
-    } catch (e) { alertBox(T[lang()].err + name); return null; }
+    } catch (e) { alertBox(location.protocol === "file:" ? T[lang()].file : T[lang()].err + name + " (" + (e && e.message || e) + ")"); return null; }
   }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));

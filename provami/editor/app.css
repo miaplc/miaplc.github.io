@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Denys Momotenko */
 /* EspPlc Editor — vanilla CSS, dark, no framework, no fonts */
 :root {
   color-scheme: dark;                      /* tendine, campi numerici e barre del browser scuri */
@@ -34,7 +36,7 @@ header h1 { margin: 0; font-size: var(--title-font, 16px); font-weight: 600; }
 .badge { padding: 3px 9px; border-radius: 12px; font-size: 12px;
   border: 1px solid var(--border); background: var(--panel-2); }
 .badge.state-running    { background: var(--ok);  color: #052; }
-.badge.state-stopped    { background: var(--muted); color: #111; }
+.badge.state-stopped    { background: #d4a514; color: #1a1a1a; }   /* STOP arancio, come in Diagnostica (Denys 20-11-2026) */
 .badge.state-fault      { background: var(--bad); color: #200; }
 .badge.state-no_program { background: var(--warn); color: #321; }
 .badge.fault            { background: #2a2024; color: var(--bad); border-color: #4a2a30; }
@@ -152,6 +154,9 @@ button.danger:hover:not(:disabled) { background: var(--bad); color: #200; border
   cursor: move; user-select: none; touch-action: none;
   border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; background: var(--panel-2); }
 .modal-box h3::after { content: "⠿"; float: right; color: var(--muted); font-weight: normal; }
+.sbom-box { max-width: min(900px, 94vw); }
+.sbom-box table { width: 100%; max-height: 60vh; display: block; overflow: auto; }
+.sbom-box th, .sbom-box td { padding: 3px 14px 3px 6px; text-align: left; white-space: nowrap; }
 .modal-box .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
 .modal-box .row.right { justify-content: flex-end; margin-top: 12px; }
 .modal-box label { font-size: inherit; }
@@ -256,8 +261,8 @@ details.pal-group:last-of-type > .pal-item:last-child { margin-bottom: 6px; }
 
 /* Box timer */
 .timer-box { fill: var(--panel-2); stroke: var(--accent); stroke-width: 1.5; cursor: pointer; }
-.timer-box.live { fill: rgba(74,222,128,.25); stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
-.timer-box.editing { fill: rgba(251,191,36,0.22); stroke: var(--editing); stroke-width: 2.5; filter: drop-shadow(0 0 5px var(--editing)); }
+.timer-box.live { stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
+.timer-box.editing { stroke: var(--editing); stroke-width: 2.5; filter: drop-shadow(0 0 5px var(--editing)); }
 .timer-box.same-ref { stroke: var(--editing); stroke-width: 2; stroke-dasharray: 4 3; }
 .timer-box.candidate { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
 .timer-kind { fill: var(--accent); font-weight: 700; pointer-events: none; font-family: inherit; }
@@ -279,7 +284,7 @@ details.pal-group:last-of-type > .pal-item:last-child { margin-bottom: 6px; }
 .block-item.main .bi-icon { color: var(--bad); }
 .block-item.startup .bi-icon { color: var(--accent, #2a7ab8); }
 .block-item .bi-exec.su { color: var(--muted); }
-.block-item .bi-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; white-space: normal; }   /* nome intero, va a capo */
+.block-item .bi-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; white-space: normal; }   /* nome intero, a capo fra le parole */
 .block-item .bi-count { font-size: 10px; color: var(--muted); }
 /* albero: radice «Programma» e cartelle */
 .block-item.folder .bi-icon { border: none; color: var(--muted); font-weight: 400; width: 14px; }
@@ -292,12 +297,17 @@ button.add-fc { width: 100%; margin-bottom: 12px; }
 
 /* Box chiamata funzione */
 .call-box { fill: var(--panel-2); stroke: #a78bfa; stroke-width: 1.5; cursor: pointer; }
-.call-box.live { fill: rgba(167,139,250,.22); stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
-.call-box.editing { fill: rgba(251,191,36,0.22); stroke: var(--editing); stroke-width: 2.5; }
+.call-box.live { stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
+.call-box.editing { stroke: var(--editing); stroke-width: 2.5; }
 .call-box.candidate { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
 .call-title { fill: #c4b5fd; font-weight: 700; text-anchor: middle; pointer-events: none; font-family: inherit; }
 .call-op { pointer-events: none; }
 .call-op.unset { fill: var(--muted); font-style: italic; }
+/* operando che non c'è più (DB o campo cancellato) e network con errori (Denys 20-11-2026) */
+.op-missing, .op-missing tspan, .elt-label.op-missing.symname, .elt-label.op-missing.addr2 { fill: var(--bad) !important; font-style: italic; }
+.net-title.net-err { color: var(--bad); font-style: italic; display: inline-flex; align-items: center; gap: 5px; }
+.net-err-ic { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%;
+              border: 1.5px solid var(--bad); font-size: 10px; font-weight: 700; font-style: normal; line-height: 1; }
 .call-name  { fill: var(--fg); text-anchor: middle; pointer-events: none; font-family: inherit; }
 .elt-label.missing { fill: var(--bad); }
 
@@ -328,6 +338,7 @@ button.xref-btn { padding: 2px 10px; }
 #xref-table tr.group td { background: var(--bg); color: var(--accent); font-weight: 700; cursor: default; }
 #xref-table td.key { color: var(--accent); font-weight: 600; }
 #xref-table td.warn { color: var(--warn); }
+#xref-table td.net .sub { display: block; font-size: 11px; color: var(--muted); white-space: normal; }   /* L8: commento del network */
 #xref-table tr.sel td { background: rgba(77,210,255,.12); }
 /* elemento trovato dai riferimenti incrociati */
 .contact-box.flash, .coil-box.flash, .timer-box.flash, .call-box.flash {
@@ -488,8 +499,8 @@ button.icon-lg { font-size: 16px; line-height: 16px; padding: 2px 8px; }
 .cmp-box  { fill: var(--panel-2); stroke: #38bdf8; stroke-width: 1.5; cursor: pointer; }
 .num-box  { fill: var(--panel-2); stroke: #f472b6; stroke-width: 1.5; cursor: pointer; }
 .trig-box { fill: var(--panel-2); stroke: #fbbf24; stroke-width: 1.5; cursor: pointer; }
-.cmp-box.live, .num-box.live { fill: rgba(74,222,128,.22); stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
-.cmp-box.editing, .num-box.editing, .trig-box.editing { fill: rgba(251,191,36,0.22); stroke: var(--editing); stroke-width: 2.5; }
+.cmp-box.live, .num-box.live { stroke: var(--live-on); filter: drop-shadow(0 0 4px var(--live-on)); }
+.cmp-box.editing, .num-box.editing, .trig-box.editing { stroke: var(--editing); stroke-width: 2.5; }
 .cmp-box.candidate, .num-box.candidate { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 3; }
 .cmp-box.flash, .num-box.flash, .trig-box.flash { stroke: var(--accent); stroke-width: 3; animation: xref-flash .55s ease-in-out infinite alternate; }
 .num-expr { fill: var(--lad-op, var(--fg)); text-anchor: middle; pointer-events: none; font-family: ui-monospace, Consolas, monospace; }
@@ -645,6 +656,12 @@ button.icon-lg { font-size: 16px; line-height: 16px; padding: 2px 8px; }
 #mod-table input[type=checkbox] { width: auto; }
 #mod-table input.d-dec { width: 56px; }
 #mod-table input.d-name { min-width: 150px; }
+/* Tabelle I/O: commento intero, va a capo e la casella cresce con il testo (prima tagliato a ~10 caratteri) */
+#mod-table textarea.d-com { min-width: 240px; width: 100%; box-sizing: border-box; resize: vertical; field-sizing: content;
+  min-height: 26px; font: inherit; color: var(--fg); background: transparent; border: 1px solid transparent;
+  border-radius: 4px; padding: 3px 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#mod-table textarea.d-com:hover { border-color: var(--border); }
+#mod-table textarea.d-com:focus { border-color: var(--accent); background: var(--panel-2); outline: none; }
 #mod-table input.d-unit { width: 70px; }
 #mod-table input.d-min, #mod-table input.d-max { width: 90px; }
 .call-box.live.eno-off { stroke-dasharray: 5 4; fill: var(--panel-2); filter: none; }
@@ -687,9 +704,11 @@ button.icon-lg { font-size: 16px; line-height: 16px; padding: 2px 8px; }
 @media (max-width: 900px) { .diag-root .diag-main { grid-template-columns: 1fr; grid-template-areas: "l" "r" "net" "bus" "iomod" "prog"; } }
 .diag-root .st-badge { display: inline-block; min-width: 5.5em; text-align: center; padding: 1px 10px; border-radius: 4px; font-weight: 700; letter-spacing: .3px; }
 .diag-root .st-run { background: #1f8a3c; color: #fff; }
-.diag-root .st-stop { background: #d4a514; color: #1a1a1a; }
+.diag-root .st-stop { background: #d4a514; color: #1a1a1a; }      /* arancio, come lo STOP in alto nell'editor */
 .diag-root .st-fault { background: #c62828; color: #fff; }
 .diag-root #card-err .log-wrap { max-height: 220px; min-height: 0; }
+.diag-root #card-bb.bb-empty .log-wrap { min-height: 0; }
+.diag-root #d-sbom-btn { padding: 0 10px; font-size: 12.5px; line-height: 18px; }   /* nella colonna dei valori, alto come una riga */      /* buffer diagnostico senza voci: solo la riga «Nessuna voce» */
 /* log: altezza fissa con scroll suo, la pagina non cresce con le voci */
 .diag-root #card-log .log-wrap { height: clamp(260px, calc(100vh - 330px), 560px); max-height: none; min-height: 0; }
 .diag-root #d-err { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -717,7 +736,14 @@ button.icon-lg { font-size: 16px; line-height: 16px; padding: 2px 8px; }
 .diag-root .bus-table td.ok { color: var(--ok, #4ade80); }
 .diag-root .bus-table td.bad { color: var(--bad); }
 .diag-root .bus-table td.warn { color: var(--warn); }
+#d-logsize-msg.warn { color: var(--warn); }      /* L20: errore accanto ad «Applica», al posto di alert() */
 .diag-root .bus-table td.muted { color: var(--muted); }
+/* L7: lista unica dei moduli I/O */
+.diag-root #bus-paired > summary { cursor: pointer; margin-top: 8px; font-weight: 600; }
+.diag-root .bus-sep { margin: 14px 0 0; padding-top: 6px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 12px; }
+#busio-table { border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+#busio-table th { font-weight: 400; color: var(--muted); text-align: left; padding: 2px 8px; }
+#busio-table td { padding: 4px 10px; border-top: 1px solid var(--border); }
 .diag-root .bus-table .nowrap { white-space: nowrap; }
 .diag-root .bus-table tr.bus-sub > td { padding: 4px 0 12px 24px; border-top: none; }
 .diag-root .bus-table .bus-table { margin-top: 0; }
@@ -892,6 +918,7 @@ body.dev-mod header { box-shadow: inset 0 -2px 0 var(--accent); }
 /* Wizard del WiFi (diag.js, setupWizard) */
 #wifi-wiz { z-index: 160; }                       /* sopra la Diagnostica (150) */
 #ram-modal { z-index: 160; }                      /* Analisi RAM: si apre dalla Diagnostica, sopra di lei */
+#sbom-modal { z-index: 160; }                     /* Componenti software (SBOM): dalla Diagnostica, sopra di lei */
 .w-box { width: min(620px, calc(100vw - 32px)); max-width: none; text-align: center; }
 .w-box h3 { display: flex; align-items: center; gap: 8px; }
 .w-back { padding: 0 8px; font-size: 16px; line-height: 1.4; }
@@ -998,3 +1025,77 @@ body.zones-drag:not(.dragging):not(.has-clip) .dropzone:not(.candidate):not(.ove
 .struct-list .st-item .bi-icon { color: var(--accent); }
 .struct-list .st-empty { padding: 2px 6px; }
 #db-table tr.st-mem td { font-size: 12px; }
+
+/* L36: «Verifica web/PLC» — riquadri rossi, WEB sopra (modificabile), PLC sotto (grigio, sola lettura) */
+#vf-top { margin: 0 0 10px; }
+.vf-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--accent);
+  background: rgba(77,210,255,.08); font-size: calc(var(--ui-font, 14px) - 1px); }
+.vf-bar span { flex: 1; color: var(--muted); }
+.vf-box { margin-top: 8px; border: 2px solid var(--bad); border-radius: 8px; overflow: hidden; }
+.vf-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; color: var(--bad);
+  background: rgba(248,113,113,.10); font-size: calc(var(--ui-font, 14px) - 1px); }
+.vf-head > span:first-child { flex: 1; min-width: 240px; }
+.vf-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.vf-acts button { white-space: nowrap; }
+.vf-gh { border: 2px solid var(--bad); border-bottom: 0; border-radius: 8px 8px 0 0; }
+#networks .network.vf-in, #networks .network.vf-plc { border-left: 2px solid var(--bad); border-right: 2px solid var(--bad);
+  border-radius: 0; margin-bottom: 0; }
+#networks .network.vf-plc { filter: grayscale(.85); opacity: .8; }
+#networks .network.vf-plc .net-head { background: var(--panel); }
+#networks .network.vf-plc .net-title { color: var(--muted); }
+#networks .network.vf-plc svg { pointer-events: none; }
+.vf-end { border: 2px solid var(--bad); border-top: 0; border-radius: 0 0 8px 8px; height: 6px; margin-bottom: 14px; }
+.vf-plc-text { margin: 0; padding: 8px 12px; white-space: pre-wrap; color: var(--muted); background: var(--panel);
+  font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; max-height: 320px; overflow: auto; }
+.vf-tag { font-size: 12px; color: var(--warn); }
+svg .vf-elt { fill: rgba(248,113,113,.14); stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
+/* Denys 20-11-2026: elemento selezionato col clic sinistro; operando scritto sul suo testo */
+.contact-box.selected, .coil-box.selected, .timer-box.selected, .call-box.selected, .cmp-box.selected, .num-box.selected, .trig-box.selected
+  { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 0 4px var(--accent)); }   /* niente tratteggio: è il segno di ENO = 0 */
+text.op-edit { pointer-events: all; cursor: text; }
+text.op-edit:hover { text-decoration: underline; }
+.inline-op { position: fixed; z-index: 60; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 4px;
+             background: var(--panel); color: var(--fg); font-family: inherit; outline: none; }
+.inline-op.bad { border-color: var(--bad); color: var(--bad); }
+/* zona tratteggiata: «+» col mouse sopra, tasto destro = aggiungi qui (Denys 20-11-2026) */
+.zone-plus { fill: var(--accent); font-size: 16px; font-weight: 700; text-anchor: middle; pointer-events: none; opacity: 0; }
+.zone-g:hover .dropzone:not(.ghost) + .zone-plus { opacity: 1; }
+.contact-box.slot-cx { stroke-dasharray: 2 2; }
+.num-live-v { fill: var(--live-on); pointer-events: none; font-family: ui-monospace, Consolas, monospace; }   /* valore Online sotto la variabile */
+.iface-table .iface-add td { padding: 0 0 4px; border: 0; }
+.iface-table .v-add-row { padding: 0 8px; line-height: 16px; font-size: 12px; opacity: .7; }
+.iface-table .v-add-row:hover { opacity: 1; }
+.call-name { fill: var(--muted); text-anchor: middle; pointer-events: none; }   /* nome della FB dentro il box */
+/* box (timer, funzioni, FB, confronti) senza riempimento colorato: Online e in modifica basta il contorno (Denys 20-11-2026) */
+/* tasto destro: ciò su cui si apre il menu resta evidenziato finché il menu è aperto (Denys 20-11-2026) */
+.ctx-focus:not(rect):not(tr) { outline: 2px solid var(--accent); outline-offset: -2px; background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
+tr.ctx-focus > td { background-color: color-mix(in srgb, var(--accent) 16%, transparent) !important; }
+tr.ctx-focus > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+rect.dropzone.ctx-focus { stroke: var(--accent); stroke-width: 2.5; fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* colonna «Ritentivo» (Denys 20-11-2026): pagina del DB e interfaccia delle FB; la struttura della palette non ce l'ha */
+#db-page.st-mode .f-reth, #db-page.st-mode .f-retc { display: none; }
+.f-retc, .v-retc { text-align: center; width: 70px; }
+.zones-btn.on { border-color: var(--accent); color: var(--accent); }   /* zone di inserimento visibili */
+/* zone nascoste (pulsante «Zone», Denys 21-11-2026): niente «+» né scritte di suggerimento, se non trascinando */
+body.zones-never .zone-plus, body.zones-drag:not(.dragging):not(.has-clip) .zone-plus,
+body.zones-never .elt-label.hint, body.zones-drag:not(.dragging):not(.has-clip) .elt-label.hint { display: none; }
+.iface-head .fb-view { margin-left: 18px; font-weight: normal; }   /* FB: quale chiamata si guarda Online */
+.iface-head .fb-view-sel { margin-left: 4px; }
+
+/* HMI lite (hmilite-ed.js): pages on the left, the screen at 2x, properties on the right */
+.hl-box { max-width: min(1280px, 98vw); }
+.hl-main { display: flex; gap: 10px; align-items: flex-start; }
+.hl-side { width: 180px; flex: none; }
+.hl-pg { display: flex; align-items: center; gap: 4px; padding: 2px; border: 1px solid transparent; border-radius: 4px; }
+.hl-pg.on { border-color: var(--accent); }
+.hl-pg span { width: 12px; color: var(--warn); }
+.hl-pg input, .hl-f input:not([type=checkbox]):not([type=color]), .hl-f textarea, .hl-f select { background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px; padding: 3px 5px; font: inherit; width: 100%; }
+#hl-cv { flex: none; height: auto; max-width: calc(96vw - 500px); border: 1px solid var(--border); image-rendering: pixelated; cursor: crosshair; outline: none; }
+.hl-props { width: 250px; flex: none; height: 55vh; overflow-y: auto; }
+.hl-f { margin: 0 0 6px; }
+.hl-f > label { display: block; color: var(--muted); font-size: 12px; }
+.hl-st input[type=number] { width: 60px; }
+.hl-st .hl-t { width: 90px; }
+.hl-box button.on { border-color: var(--accent); color: var(--accent); }
+.hl-bad { color: var(--bad); } .hl-warn { color: var(--warn); } .hl-ok { color: var(--ok); }

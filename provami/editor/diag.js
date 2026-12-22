@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — diag.js  (Impostazioni e diagnostica: finestra grande dentro l'editor)
 //  Stessa pagina dell'editor: le richieste passano dal suo collegamento (rete, USB, simulatore)
@@ -37,6 +39,18 @@
     finally { clearTimeout(t); }
   }
 
+  // risposta di testo (non JSON), es. /bus.bin in base64; errori come api()
+  async function apiText(path, opts) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch(path, Object.assign({ signal: ctl.signal }, opts || {}));
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.msg || "HTTP " + r.status); }
+      $("d-offline").classList.add("hidden");
+      return await r.text();
+    } catch (e) { if (e.name === "AbortError" || /fetch/i.test(e.message)) $("d-offline").classList.remove("hidden"); throw e; }
+    finally { clearTimeout(t); }
+  }
+
   // ── Testo di una voce ─────────────────────────────
   const dur = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     return h ? `${h} h ${m} min` : m ? `${m} min ${x} s` : `${x} s`; };
@@ -60,7 +74,7 @@
     if (T.vals[type]) return T.vals[type][v] || `codice ${v}`;
     switch (type) {
       case "ip":    return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, v >>> 24].join(".");
-      case "mod": { const m = busCfg && busCfg.modules.find(x => x.station === v); return m && m.name ? `${m.name} (id ${v})` : `id ${v}`; }   // modulo uLink
+      case "mod": { const m = busCfg && busCfg.modules.find(x => x.station === v); return m && m.name ? `${String.fromCharCode(0x2068)}${m.name}${String.fromCharCode(0x2069)} (id ${v})` : `id ${v}`; }   // modulo uLink (nome tra U+2068/U+2069: non si traduce)
       case "bytes": return `${v} B`;
       case "stopstart": return `stop 0x${(v >>> 16).toString(16)} · start 0x${(v & 0xFFFF).toString(16)}`;
       case "ms":    return `${v} ms`;
@@ -132,7 +146,7 @@
     const opts = [];
     for (let b = j.min; b <= j.max; b *= 2) {
       const txt = (b < 1024 ? `${b} byte` : `${b / 1024} KB`) + ` — ${b / 16} voci` + (b === j.def ? " (default)" : b === j.max ? " (massimo)" : "");
-      opts.push(`<option value="${b}">${txt}</option>`);
+      opts.push(`<option value="${esc(b)}">${esc(txt)}</option>`);   // revisione 12-11: valori dati dal PLC, mai come HTML
     }
     sel.innerHTML = opts.join("");
   }
@@ -163,8 +177,8 @@
       const r = rows[i];
       if (LV[r.lvl] < min) continue;
       if (f && !`${r.seq} ${r.when} ${r.cat} ${r.ev} ${r.det}`.toLowerCase().includes(f)) continue;
-      out.push(`<tr class="${r.lvl}${r.boot ? " boot" : ""}" title="id ${r.id} · sub ${r.sub} · val ${r.val}">` +
-        `<td class="seq">${r.seq}</td><td class="when">${esc(r.when)}</td><td class="code" title="id ${r.id}, sub ${r.sub} (0x${(r.sub >>> 0).toString(16)})">${r.id}.${r.sub > 255 ? (r.sub & 255) + "/" + (r.sub >> 8) : r.sub}</td>` +
+      out.push(`<tr class="${esc(r.lvl)}${r.boot ? " boot" : ""}" title="id ${esc(r.id)} · sub ${esc(r.sub)} · val ${esc(r.val)}">` +   // revisione 12-11: anche i numeri del PLC passano da esc()
+        `<td class="seq">${esc(r.seq)}</td><td class="when">${esc(r.when)}</td><td class="code" title="id ${esc(r.id)}, sub ${esc(r.sub)} (0x${(r.sub >>> 0).toString(16)})">${esc(r.id)}.${r.sub > 255 ? (r.sub & 255) + "/" + (r.sub >> 8) : esc(r.sub)}</td>` +
         `<td class="lvl">${r.lvl === "err" ? "⛔" : r.lvl === "warn" ? "⚠" : "·"}</td>` +
         `<td>${esc(r.cat)}</td><td class="ev">${esc(r.ev)}</td><td${r.tip ? ` title="${esc(r.tip)}"` : ""}>${esc(r.det)}</td></tr>`);
     }
@@ -264,8 +278,99 @@
     put($("d-err").querySelector("tbody"), d.entries.length ? d.entries.map(e =>
       `<tr class="${e.active ? "err-on" : ""}"><td>${e.active ? "● in corso" : e.sw ? "terminato" : "STOP"}</td><td>${esc(F[e.code] || "codice " + e.code)}</td>` +
       `<td>${esc(where(e.blk, e.off))}</td><td>${esc(instr(e.blk, e.off, e.code))}</td>` +
-      `<td class="num">${e.count.toLocaleString("it-IT")}</td><td class="when">${esc(when(e.first))}</td><td class="when">${esc(when(e.last))}</td></tr>`).join("")
+      `<td class="num">${esc(e.count.toLocaleString("it-IT"))}</td><td class="when">${esc(when(e.first))}</td><td class="when">${esc(when(e.last))}</td></tr>`).join("")
       : `<tr><td colspan="7" class="muted">Nessun errore dall'avvio</td></tr>`);
+  }
+
+  // ── Buffer diagnostico (L39/L40, GET/DELETE /api/plc/diagbuf): voci da 256 byte, plc_blackbox.h nel firmware ──
+  const BB_KIND = { 1: "Arresto anomalo", 2: "STOP di sistema", 3: "Mancanza di tensione" };
+  const BB_RESET = ["sconosciuto", "accensione", "pin di reset", "riavvio dal firmware", "errore grave (panic)", "watchdog degli interrupt",
+    "watchdog dei task", "altro watchdog", "risveglio", "calo di tensione", "SDIO", "USB", "JTAG", "efuse", "disturbo di alimentazione", "CPU bloccata"];
+  const BB_PANIC = ["", "abort()", "punto di debug", "watchdog degli interrupt", "watchdog dei task", "abort()", "eccezione della CPU"];
+  const BB_STATE = ["STOP", "RUN", "errore", "senza programma"];
+  let bbRows = [];
+  function bbDecode(b64) {
+    const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    if (u.length < 256) return null;
+    const v = new DataView(u.buffer), u8 = o => u[o], u16 = o => v.getUint16(o, true), u32 = o => v.getUint32(o, true), i32 = o => v.getInt32(o, true);
+    const r = { kind: u8(5), clean: u8(6), state: u8(8), blk: u16(10), depth: u16(12), err: u16(14), pc: u32(16), scans: u32(20), scan_us: u32(24),
+      scan_max_us: u32(28), n_mod: u8(32), good: u8(33), period: u16(36), late: u32(40), rounds: u32(52), eth: u8(60), wifi: u8(61), ap: u8(62),
+      hmi: u8(72), reset: u8(80), uptime: u32(84), heap: u32(88), heap_min: u32(92), prog_crc: u32(96), fw: u32(100), streak: u32(108),
+      panic: u16(112), panic_core: u8(114), pcs: [], events: [], call: [], value: [i32(232), i32(236)], unix: u32(240), seq: u32(244), boot: u32(248) };
+    for (let i = 0; i < Math.min(u8(115), 8); i++) r.pcs.push(u32(116 + 4 * i));
+    for (let i = 0; i < 16; i++) { const e = u16(152 + 4 * i); if (e) r.events.push({ id: e >> 8, sub: e & 0xFF, ago: u16(154 + 4 * i) }); }
+    for (let i = 0; i < Math.min(r.depth, 8); i++) r.call.push(u16(216 + 2 * i));
+    return r;
+  }
+  const bbBlk = n => n === 0xFFFF ? "StartUp" : n ? "FC" + n : "Main";
+  const bbFw = f => f ? `${f >> 16}.${(f >> 8) & 0xFF}.${f & 0xFF}` : "—";
+  function bbCause(r) {
+    const F = T.vals.fault || {};
+    if (r.kind === 3) return "il PLC è ripartito dall'accensione";
+    if (r.kind === 2) {
+      let t = F[r.err] || "codice " + r.err;
+      if (r.err === 15) t += ` (indice ${r.value[0]} fuori da 0…${r.value[1] - 1})`;                 // PLC_ERR_ARRAY_INDEX
+      if (r.err === 1 && r.value[1]) t += ` (${us(r.value[0])}, limite ${us(r.value[1])})`;        // PLC_ERR_SCAN_OVERRUN
+      return t;
+    }
+    const p = r.panic ? (BB_PANIC[r.panic] || "panic " + r.panic) + (r.panic_core !== undefined ? `, core ${r.panic_core}` : "") : "";
+    return (BB_RESET[r.reset] || "motivo " + r.reset) + (p && r.reset === 4 ? " · " + p : "");
+  }
+  function bbWhere(r) {
+    if (r.kind === 3) return "";
+    const w = netMap.size ? where(r.blk, r.pc) : bbBlk(r.blk);
+    return w + (r.call.length > 1 ? ` · chiamate: ${["Main"].concat(r.call.map(bbBlk)).join(" → ")}` : "");
+  }
+  function bbState(r) {
+    if (r.kind === 3) return "";
+    return `${BB_STATE[r.state] || r.state} · ${r.scans.toLocaleString("it-IT")} giri, ultimo ${us(r.scan_us)}, max ${us(r.scan_max_us)}` +
+      (r.n_mod ? ` · µLink ${r.good}/${r.n_mod} moduli, ${r.late} giri in ritardo` : "");
+  }
+  function bbWhen(r) {
+    if (r.unix) return when(r.unix);
+    return r.uptime ? `${Math.floor(r.uptime / 3600)} h ${Math.floor(r.uptime / 60) % 60} min dopo l'avvio` : "—";
+  }
+  async function loadBB() {
+    let d;
+    try { d = await api("/api/plc/diagbuf"); } catch (e) { $("d-bb-info").textContent = "non disponibile"; $("d-bb-del").disabled = true; return; }
+    $("d-bb-del").disabled = false;
+    bbRows = (d.e || []).map(bbDecode).filter(Boolean);
+    if (bbRows.some(r => r.kind !== 3) && lastCrc !== netMapFor) await refreshNetMap(lastCrc);
+    $("d-bb-info").textContent = bbRows.length ? `· ${bbRows.length} voci (al massimo ${d.ring})` : "· nessuna voce";
+    $("card-bb").classList.toggle("bb-empty", !bbRows.length);   // senza voci il riquadro si accorcia
+    put($("d-bb").querySelector("tbody"), bbRows.length ? bbRows.map((r, i) =>
+      `<tr data-i="${i}" class="${r.kind === 1 ? "err-on" : ""}"><td class="num">${r.seq}</td><td class="when">${esc(bbWhen(r))}</td><td>${esc(BB_KIND[r.kind] || "voce " + r.kind)}</td>` +
+      `<td>${esc(bbCause(r))}</td><td>${esc(bbWhere(r))}</td><td>${esc(bbState(r))}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="muted">Nessuna voce</td></tr>`);
+  }
+  // un clic: i dettagli (eventi prima dell'arresto, backtrace); doppio clic: il punto del programma nell'editor
+  function bbDetail(r) {
+    const F = T.vals.fault || {};
+    const ev = r.events.map(e => { const t = T.ids[e.id], s = t && t.subs && t.subs[e.sub];
+      const x = e.id === 3 ? `${t ? t.name + ": " : ""}${F[e.sub] || "codice " + e.sub}` : s ? s.text : `evento ${e.id}.${e.sub}`;   // 3: errore, sub = codice
+      return `${x} (${e.ago} s prima)`; });
+    const parts = [`firmware ${bbFw(r.fw)}`, `avvio n. ${r.boot}`, `RAM libera ${kb1(r.heap)} KB (minimo ${kb1(r.heap_min)} KB)`,
+      `rete: Ethernet ${r.eth ? "sì" : "no"}, WiFi ${r.wifi ? "sì" : "no"}, pannello ${r.hmi ? "sì" : "no"}`];
+    if (r.pcs.length) parts.push(`backtrace: ${r.pcs.map(p => "0x" + p.toString(16).padStart(8, "0")).join(" ")}`);
+    if (r.streak > 1) parts.push(`${r.streak} arresti anomali di fila`);
+    if (ev.length) parts.push("ultimi eventi: " + ev.join("; "));
+    put($("d-bb-det"), parts.map(t => `<span>${esc(t)}</span>`).join(" · "));
+  }
+  function bbGoto(r) {
+    if (r.kind === 3) return;
+    const m = netMap.get(r.blk);
+    let net = -1; if (m) m.nets.forEach((o, k) => { if (o <= r.pc) net = k; });
+    const ed = window.ESPPLC_EDITOR_PROG && window.ESPPLC_EDITOR_PROG();
+    if (!(window.ESPPLC_GOTO_NET && window.ESPPLC_GOTO_NET(r.blk, net)))
+      $("d-bb-det").textContent = `${bbBlk(r.blk)} non c'è nell'editor: apri il programma del PLC (Upload from cpu) o usa «⇄ Verifica web/PLC»`;
+    else if (!ed || ed.crc !== lastCrc) setTimeout(() => window.ESPPLC_STATUS && window.ESPPLC_STATUS(
+      "il programma dell'editor è diverso da quello del PLC: il network potrebbe non essere quello giusto (⇄ Verifica web/PLC)", "warn"), 300);
+  }
+  async function delBB() {
+    if (!(await confirmBox("Cancellare il buffer diagnostico?", "Tutte le voci (arresti anomali, STOP di sistema, mancanze di tensione) si perdono.", "Cancella"))) return;
+    try { await api("/api/plc/diagbuf", { method: "DELETE" }); } catch (e) {}
+    $("d-bb-det").textContent = "";
+    loadBB();
   }
 
   // ── Stato ─────────────────────────────────────────
@@ -305,7 +410,7 @@
     const ST = { running: "RUN", stopped: "STOP", fault: "STOP (errore)", no_program: "NESSUN PROGRAMMA" };
     b.textContent = ST[s.state] || (s.state || "?").toUpperCase();
     b.className = "badge state-" + s.state;
-    const stCls = s.state === "running" ? "run" : s.state === "fault" ? "fault" : "stop";      // verde, rosso, giallo
+    const stCls = s.state === "running" ? "run" : s.state === "fault" ? "fault" : "stop";      // verde, rosso, arancio
     const kv = [
       ["Stato", `<span class="st-badge st-${stCls}">${esc(s.state === "fault" ? "STOP per errore" : ST[s.state] || s.state)}</span>` +
         (s.fault && s.fault !== "PLC_OK" ? ` <span class="muted">${esc(s.fault)}</span>` : ""), true],
@@ -350,7 +455,7 @@
         put($("d-cyc-b").querySelector("tbody"), row("Ciclo Main", x => x.m) + row("Ciclo PLC", x => x.p));
       }
       if (c) {
-        const td = v => `<td>${v ? us(v) : "—"}</td>`;
+        const td = v => `<td>${v ? esc(us(v)) : "—"}</td>`;
         put($("d-cyc").querySelector("tbody"), `<tr><td>Ciclo Main</td>${td(c.min_us)}${td(run ? c.last_us : 0)}${td(c.max_us)}${td(c.max_h_us)}</tr>` +
           `<tr><td>Ciclo PLC</td>${c.per_min_us !== undefined ? td(c.per_min_us) : "<td>—</td>"}${td(c.per_us)}${td(c.per_max_us)}${td(c.per_max_h_us)}</tr>`);
       }
@@ -366,12 +471,70 @@
   //    il suo stato e la tabella che gli ha mandato il PLC, in sola lettura ──
   const BUS_ST = { 0: "RUN", 1: "bloccato", 2: "riarmo", 3: "non configurato" };
   let busCfg = null, busEdit = false, busB = null;
-  const busOpen = new Set();                             // moduli con la tabella aperta (id)
+  // ── chiavi µLink dal foglio (L2, MIAProgress/note/formato-chiavi.md): codice «1» + Base32 di Crockford di Kp‖CRC-16 ──
+  const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  function crc16(b) {                                    // CRC-16/CCITT-FALSE
+    let c = 0xFFFF;
+    for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+    return c;
+  }
+  // MAC scritto 24:0a:…, 24-0A-… o 240AC4175890 (formato-chiavi.md: tutti letti, al PLC sempre coi due punti)
+  const macBytes = m => { const t = String(m || "").trim(), p = (/^[0-9a-f]{12}$/i.test(t) ? t.match(/../g) : t.split(/[:-]/)).map(h => /^[0-9a-f]{2}$/i.test(h) ? parseInt(h, 16) : NaN); return p.length === 6 && !p.some(isNaN) ? p : null; };
+  const macTxt = p => p.map(x => x.toString(16).padStart(2, "0")).join(":");
+  // codice del foglio → Kp (16 byte) se è giusto per questo MAC (il CRC copre MAC e chiave), altrimenti null
+  function keyFromCode(code, mac) {
+    const s = String(code || "").toUpperCase().replace(/[\s-]/g, "").replace(/[IL]/g, "1").replace(/O/g, "0"), m = macBytes(mac);
+    if (!m || s.length !== 30 || s[0] !== "1") return null;
+    let acc = 0, nb = 0; const out = [];
+    for (const ch of s.slice(1)) {
+      const v = B32.indexOf(ch);
+      if (v < 0) return null;
+      acc = (acc << 5) | v; nb += 5;
+      if (nb >= 8) { nb -= 8; out.push((acc >> nb) & 0xFF); }
+      acc &= (1 << nb) - 1;
+    }
+    if (out.length !== 18 || acc) return null;
+    const kp = Uint8Array.from(out.slice(0, 16));
+    return crc16([...m, ...kp]) === ((out[16] << 8) | out[17]) ? kp : null;
+  }
+  // chiavi al PLC legate al MAC: in rete cifrate con la sessione, dalla USB in chiaro (accesso fisico)
+  async function sendKeys(list) {
+    const usb = window.EspUsb && EspUsb.on();
+    if (!usb && !(window.MiaAccesso && MiaAccesso.attivo && MiaAccesso.cifraByte)) throw new Error("serve l'accesso al PLC");
+    const chiavi = [];
+    for (const k of list) {
+      chiavi.push(usb ? { mac: k.mac, kp: Array.from(k.kp, x => x.toString(16).padStart(2, "0")).join("") }
+                      : Object.assign({ mac: k.mac }, await MiaAccesso.cifraByte(k.kp)));
+      k.kp.fill(0);
+    }
+    return api("/api/ulink/chiavi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chiavi }) });
+  }
+  // moduli per «Chiave del foglio»: quelli abbinati e quelli trovati in rete, per MAC
+  function keyMacs() {
+    const sel = $("bus-key-mac"); if (!sel || !busCfg) return;
+    const old = sel.value, seen = new Set(), opt = [];
+    busCfg.modules.filter(c => c.mac).forEach(c => { seen.add(c.mac); opt.push([c.mac, `${c.name} · ${c.mac}`]); });
+    ((busB && busB.found) || []).filter(f => f.role !== "plc" && !seen.has(f.mac)).forEach(f => opt.push([f.mac, `${f.name || "uLink"} · ${f.mac}`]));
+    const win = new Set(((busB && busB.found) || []).filter(f => f.pairwin).map(f => f.mac));   // L5: pulsante premuto
+    opt.forEach(o => { if (win.has(o[0])) o[1] += " · pulsante premuto"; });
+    put(sel, opt.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("") || `<option value="">nessun modulo</option>`);
+    if (opt.some(o => o[0] === old)) sel.value = old;
+  }
   const identOn = new Set();                             // dispositivi da identificare (MAC): pulsante premuto
   // bit i di una stringa esadecimale (byte 0 per primo)
   const bitAt = (hex, i) => ((parseInt(String(hex || "").substr((i >> 3) * 2, 2), 16) || 0) >> (i & 7)) & 1;
   const hwTxt = (g, kind) => ((HW && HW[g]) || []).filter(u => u.kind === kind).map(u => u.txt).join(", ");
+  // E13: una parte si legge solo se è a video (scheda aperta, non nascosta, dentro la finestra della Diagnostica)
+  const inView = el => {
+    if (!el || document.hidden || el.classList.contains("hidden") || !el.offsetParent) return false;
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight) && r.width > 0;
+  };
+  let busSeen = false;
   async function loadBus() {
+    // la prima lettura decide quale scheda c'è (bus del PLC o modulo I/O); poi solo se una delle due è a video
+    if (busSeen && !inView($("card-bus")) && !inView($("card-iomod"))) return;
+    busSeen = true;
     let b;
     try { b = await api("/api/bus"); } catch (e) { $("card-bus").classList.add("hidden"); $("card-iomod").classList.add("hidden"); return; }
     const io = b.role === "io";
@@ -379,8 +542,10 @@
     if (io) { renderIoMod(b); return; }
     busB = b;
     if (!busCfg) {
-      try { busCfg = await api("/api/bus/config"); } catch (e) { return; }
-      busCfg.modules = (busCfg.modules || []).map(m => ({ name: m.name || "", station: m.station, mac: m.mac || "", cat: m.cat || [], crc: m.crc || "" }));
+      // /bus.bin in base64 (Denys 13-11-2026): il PLC tiene le impostazioni in binario, qui si decodificano (EspIR.busParse)
+      try { busCfg = EspIR.busParse(EspIR.b64dec(await apiText("/api/bus/config"))); }
+      catch (e) { $("bus-msg").textContent = e.message; return; }
+      busCfg.modules = (busCfg.modules || []).map(m => ({ name: m.name || "", station: m.station, mac: m.mac || "", cat: m.cat || [], crc: m.crc || "", auto: !!m.auto, nokey: !!m.nokey }));
       rows.forEach(r => { if (r.vt === "mod") r.det = fmtVal("mod", r.val); });   // voci del log già lette: il nome del modulo
       render();
       $("bus-period").value = busCfg.period; $("bus-hold").value = busCfg.hold;
@@ -388,13 +553,20 @@
     $("bus-info").textContent = `${busCfg.modules.length} moduli` + (b.cycle_us !== undefined ? ` · giro ${b.cycle_us} µs (max ${b.cycle_max_us} µs)` : "") +
       (b.tx_busy !== undefined ? ` · frame non mandati: ${b.tx_busy} rete occupata, ${b.tx_err} errore` : "") +
       (b.gap_max_us ? ` · tra due giri al massimo ${(b.gap_max_us / 1000).toFixed(1).replace(".", ",")} ms` : "");
+    $("bus-rearm").classList.toggle("hidden", !ulinkManual());   // L7: solo con il riarmo manuale
     if (!busEdit || !$("bus-mods").querySelector("tbody").children.length) busDraw(); else busDyn();
   }
   // stato di un modulo (dal PLC) per le celle che cambiano
   function modLive(c) {
     const m = busB && busB.modules.find(x => x.station === c.station);
     const mac = m && m.mac === c.mac ? m : null;
-    const st = !c.mac ? ["nessun dispositivo", "muted"] : !mac ? ["da salvare", "warn"] : mac.cfg_bad ? ["configurazione cambiata", "bad"] : mac.gone ? ["non raggiungibile", "bad"] : !mac.acked ? ["non risponde", "bad"]
+    // µLink 2: senza sessione protetta il modulo non si abbina (chiave mancante, modulo di prima, sicurezza tolta da una parte)
+    // L1b (firmware 0.3.111): in conflitto con un doppione, o presente ma bloccato dalla sicurezza (non ferma il PLC)
+    // L3: scambia senza chiave («Accetta senza chiave» o progetto «automatico»): triangolo, non sicuro
+    const st = !c.mac ? ["nessun dispositivo", "muted"] : !mac ? ["da salvare", "warn"] : mac.conflict ? ["in conflitto con un doppione", "bad"]
+      : mac.open ? ["⚠ non sicuro: scambia senza chiave", "warn"]
+      : mac.sec_ok === false && mac.sec !== "in attesa del modulo" ? [mac.blocked ? "bloccato: " + mac.sec : mac.sec, "bad"]
+      : mac.cfg_bad ? ["configurazione cambiata", "bad"] : mac.gone ? ["non raggiungibile", "bad"] : !mac.acked ? ["non risponde", "bad"]
       : mac.valid ? ["RUN", "ok"] : [BUS_ST[mac.state] || "?", mac.state === 1 ? "bad" : "warn"];
     return { m: mac, st };
   }
@@ -404,50 +576,90 @@
   const fpText = (c, m) => m && m.dev_crc && +("0x" + m.dev_crc) && c.crc && m.dev_crc !== c.crc
     ? `<span class="bad">${esc(m.dev_crc)}</span><span class="sub">era ${esc(c.crc)}</span>` : esc((m && +("0x" + m.dev_crc) ? m.dev_crc : c.crc) || "—");
   const PPLC_ON = false;                                 // picoPlc spento per ora (Denys 23-10-2026): colonna nascosta
+  // L3: «Accetta senza chiave» per un modulo che lo accetta (ANN_OPEN) e non ha la chiave, con il progetto «normale»;
+  // «Togli senza chiave» se è già acceso. Cambia le impostazioni del bus: poi Salva
+  function noKeyBtn(c, m, k) {
+    const lv = (busB && busB.open_level) || "normale";
+    // L4: scambia senza chiave → «Metti in sicurezza»: la riga «Chiave del foglio» con questo modulo; il passaggio non ferma le uscite
+    const sec = m && m.open ? ` <button data-secure="${k}" title="Codice del foglio o file chiavi: il modulo passa a protetto senza fermarsi">Metti in sicurezza</button>` : "";
+    if (c.nokey) return sec + ` <button data-nokey="${k}" title="Il modulo non scambia più senza chiave (poi Salva)">Togli senza chiave</button>`;
+    if (lv !== "normale" || !m || !m.can_open || m.sec_ok || m.open) return sec;   // «automatico»: solo Metti in sicurezza
+    return ` <button data-nokey="${k}" title="Il modulo scambia senza chiave (frame non protetti, ⚠): poi Salva. La sicurezza si mette dopo con la chiave">Accetta senza chiave</button>`;
+  }
+  // L7 (16-11, MIAProgress/note/specifica-abbinamento-moduli.md): una lista sola. «Abbinati» (comprimibile) e, sotto il
+  // separatore, i moduli trovati in rete e non abbinati. «Abbina» crea il modulo da solo (id libero, nome io1, io2…) o, con
+  // la stessa impronta di un modulo che manca, lo mette «al posto di» quello (nome uguale: il programma non cambia).
+  // «Togli» prima dice dove il modulo è usato nel programma (riferimenti incrociati, L8), poi lo toglie comunque
+  let delAsk = null;                                     // id del modulo con l'avviso di «Togli» aperto
+  let ioPop = null;                                      // id del modulo con la finestra «⚙ I/O» aperta
+  const fName = f => !f || !f.name || /^uplc(-io)?$/i.test(f.name) ? "uLink" : f.name;   // nome di fabbrica: «uLink»
+  // un modulo abbinato che ora manca: non risponde, o il suo dispositivo non c'è nella ricerca
+  const missing = c => { const { m } = modLive(c); return !!c.mac && (!m || m.gone); };
+  // moduli mancanti con la stessa impronta hardware (CRC del file della scheda) del dispositivo trovato f
+  const swapOf = f => f.crc && +("0x" + f.crc) ? busCfg.modules.filter(c => c.crc === f.crc && missing(c)) : [];
+  const identBtn = mac => `<button data-ident="${esc(mac)}" class="${identOn.has(mac) ? "primary" : ""}" aria-pressed="${identOn.has(mac)}">${identOn.has(mac) ? "Identifica: acceso" : "Identifica"}</button>`;
   function busDraw() {
     { const th = document.querySelector('#bus-mods thead th[data-col="pplc"]'); if (th) th.classList.toggle("hidden", !PPLC_ON); }
-    const devs = c => [`<option value="">— nessuno</option>`]
-      .concat(c.mac && !(busB.found || []).some(f => f.mac === c.mac) ? [`<option value="${esc(c.mac)}" selected>${esc(c.mac)}</option>`] : [])
-      .concat((busB.found || []).filter(f => f.role !== "plc").map(f => `<option value="${esc(f.mac)}"${f.mac === c.mac ? " selected" : ""}>${esc(f.name)} · ${esc(f.mac)}</option>`)).join("");
+    const found = busB.found || [], cols = PPLC_ON ? 9 : 8;
     const rows = busCfg.modules.map((c, k) => {
-      const { m, st } = modLive(c), open = busOpen.has(c.station);
-      let h = `<tr data-k="${k}"><td>${c.station}</td>` +
-        `<td><input type="text" maxlength="16" data-f="name" value="${esc(c.name)}" style="width:110px" translate="no"></td>` +
-        `<td><select data-f="mac">${devs(c)}</select></td>` +
+      const { m, st } = modLive(c), f = found.find(x => x.mac === c.mac);
+      let h = `<tr data-k="${k}"><td>${esc(c.station)}</td>` +   // revisione 12-11: anche i numeri del PLC passano da esc()
+        `<td><input type="text" maxlength="16" data-f="name" value="${esc(c.name)}" style="width:110px" translate="no">${c.auto ? `<span class="sub">preabbinato da MiaConfig</span>` : ""}</td>` +
+        `<td translate="no">${c.mac ? `${esc(fName(f))}<span class="sub mac">${esc(c.mac)}</span>` : "—"}${noKeyBtn(c, m, k)}</td>` +
         `<td class="${st[1]}" data-dyn="st">${esc(st[0])}</td>` +
         `<td data-dyn="fp" translate="no">${fpText(c, m)}</td>` +
         (PPLC_ON ? `<td data-dyn="pp">${ppText(m)}</td>` : "") +
-        `<td data-layer="adv" data-dyn="rtt">${m && m.rtt_us ? `${m.rtt_us} µs<span class="sub">max ${m.rtt_max_us} µs</span>` : "—"}</td>` +
-        `<td data-layer="adv" data-dyn="lost">${m ? `${m.lost}${m.late ? `<span class="sub">in ritardo ${m.late}</span>` : ""}${m.echo_bad ? `<span class="sub">eco ${m.echo_bad}</span>` : ""}` : ""}</td>` +
-        `<td class="nowrap" data-layer="adv"><button data-tab="${k}">${open ? "▾" : "▸"} Configurazione ${c.cat.length} punti</button> <button data-del="${k}" title="Togli il modulo (poi Salva)">✕</button></td></tr>`;
-      if (open) {                                        // configurazione del modulo: la manda il modulo (il suo file della scheda), qui solo da guardare
-        const Lb = p => p.t === "real" ? (p.dir === "out" ? "AO" : "AI") : (p.dir === "out" ? "Q" : "I");
-        h += `<tr class="bus-sub" data-layer="adv" data-k="${k}"><td colspan="${PPLC_ON ? 9 : 8}"><table class="bus-table"><thead><tr><th>Punto</th><th>Nome</th><th>Sul bus</th></tr></thead><tbody>` +
-          (c.cat.map(p => `<tr><td translate="no">${esc(p.id)}</td><td translate="no">${esc(p.name || "")}</td><td>${Lb(p)}${p.i}</td></tr>`).join("")
-            || `<tr><td colspan="3" class="muted">Configurazione non letta: «Leggi dal modulo».</td></tr>`) +
-          `</tbody></table><div class="prog-actions"><button data-fetch="${k}" title="Chiede al modulo la sua configurazione (il suo file della scheda): serve dopo l'abbinamento e se la configurazione del modulo è cambiata">Leggi dal modulo</button>` +
-          `<span class="muted small">${c.crc ? "CRC " + esc(c.crc) : ""}${m && m.cfg_bad ? " · il modulo ora ha " + esc(m.dev_crc) + ": configurazione cambiata, rileggila e controlla le tabelle I/O" : ""}</span></div></td></tr>`;
+        `<td data-layer="adv" data-dyn="rtt">${m && m.rtt_us ? `${esc(m.rtt_us)} µs<span class="sub">max ${esc(m.rtt_max_us)} µs</span>` : "—"}</td>` +
+        `<td data-layer="adv" data-dyn="lost">${m ? `${esc(m.lost)}${m.late ? `<span class="sub">in ritardo ${esc(m.late)}</span>` : ""}${m.miss_max ? `<span class="sub">di fila al massimo ${esc(m.miss_max)}</span>` : ""}${m.echo_bad ? `<span class="sub">eco ${esc(m.echo_bad)}</span>` : ""}` : ""}</td>` +
+        `<td class="nowrap">${c.mac ? identBtn(c.mac) + " " : ""}<button data-layer="adv" data-io="${k}" title="Punti del modulo (li manda il modulo, dal suo file della scheda)">⚙ I/O</button> ` +
+        `<button data-del="${k}" title="Il modulo torna fra i trovati (poi Salva)">Togli</button></td></tr>`;
+      if (delAsk === c.station) {                        // avviso d'uso prima di togliere (L7)
+        const uses = typeof window.ESPPLC_XREF_DB === "function" ? window.ESPPLC_XREF_DB(c.name) : [];
+        h += `<tr class="bus-sub" data-k="${k}"><td colspan="${cols}" class="warn">⚠ «${esc(c.name)}» è usato nel programma in ${uses.length} ${uses.length === 1 ? "punto" : "punti"}:` +
+          `<span class="sub" style="white-space:normal">${uses.slice(0, 12).map(u => `${esc(u.block)} · network ${esc(u.net)}${u.title ? ` «${esc(u.title)}»` : ""} · ${esc(u.key)}: ${esc(u.use)}`).join("<br>")}` +
+          `${uses.length > 12 ? `<br>e altri ${uses.length - 12} (Riferimenti incrociati: ${esc(c.name)})` : ""}</span>` +
+          `<div class="prog-actions"><button data-delok="${k}">Togli comunque</button> <button data-delno="${k}">Annulla</button></div></td></tr>`;
       }
       return h;
     });
-    put($("bus-mods").querySelector("tbody"), rows.join("") || `<tr><td colspan="8" class="muted">Nessun modulo: «+ Nuovo modulo», poi «Cerca dispositivi» e abbina quello giusto.</td></tr>`);
-    const found = busB.found || [];
-    $("bus-found").classList.toggle("hidden", !found.length);
-    put($("bus-found").querySelector("tbody"), found.map(f => {
-      const bound = busCfg.modules.find(c => c.mac === f.mac), plc = f.role === "plc";
-      const sel = plc ? `<span class="muted">PLC: non si abbina</span>`
-        : `<select data-bind-sel="${esc(f.mac)}"><option value="">modulo…</option>${busCfg.modules.map((c, k) => `<option value="${k}">${esc(c.name)} · id ${c.station}</option>`).join("")}</select> <button data-bind="${esc(f.mac)}">Abbina</button>`;
-      // nome di fabbrica della rete (uplc, uplc-io): «uLink»; un nome dato al modulo resta il suo
-      const nm = !f.name || /^uplc(-io)?$/i.test(f.name) ? "uLink" : f.name;
+    put($("bus-mods").querySelector("tbody"), rows.join("") || `<tr><td colspan="${cols}" class="muted">Nessun modulo abbinato: «Cerca dispositivi», poi «Abbina» sul modulo giusto.</td></tr>`);
+    $("bus-npaired").textContent = `(${busCfg.modules.length})`;
+    // preabbinamento (MiaConfig): due schede con lo stesso nome e la stessa impronta sono in conflitto (nessuna delle due scambia), il PLC no
+    { const d = busB.dup, el = $("bus-dup");
+      if (el) { el.classList.toggle("hidden", !d);
+                el.textContent = d ? `⚠ due moduli «${d.name}» con lo stesso preabbinamento (${d.macs.join(", ")}): in conflitto, nessuno dei due scambia; il PLC e gli altri moduli continuano. Staccane uno o caricagli il suo firmware.` : ""; } }
+    keyMacs();
+    // trovati in rete e non abbinati a questo PLC (i PLC si vedono, non si abbinano)
+    const free = found.filter(f => !busCfg.modules.some(c => c.mac === f.mac));
+    put($("bus-found").querySelector("tbody"), free.map(f => {
+      const plc = f.role === "plc", sw = plc ? [] : swapOf(f);
+      // «al posto di»: solo con la stessa impronta; con un solo mancante è già scelto
+      const act = plc ? `<span class="muted">PLC: non si abbina</span>`
+        : (sw.length ? `<select data-bind-sel="${esc(f.mac)}">${sw.map(c => `<option value="${busCfg.modules.indexOf(c)}">al posto di ${esc(c.name)}</option>`).join("")}<option value="new">nuovo modulo</option></select> ` : "") +
+          `<button data-bind="${esc(f.mac)}">Abbina</button>`;
       // versione «L0.3.60»: scheda con la libreria uLink (Arduino), senza pagina web né aggiornamento; AI e AO solo se ci sono
       const lib = /^L\d/.test(f.fw || ""), fw = lib ? "libreria " + f.fw.slice(1) : f.fw;
-      const pts = `${f.n_di} I · ${f.n_do} Q${f.n_ai ? ` · ${f.n_ai} AI` : ""}${f.n_ao ? ` · ${f.n_ao} AO` : ""}`;
-      return `<tr><td translate="no">${esc(nm)}</td><td class="mac" translate="no">${esc(f.mac)}</td><td>${f.chip ? esc(f.chip) : "—"}</td>` +
+      const pts = esc(`${f.n_di} I · ${f.n_do} Q${f.n_ai ? ` · ${f.n_ai} AI` : ""}${f.n_ao ? ` · ${f.n_ao} AO` : ""}`);   // revisione 12-11
+      return `<tr><td translate="no">${esc(fName(f))}${f.pairwin ? `<span class="sub">pulsante premuto</span>` : ""}</td><td class="mac" translate="no">${esc(f.mac)}</td><td>${f.chip ? esc(f.chip) : "—"}</td>` +
         `<td>${plc ? "PLC" : "modulo I/O"}</td><td class="nowrap">${esc(fw)}</td>` +
-        `<td class="nowrap">${plc ? "—" : pts}</td><td translate="no">${plc ? "—" : f.crc ? esc(f.crc) : bound ? fpText(bound, modLive(bound).m) : "—"}</td><td>${bound ? esc(bound.name) : "—"}</td>` +
-        `<td><button data-ident="${esc(f.mac)}" class="${identOn.has(f.mac) ? "primary" : ""}" aria-pressed="${identOn.has(f.mac)}">${identOn.has(f.mac) ? "Identifica: acceso" : "Identifica"}</button></td><td class="nowrap">${sel}</td></tr>`;
-    }).join(""));
+        `<td class="nowrap">${plc ? "—" : pts}</td><td translate="no">${plc ? "—" : f.crc ? esc(f.crc) : "—"}</td>` +
+        `<td>${identBtn(f.mac)}</td><td class="nowrap">${act}</td></tr>`;
+    }).join("") || `<tr><td colspan="9" class="muted">Nessun dispositivo libero: «Cerca dispositivi».</td></tr>`);
+    if (ioPop !== null) ioDraw();
   }
+  // ⚙ I/O: i punti del modulo in una finestra (solo vista avanzata), non più nella lista
+  function ioDraw() {
+    const k = busCfg ? busCfg.modules.findIndex(c => c.station === ioPop) : -1, c = k >= 0 ? busCfg.modules[k] : null;
+    if (!c) { ioClose(); return; }
+    const { m } = modLive(c), Lb = p => p.t === "real" ? (p.dir === "out" ? "AO" : "AI") : (p.dir === "out" ? "Q" : "I");
+    $("busio-title").textContent = `Punti di ${c.name}`;
+    put($("busio-table").querySelector("tbody"), c.cat.map(p => `<tr><td translate="no">${esc(p.id)}</td><td translate="no">${esc(p.name || "")}</td><td>${Number.isInteger(p.c) ? `${Lb(p)} byte ${esc(p.b)} · ${esc(valName(p.c))}` : `${Lb(p)}${esc(p.i)}`}</td></tr>`).join("")
+      || `<tr><td colspan="3" class="muted">Configurazione non letta: «Leggi dal modulo».</td></tr>`);
+    $("busio-msg").textContent = `${c.crc ? "CRC " + c.crc : ""}${m && m.cfg_bad ? " · il modulo ora ha " + m.dev_crc + ": configurazione cambiata, rileggila e controlla le tabelle I/O" : ""}`;
+    $("busio-fetch").onclick = () => busFetch(k);
+  }
+  function ioOpen(k) { ioPop = busCfg.modules[k].station; $("busio-modal").classList.remove("hidden"); $("busio-close").onclick = ioClose; ioDraw(); }
+  function ioClose() { ioPop = null; $("busio-modal").classList.add("hidden"); }
   function busDyn() {                                    // in modifica: solo le celle che cambiano
     document.querySelectorAll("#bus-mods > tbody > tr[data-k]:not(.bus-sub)").forEach(tr => {
       const c = busCfg.modules[+tr.dataset.k]; if (!c) return;
@@ -463,33 +675,64 @@
     $("bus-msg").textContent = `leggo la configurazione di ${c.name}…`;
     try {
       const j = await api(`/api/bus/fetch?mac=${encodeURIComponent(c.mac)}`, { method: "POST" });
-      c.cat = j.cat || []; c.crc = j.crc || ""; busOpen.add(c.station);
-      busChanged(`${c.name}: ${c.cat.length} punti letti dal modulo — Salva`); busDraw();
+      c.cat = j.cat || []; c.crc = j.crc || "";
+      busChanged(`${c.name}: ${c.cat.length} punti letti dal modulo, poi Salva`); busDraw();
     } catch (e) { $("bus-msg").textContent = `${c.name}: ${e.message}`; }
   }
   function busChanged(msg) { busEdit = true; if (msg) $("bus-msg").textContent = msg; }
+  // riarmo manuale (Impostazioni → uLink → Modulo perso): solo allora «Riarma» e la scritta del riarmo dopo Salva (L7)
+  const ulinkManual = () => !!(SET && SET.active && SET.active.ulink && SET.active.ulink.mode === "manual");
   async function identSend(mac, on) { try { await api(`/api/bus/identify?mac=${encodeURIComponent(mac)}&on=${on ? 1 : 0}`, { method: "POST" }); } catch (e) { $("bus-msg").textContent = e.message; } }
   function identTick() { identOn.forEach(mac => identSend(mac, true)); }
   function identStop() { identOn.forEach(mac => identSend(mac, false)); identOn.clear(); }
   function busInit() {
-    $("bus-new").onclick = () => {
-      if (!busCfg) return;
-      let st = 0; while (busCfg.modules.some(c => c.station === st)) st++;
-      if (st > 7) { $("bus-msg").textContent = "al massimo 8 moduli"; return; }
-      let n = 1; while (busCfg.modules.some(c => c.name === "io" + n)) n++;
-      busCfg.modules.push({ name: "io" + n, station: st, mac: "", stop: false, cat: [], crc: "" });
-      busChanged("modulo aggiunto: dagli un nome (es. vasca), Cerca dispositivi, Abbina e Salva"); busDraw();
+    // «Cerca dispositivi» sopra e sotto la lista (L7)
+    const find = async () => { $("bus-msg").textContent = "cerco…"; try { await api("/api/bus/discover", { method: "POST" }); } catch (e) { $("bus-msg").textContent = e.message; return; }
+                               setTimeout(async () => { await loadBus(); busDraw(); $("bus-msg").textContent = ""; }, 1200); };
+    $("bus-find").onclick = find; $("bus-find2").onclick = find;
+    $("bus-key-set").onclick = async () => {
+      const mac = $("bus-key-mac").value, kp = keyFromCode($("bus-key-code").value, mac);
+      if (!mac) { $("bus-key-msg").textContent = "scegli il modulo"; return; }
+      if (!kp) { $("bus-key-msg").textContent = "codice non valido per questo modulo"; return; }
+      try { const r = await sendKeys([{ mac, kp }]); $("bus-key-code").value = ""; $("bus-key-msg").textContent = r.chiavi ? `chiave messa per ${mac}` : "chiave non messa (elenco pieno?)"; }
+      catch (e) { $("bus-key-msg").textContent = e.message; }
     };
-    $("bus-find").onclick = async () => { $("bus-msg").textContent = "cerco…"; try { await api("/api/bus/discover", { method: "POST" }); } catch (e) { $("bus-msg").textContent = e.message; return; }
-                                          setTimeout(async () => { await loadBus(); busDraw(); $("bus-msg").textContent = ""; }, 1200); };
+    // L5: chiave col pulsante di abbinamento del modulo (finestra di 2 minuti): la genera il PLC, la manda col frame di
+    // caricamento (ECDH, in chiaro solo per le schede senza ECDH)
+    $("bus-key-btn").onclick = async () => {
+      const mac = $("bus-key-mac").value;
+      if (!mac) { $("bus-key-msg").textContent = "scegli il modulo"; return; }
+      $("bus-key-msg").textContent = `mando la chiave a ${mac}…`;
+      try {
+        const r = await fetch("/api/ulink/pulsante?mac=" + encodeURIComponent(mac), { method: "POST" });
+        const j = await r.json().catch(() => ({}));
+        $("bus-key-msg").textContent = r.ok ? `chiave nuova per ${mac}` + (j.modo === "in chiaro" ? " (mandata in chiaro: modulo senza ECDH)" : "") : (j.msg || "HTTP " + r.status);
+      } catch (e) { $("bus-key-msg").textContent = e.message; }
+    };
+    $("bus-key-file").onchange = async ev => {
+      const f = ev.target.files[0]; ev.target.value = "";
+      if (!f) return;
+      let j;
+      try { j = JSON.parse(await f.text()); } catch (e) { $("bus-key-msg").textContent = "file chiavi non leggibile"; return; }
+      if (!j || j.formato !== "miaplc-chiavi-ulink" || j.versione !== 1 || !Array.isArray(j.moduli)) { $("bus-key-msg").textContent = "non è un file chiavi µLink (versione 1)"; return; }
+      const ok = [], bad = [];
+      for (const m of j.moduli) { const kp = keyFromCode(m && m.codice, m && m.mac); if (kp) ok.push({ mac: macTxt(macBytes(m.mac)), kp }); else bad.push((m && m.mac) || "?"); }
+      if (!ok.length) { $("bus-key-msg").textContent = `nessuna chiave valida (${bad.length} codici sbagliati)`; return; }
+      try {
+        const r = await sendKeys(ok);
+        $("bus-key-msg").textContent = `${r.chiavi} chiavi messe` + (bad.length ? `; codici non validi: ${bad.join(", ")}` : "");
+      } catch (e) { $("bus-key-msg").textContent = e.message; }
+    };
     $("bus-rearm").onclick = async () => { try { await api("/api/bus/rearm", { method: "POST" }); $("bus-msg").textContent = "riarmo mandato"; } catch (e) { $("bus-msg").textContent = e.message; } };
     $("bus-undo").onclick = () => { busCfg = null; busEdit = false; $("bus-msg").textContent = ""; loadBus(); };
     $("bus-save").onclick = async () => {
       busCfg.period = +$("bus-period").value; busCfg.hold = +$("bus-hold").value;
       const bad = busCfg.modules.find(c => !/^[A-Za-z_][A-Za-z0-9_]{0,15}$/.test(c.name));
       if (bad) { $("bus-msg").textContent = `nome «${bad.name}»: lettere, cifre e _ (è il nome della sua DB nel programma, es. vasca.Livello)`; return; }
-      try { await api("/api/bus/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(busCfg) });
-            busEdit = false; busCfg = null; $("bus-msg").textContent = "salvato: i moduli nuovi o cambiati ripartono dopo il riarmo"; loadBus(); }
+      let bin;
+      try { bin = EspIR.b64enc(EspIR.busBin(busCfg)); } catch (e) { $("bus-msg").textContent = e.message; return; }
+      try { await api("/api/bus/config", { method: "POST", headers: { "Content-Type": "text/plain" }, body: bin });
+            busEdit = false; busCfg = null; $("bus-msg").textContent = ulinkManual() ? "salvato: i moduli nuovi o cambiati ripartono dopo il riarmo" : "salvato"; loadBus(); }
       catch (e) { $("bus-msg").textContent = e.message; }
     };
     ["bus-period", "bus-hold"].forEach(id => $(id).addEventListener("input", () => busChanged()));
@@ -501,26 +744,55 @@
     });
     card.addEventListener("change", e => {
       const tr = e.target.closest("tr[data-k]"); if (!tr || !busCfg) return;
-      if (e.target.dataset.f === "mac") { const c = busCfg.modules[+tr.dataset.k]; c.mac = e.target.value; c.cat = []; c.crc = ""; if (c.mac) busFetch(+tr.dataset.k); }
+      if (e.target.dataset.f === "mac") { const c = busCfg.modules[+tr.dataset.k]; c.mac = e.target.value; c.cat = []; c.crc = ""; c.auto = false; if (c.mac) busFetch(+tr.dataset.k); }
       busChanged();
+    });
+    // L22: tasto destro su un modulo abbinato → «🔍 Riferimenti di <nome>» (la sua DB delle tabelle I/O, se c'è)
+    card.addEventListener("contextmenu", e => {
+      const tr = e.target.closest("#bus-mods > tbody > tr[data-k]"); if (!tr || !busCfg) return;
+      const c = busCfg.modules[+tr.dataset.k];
+      if (c && typeof window.ESPPLC_XREF_MENU === "function" && window.ESPPLC_XREF_MENU(e.clientX, e.clientY, c.name)) e.preventDefault();
     });
     card.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t || !busCfg) return;
-      if (t.dataset.tab !== undefined) { const st = busCfg.modules[+t.dataset.tab].station; busOpen.has(st) ? busOpen.delete(st) : busOpen.add(st); busDraw(); }
-      else if (t.dataset.del !== undefined) { const c = busCfg.modules.splice(+t.dataset.del, 1)[0]; busOpen.delete(c.station); busChanged(`${c.name} tolto: Salva per mandarlo al PLC`); busDraw(); }
+      const del = k => { const c = busCfg.modules.splice(k, 1)[0]; delAsk = null; if (ioPop === c.station) ioClose(); busChanged(`${c.name} tolto: Salva per mandarlo al PLC`); busDraw(); };
+      if (t.dataset.io !== undefined) ioOpen(+t.dataset.io);
+      else if (t.dataset.del !== undefined) {           // L7: prima l'avviso d'uso, se il modulo è usato nel programma
+        const c = busCfg.modules[+t.dataset.del], uses = typeof window.ESPPLC_XREF_DB === "function" ? window.ESPPLC_XREF_DB(c.name) : [];
+        if (uses.length) { delAsk = c.station; busDraw(); } else del(+t.dataset.del);
+      }
+      else if (t.dataset.delok !== undefined) del(+t.dataset.delok);
+      else if (t.dataset.delno !== undefined) { delAsk = null; busDraw(); }
       else if (t.dataset.fetch !== undefined) busFetch(+t.dataset.fetch);
+      else if (t.dataset.secure !== undefined) { const c = busCfg.modules[+t.dataset.secure]; keyMacs(); $("bus-key-mac").value = c.mac;
+        $("bus-key-code").focus(); $("bus-key-msg").textContent = `${c.name}: scrivi o incolla il codice del foglio, poi «Metti la chiave» (o «File chiavi»)`; }
+      else if (t.dataset.nokey !== undefined) { const c = busCfg.modules[+t.dataset.nokey]; c.nokey = !c.nokey;
+        busChanged(c.nokey ? `${c.name} senza chiave: Salva per mandarlo al PLC` : `${c.name} di nuovo solo con la chiave: Salva`); busDraw(); }
       else if (t.dataset.ident) { const mac = t.dataset.ident, on = !identOn.has(mac);
         on ? identOn.add(mac) : identOn.delete(mac); identSend(mac, on); busDraw(); }
-      else if (t.dataset.bind) {
-        const mac = t.dataset.bind, k = card.querySelector(`[data-bind-sel="${CSS.escape(mac)}"]`).value;
-        if (k === "") { $("bus-msg").textContent = "scegli il modulo"; return; }
-        busCfg.modules.forEach(c => { if (c.mac === mac) c.mac = ""; });
-        busCfg.modules[+k].mac = mac; busCfg.modules[+k].cat = []; busCfg.modules[+k].crc = "";
-        busChanged(`${mac} abbinato a ${busCfg.modules[+k].name}: leggo la sua configurazione…`); busDraw(); busFetch(+k);
+      else if (t.dataset.bind) {                        // L7: nuovo modulo (id e nome da soli) o al posto di uno mancante
+        const mac = t.dataset.bind, sel = card.querySelector(`[data-bind-sel="${CSS.escape(mac)}"]`), v = sel ? sel.value : "new";
+        let k;
+        if (v !== "new") {                               // stessa impronta: nome, punti e tabelle restano quelli del vecchio
+          k = +v; const c = busCfg.modules[k];
+          c.mac = mac; c.auto = false; c.nokey = false;
+          busChanged(`${mac} al posto di ${c.name}: Salva`);
+        } else {
+          let st = 0; while (busCfg.modules.some(c => c.station === st)) st++;
+          const most = (busB && busB.max_mod) || 8;      // P31: il massimo lo dice il PLC (8, sul P4 fino a 64); firmware vecchio: 8
+          if (st >= most) { $("bus-msg").textContent = `al massimo ${most} moduli`; return; }
+          let n = 1; while (busCfg.modules.some(c => c.name === "io" + n)) n++;
+          busCfg.modules.push({ name: "io" + n, station: st, mac, cat: [], crc: "", auto: false, nokey: false });
+          k = busCfg.modules.length - 1;
+          busChanged(`${mac} abbinato come io${n} (il nome si può cambiare): leggo la sua configurazione…`);
+        }
+        busDraw(); busFetch(k);
       }
     });
   }
 
+  // nome del tipo di un valore µLink (codici di specifica-tipi-sistema.md): 5 = REAL
+  const valName = c => (window.EspIR && EspIR.VIEW_NAME[c]) || `tipo ${c}`;
   // ── Modulo I/O: la sua configurazione (dal suo file della scheda) e i valori sul bus ──
   let iomCat = null;
   async function renderIoMod(b) {
@@ -535,10 +807,17 @@
     if (!iomCat) try { iomCat = (await api("/api/io/catalog")).points || []; } catch (e) { iomCat = []; }
     const L = p => p.t === "real" ? (p.dir === "out" ? "AO" : "AI") : (p.dir === "out" ? "Q" : "I");
     const counter = { I: 0, Q: 0, AI: 0, AO: 0 };
+    // valori con posto nei byte dei valori (moduli con valori con tipo): letti dai byte grezzi del frame, col loro tipo.
+    // Firmware µLink 0.4.5: tanti byte quanti ne usa la mappa del modulo (prima sempre 32)
+    const raw = h => typeof h === "string" && h.length > 0 && h.length % 2 === 0 && /^[0-9a-f]+$/i.test(h) ? new Uint8Array(h.match(/../g).map(x => parseInt(x, 16))) : null;
+    const rawI = raw(b.ai_raw), rawO = raw(b.ao_raw);
     const rows = iomCat.filter(p => p.dir !== "io" && !p.used && !p.error).map(p => {
-      const l = L(p), i = counter[l]++;
-      const v = l === "I" ? (bitAt(b.di, i) ? "●" : "○") : l === "Q" ? (bitAt(b.do, i) ? "●" : "○") : l === "AI" ? String((b.ai || [])[i] ?? "") : String((b.ao || [])[i] ?? "");
-      return `<tr><td translate="no">${esc(p.id)}</td><td translate="no">${esc(p.name || "")}</td><td>${l}${i}</td><td class="bits">${esc(v)}</td></tr>`;
+      const l = L(p), i = counter[l]++, at = Number.isInteger(p.b), bytes = l === "AO" ? rawO : rawI;
+      const v = l === "I" ? (bitAt(b.di, i) ? "●" : "○") : l === "Q" ? (bitAt(b.do, i) ? "●" : "○")
+        : at && bytes ? EspIR.ioValText(bytes, p.b, Number.isInteger(p.c) ? p.c : 5)
+        : l === "AI" ? String((b.ai || [])[i] ?? "") : String((b.ao || [])[i] ?? "");
+      const where = at ? `${l} byte ${p.b} · ${valName(Number.isInteger(p.c) ? p.c : 5)}` : `${l}${i}`;
+      return `<tr><td translate="no">${esc(p.id)}</td><td translate="no">${esc(p.name || "")}</td><td>${esc(where)}</td><td class="bits">${esc(v)}</td></tr>`;
     });
     put($("iom-table").querySelector("tbody"), rows.join("") || `<tr><td colspan="4" class="muted">Nessun punto: il progetto MiaConfig del modulo non ha ingressi né uscite.</td></tr>`);
   }
@@ -556,7 +835,7 @@
     $("d-res").textContent = `CPU0 ${pc(t.cpu && t.cpu[0])} · CPU1 ${pc(t.cpu && t.cpu[1])} · RAM libera ${kb1(h.free)} KB (minimo ${kb1(h.min)} KB) · blocco più grande ${kb1(h.block)} KB (minimo ${kb1(h.block_min)} KB)` +
       (h.iram_only_total !== undefined ? ` · IRAM libera ${kb1(h.iram_only_free)} KB di ${kb1(h.iram_only_total)} KB (minimo ${kb1(h.iram_only_min)} KB)` : "") + ` · task ${t.n_tasks}`;
     put($("d-tasks").querySelector("tbody"), (t.tasks || []).map(x =>
-      `<tr><td translate="no">${esc(x.n)}</td><td>${x.core === null ? "0 e 1" : x.core}</td><td>${x.prio}</td><td class="${x.free < 512 ? "low" : ""}">${x.free} B</td></tr>`).join(""));
+      `<tr><td translate="no">${esc(x.n)}</td><td>${x.core === null ? "0 e 1" : esc(x.core)}</td><td>${esc(x.prio)}</td><td class="${x.free < 512 ? "low" : ""}">${esc(x.free)} B</td></tr>`).join(""));
     $("d-res").classList.remove("hidden"); $("d-tasks").classList.remove("hidden");
   }
 
@@ -606,7 +885,7 @@
     {   // Moduli I/O: in Base id, modulo, dispositivo, stato e impronta hardware; il resto in Avanzato
       // colonne per data-col (index.html), mai per il testo: il testo cambia con la lingua
       const ths = [...document.querySelectorAll("#bus-mods thead th")];
-      ths.forEach((th, i) => { if (["rtt", "persi"].includes(th.dataset.col) || i === ths.length - 1) th.dataset.layer = "adv"; });
+      ths.forEach(th => { if (["rtt", "persi"].includes(th.dataset.col)) th.dataset.layer = "adv"; });   // L7: Identifica e Togli anche in Base
       const st = ths.find(th => th.dataset.col === "stato"), im = document.createElement("th");
       im.textContent = "Impronta hardware"; im.title = "CRC del file della scheda del modulo (configuratore)";
       if (st) st.after(im);                              // senza la colonna: il selettore dei livelli deve comparire lo stesso
@@ -618,7 +897,7 @@
     box.className = "d-level";
     box.innerHTML = `<button type="button" data-lv="base" title="Quello che serve per usare il PLC">Base</button>` +
       `<button type="button" data-lv="adv" title="Anche le impostazioni tecniche: avvio, ciclo, uLink, esecuzione del programma, rete del PLC">Avanzato</button>` +
-      `<label title="Solo in Avanzato: RAM, task, log avanzato, fasi del Download e memoria sotto le barre dell'editor"><input type="checkbox" id="d-dbg"> Debug</label>` +
+      `<label title="Solo in Avanzato: RAM, task, fasi del Download e memoria sotto le barre dell'editor"><input type="checkbox" id="d-dbg"> Debug</label>` +
       `<button type="button" id="d-i18n-miss" class="hidden" title="Debug in una lingua diversa dall'italiano: i testi senza traduzione si vedono come text_missing«…». Scarica l'elenco">📋 Testi mancanti</button>`;
     root.querySelector(".diag-head .badges").before(box);
     const apply = lv => {
@@ -629,11 +908,10 @@
       if ($("p-dbg")) $("p-dbg").value = dbg ? "1" : "0";
       { const L = window.EspI18n && window.EspI18n.lang(); $("d-i18n-miss").classList.toggle("hidden", !dbg || !L || L === "it"); }
       ["n-ap-ssid", "n-ap-ip"].forEach(id => { $(id).readOnly = lv === "base"; });   // in Base si vedono, si cambiano nome e password
-      if (lv === "adv" && ready) loadAdv();               // dati delle parti appena comparse (in Base non si chiedono)
       if (dbg && ready) loadTasks();
     };
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
-      if (b.dataset.lv === "base" && lsGet("espplc.debug") === "1") { lsSet("espplc.debug", "0"); window.dispatchEvent(new Event("espplc-debug")); }   // Base spegne tutto
+      if (b.dataset.lv === "base" && lsGet("espplc.debug") === "1") { lsSet("espplc.debug", "0"); window.dispatchEvent(new Event("mia-debug")); }   // Base spegne tutto
       apply(b.dataset.lv);
     });
     $("d-i18n-miss").onclick = () => {                 // elenco dei testi senza traduzione visti finora (per la tabella delle lingue)
@@ -645,11 +923,11 @@
     };
     $("d-dbg").onchange = () => {
       lsSet("espplc.debug", $("d-dbg").checked ? "1" : "0");
-      window.dispatchEvent(new Event("espplc-debug"));
+      window.dispatchEvent(new Event("mia-debug"));
       apply(root.dataset.level);
     };
     // all'apertura della pagina sempre Base, Debug spento: il livello non si ricorda (Denys 23-10)
-    if (lsGet("espplc.debug") === "1") { lsSet("espplc.debug", "0"); window.dispatchEvent(new Event("espplc-debug")); }
+    if (lsGet("espplc.debug") === "1") { lsSet("espplc.debug", "0"); window.dispatchEvent(new Event("mia-debug")); }
     apply("base");
   }
   function confirmBox(title, body, ok, alt) {
@@ -800,15 +1078,16 @@
     const msg = $("p-hw-msg");
     try {
       let j = JSON.parse(await file.text());
-      if (j.format === "espplc-hw") {                      // progetto del configuratore (.mia, prima .hwplc): dentro c'è il file della scheda
+      if (j.format === "mia-dev") {                      // hardware del dispositivo (.miadev): dentro c'è il file della scheda
         if (!j.board) throw new Error("progetto del configuratore senza file della scheda: aprilo nel configuratore e salvalo di nuovo");
         j = j.board;
       }
-      if (j.format !== "espplc-board" || !Array.isArray(j.io)) throw new Error("non è un file della scheda: serve il .mia salvato dal configuratore");
+      if (j.format !== "mia-board-io" && MiaFormati.vecchio(j.format)) throw new Error(MiaFormati.VECCHIO);
+      if (j.format !== "mia-board-io" || !Array.isArray(j.io)) throw new Error("non è un file della scheda: serve il .miadev salvato dal configuratore");
       const txt = JSON.stringify(j);
       const gz = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
       const fd = new FormData(); fd.append("f", new Blob([gz], { type: "application/octet-stream" }), "f.bin");
-      const r = await fetch("/api/fw/file?name=board.json.gz", { method: "POST", body: fd, headers: { "X-EspPlc": "1" } });
+      const r = await fetch("/api/fw/file?name=board.json.gz", { method: "POST", body: fd, headers: { "X-Mia": "1" } });
       if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.msg || "HTTP " + r.status); }
       msg.textContent = `«${j.name}» caricato: vale dal riavvio del PLC`;
       HW = null; loadBoard();                               // commenti dei pin dal file nuovo
@@ -825,6 +1104,8 @@
       $("p-boot").disabled = $("p-inwd").disabled = !SET.active.cycle; }       // firmware di prima: niente
     { const u = ed.ulink || { mode: "auto" }, au = A.ulink || u;                // uLink: cosa fa il PLC con un modulo perso
       $("p-ulm").value = u.mode; $("p-ulm").classList.toggle("changed", u.mode !== au.mode);
+      $("p-ulo").value = u.open || "normale"; $("p-ulo").classList.toggle("changed", (u.open || "normale") !== (au.open || "normale"));   // L3
+      $("p-ulo-row").classList.toggle("hidden", !u.open);
       $("p-ulink").classList.toggle("hidden", !A.ulink || A.role === "io"); }
     renderVm();
     { const se = ed.serial || { mode: "log" }, ase = A.serial || se, ug = ed.usb_guard || { gpio: -1, isolate: 0 }, aug = A.usb_guard || ug;
@@ -876,7 +1157,7 @@
       $("p-dbg").value = on ? "1" : "0";
       $("p-dbg").onchange = () => {
         try { localStorage.setItem("espplc.debug", $("p-dbg").value); } catch (e) {}
-        window.dispatchEvent(new Event("espplc-debug"));
+        window.dispatchEvent(new Event("mia-debug"));
       };
     }
     const xa = mem && mem.vm_accu;
@@ -892,7 +1173,7 @@
     if (SET.active.role) ed.role = $("p-role").value;
     if (SET.active.pplc) ed.pplc = { on: $("p-pplc").value === "1" };
     if (SET.active.serial) { ed.serial = { mode: $("p-ser").value }; ed.usb_guard = { gpio: +$("p-ug").value, isolate: +$("p-ug-lvl").value }; }
-    if (SET.active.ulink) ed.ulink = { mode: $("p-ulm").value };
+    if (SET.active.ulink) ed.ulink = Object.assign({ mode: $("p-ulm").value }, SET.active.ulink.open ? { open: $("p-ulo").value } : {});
     if (SET.active.vm) ed.vm = Object.assign({},
                                              SET.active.vm.stop_free !== undefined ? { stop_free: $("p-vm-stop").value === "1" } : {},
                                              SET.active.vm.accu !== undefined ? { accu: $("p-vm-iram").value === "2" } : {},
@@ -917,7 +1198,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { msg.textContent = "⚠ " + (j.msg || r.status); msg.style.color = "var(--bad)"; return; }
       msg.style.color = ""; msg.textContent = j.reboot_needed ? "salvate: valgono dal prossimo riavvio" : "salvate";
-      await loadSettings(); setTimeout(loadAdv, 300);    // diagnostica avanzata: vale subito
+      await loadSettings();
     } catch (e) { msg.textContent = "⚠ " + e.message; }
   }
   // impostazioni cambiate qui e non ancora salvate: non si sovrascrivono con quelle del PLC
@@ -971,10 +1252,21 @@
     $("n-sta-ssid").disabled = $("n-sta-open").disabled = !st;
     $("n-sta-pass").disabled = !st || $("n-sta-open").checked;
     const nm = $("n-name").value.trim() || "uplc";
-    $("n-names").textContent = `Editor: http://${nm}.lan · http://${$("n-ap-ip").value.trim() || "?"} · http://${nm}.local`;
+    $("n-names").textContent = NET && NET.wifi_hw === false ? `Editor: http://${nm}.lan · http://${nm}.local`
+      : `Editor: http://${nm}.lan · http://${$("n-ap-ip").value.trim() || "?"} · http://${nm}.local`;
   }
+  // «Nome in rete» accantonato, 16-11-2026 (L25): mDNS non c'è (<nome>.local non risponde), <nome>.lan va solo sul WiFi del
+  // PLC. Riquadro nascosto e nome non mandato con «Salva»: il nome già nel PLC resta. Per riattivarlo: true
+  const NET_NAME_ON = false;
   function renderNet() {
     $("n-reboot").classList.toggle("hidden", !NET.reboot_needed);
+    // firmware senza la libreria WiFi (MiaConfig la mette solo se la scheda la usa): niente access point né router
+    const hw = NET.wifi_hw !== false;
+    document.querySelectorAll(".n-wifi-only").forEach(e => e.classList.toggle("hidden", !hw));
+    document.querySelectorAll(".n-no-wifi").forEach(e => e.classList.toggle("hidden", hw));
+    if (!NET_NAME_ON) document.querySelectorAll(".n-netname").forEach(e => e.classList.add("hidden"));
+    // riquadro con tutto nascosto (niente WiFi, niente nome): via, l'Ethernet prende il posto (Denys 20-11-2026)
+    document.querySelectorAll("#card-net .p-grid > .p-box").forEach(b => b.classList.toggle("hidden", [...b.children].every(c => c.classList.contains("hidden"))));
     $("n-wifi-on").checked = !!(ned.wifi && ned.wifi.on);
     $("n-name").value = ned.name;
     $("n-ap-ssid").value = ned.ap.ssid; $("n-ap-ip").value = ned.ap.ip;
@@ -995,8 +1287,9 @@
     const v = id => $(id).value.trim();
     const ifc = k => Object.assign({ on: $(`n-${k}-on`).checked, dhcp: $(`n-${k}-dhcp`).value === "1" },
       Object.fromEntries(IFF.map(([f]) => [f, v(`n-${k}-${f}`)])));
-    const body = { wifi: { on: $("n-wifi-on").checked }, name: v("n-name"), editor: $("n-editor").value, ap: { ssid: $("n-ap-ssid").value, ip: v("n-ap-ip"), channel: +$("n-ap-ch").value, auto: $("n-ap-auto").checked },
+    const body = { wifi: { on: $("n-wifi-on").checked }, editor: $("n-editor").value, ap: { ssid: $("n-ap-ssid").value, ip: v("n-ap-ip"), channel: +$("n-ap-ch").value, auto: $("n-ap-auto").checked },
                    sta: Object.assign(ifc("sta"), { ssid: $("n-sta-ssid").value }), eth: ifc("eth") };
+    if (NET_NAME_ON) body.name = v("n-name");
     if ($("n-ap-pass").value) body.ap.pass = $("n-ap-pass").value;
     if ($("n-sta-open").checked) body.sta.open = true; else if ($("n-sta-pass").value) body.sta.pass = $("n-sta-pass").value;
     return body;
@@ -1017,12 +1310,21 @@
       `Il WiFi prende circa 50 KB di RAM: la memoria di lavoro del PLC passa da ${kb(m.work_total_bytes)} a ${kb(m.work_wifi_bytes)} ` +
       `(il programma ne usa ${kb(m.work_used_bytes)}). Vale dal prossimo riavvio.`, "Riduci e accendi il WiFi")) === true;
   }
+  // password WiFi: in rete cifrate con la chiave della sessione (MiaAccesso.cifra, 09-11-2026: prima in chiaro); in USB
+  // in chiaro (accesso fisico, il PLC le accetta solo da lì)
+  async function passOut(o) {
+    if (!o || !o.pass || (window.EspUsb && EspUsb.on()) || !(window.MiaAccesso && MiaAccesso.attivo && MiaAccesso.cifra)) return o;
+    o.pass_c = await MiaAccesso.cifra(o.pass);
+    delete o.pass;
+    return o;
+  }
   async function saveNet() {
     const msg = $("n-msg");
     if (setTouched) await saveSettings();                // anche le impostazioni del PLC del riquadro «PLC» (e le altre non salvate)
     try {
       const body = collectNet();
       if (!(await wifiWorkOk(body))) return;
+      await passOut(body.ap); await passOut(body.sta);
       // editor su una sola interfaccia: se è quella che non sta usando questa pagina, dopo il salvataggio il PLC non risponde più da qui
       if (body.editor !== "all" && NST && !(window.EspUsb && EspUsb.on())) {
         const h = location.hostname, here = NST.eth && h === NST.eth.ip ? "eth" : (NST.sta && h === NST.sta.ip) || (NST.ap && h === NST.ap.ip) ? "wifi" : null;
@@ -1037,36 +1339,6 @@
       await loadNet();
     } catch (e) { msg.textContent = "⚠ " + e.message; }
   }
-  // ── Log avanzato (GET/DELETE /api/plc/advlog, GET /api/plc/advlog/info) ──
-  const kbs = b => (b / 1024).toFixed(b < 10240 ? 1 : 0).replace(".", ",") + " KB";
-  async function loadAdv() {
-    if (!lvAdv()) return;                                // log avanzato: solo in Avanzato
-    let a; try { a = await api("/api/plc/advlog/info"); } catch (e) { $("p-adv").textContent = "log avanzato non disponibile"; $("p-adv-get").disabled = $("p-adv-del").disabled = true; return; }
-    $("p-adv-get").disabled = $("p-adv-del").disabled = false;
-    const wear = a.wear_pct < 0.01 ? "meno dello 0,01%" : a.wear_pct.toFixed(2).replace(".", ",") + "%";
-    const parts = [`Log avanzato ${a.on ? "acceso" : "spento"}`, `file ${kbs(a.old + a.cur)} di ${kbs(a.file_max * 2)}`, `in memoria ${kbs(a.pending)}`,
-      `scritti ${a.blocks} blocchi da 2 KB (${kbs(a.written)})`, `usura stimata della flash ${wear} (durata ~${Math.round(a.endurance / 1e9)} GB)`,
-      `file del PLC ${kbs(a.fs_used)} su ${kbs(a.fs_total)}`];
-    if (a.lost) parts.push(`${a.lost} byte persi (blocco pieno)`);
-    if (a.skipped) parts.push(`${a.skipped} blocchi non scritti (spazio)`);
-    if (a.on && SET && SET.adv_left_s) parts.splice(1, 0, `si spegne da solo tra ${Math.ceil(SET.adv_left_s / 60)} min`);
-    put($("p-adv"), parts.map(t => `<span>${esc(t)}</span>`).join(" · "));
-  }
-  async function getAdv() {
-    try {
-      const r = await fetch("/api/plc/advlog");
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const url = URL.createObjectURL(await r.blob()), a = document.createElement("a"), t = new Date(), p = n => String(n).padStart(2, "0");
-      a.href = url; a.download = `uplc-log-avanzato-${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}.txt`;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch (e) { $("p-adv").textContent = "⚠ log avanzato: " + e.message; }
-  }
-  async function delAdv() {
-    if (!(await confirmBox("Cancellare il log avanzato?", "I file del log avanzato sul PLC e le righe in memoria si perdono.", "Cancella"))) return;
-    try { await api("/api/plc/advlog", { method: "DELETE" }); } catch (e) {}
-    loadAdv();
-  }
-
   async function loadNetStatus() {
     let s; try { s = await api("/api/net/status"); } catch (e) { return; }
     NST = s;
@@ -1075,14 +1347,15 @@
     const rows = [
       // WiFi spento nelle impostazioni ma acceso adesso (RAM libera in STOP, WiFi acceso: solo in STOP): si dice com'è davvero
       ["Access point", s.wifi_on === false && !s.wifi_run ? '<span class="muted">WiFi spento</span>'
-        : `${on(ap.on, ap.on ? "● attivo" : "○ spento")} · ${esc(ap.ssid || "")} · ${esc(ap.ip || "")} · ${ap.clients | 0} collegati · canale ${ap.channel || "?"}` +
+        : `${on(ap.on, ap.on ? "● attivo" : "○ spento")} · ${esc(ap.ssid || "")} · ${esc(ap.ip || "")} · ${ap.clients | 0} collegati · canale ${esc(ap.channel || "?")}` +
           (s.wifi_on === false ? ' · <span class="muted">WiFi acceso solo in STOP (RAM libera in STOP)</span>' : "")],
       ["WiFi router", !st.on ? '<span class="muted">non usato</span>' : st.connected
-        ? `${on(true, "● collegato")} a ${esc(st.ssid)} · ${esc(st.ip)} · segnale ${st.rssi} dBm` + (st.conflict ? ' · <span class="bad">⚠ il router dà indirizzi nella rete dell\'access point: cambia l\'IP del PLC</span>' : "")
+        ? `${on(true, "● collegato")} a ${esc(st.ssid)} · ${esc(st.ip)} · segnale ${esc(st.rssi)} dBm` + (st.conflict ? ' · <span class="bad">⚠ il router dà indirizzi nella rete dell\'access point: cambia l\'IP del PLC</span>' : "")
         : `${on(false, "○ non collegato")} a ${esc(st.ssid)} (riprova ogni 30 s)`],
       ["Ethernet", !et.on ? '<span class="muted">non usata</span>' : et.connected
-        ? `${on(true, "● collegata")} · ${esc(et.ip)} · ${et.mbps} Mbit/s` : on(false, et.link ? "○ cavo presente, indirizzo in attesa" : "○ cavo scollegato")],
+        ? `${on(true, "● collegata")} · ${esc(et.ip)} · ${esc(et.mbps)} Mbit/s` : on(false, et.link ? "○ cavo presente, indirizzo in attesa" : "○ cavo scollegato")],
     ];
+    if (s.wifi_hw === false) rows.splice(0, 2);          // firmware senza WiFi: solo l'Ethernet
     put($("n-status"), rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(""));
     if ($("w-open")) {                                   // wizard: solo col WiFi acceso (prima si accende e si riavvia)
       const run = s.wifi_run !== undefined ? s.wifi_run : s.wifi_on !== false;
@@ -1099,11 +1372,55 @@
     c.innerHTML = `<h2>Hardware <span id="hw-info" class="muted small"></span></h2><ul id="hw-list" class="hw-list"></ul>`;
     $("card-state").after(c);
   }
+  // ── Accesso (progetto-sicurezza.md): chi è dentro, cambio della password, uscita, registro degli eventi di sicurezza.
+  //    Solo con la pagina servita dal PLC e un firmware con l'accesso ──
+  const ACC_EV = { 1: "accesso", 2: "accesso rifiutato", 3: "password di recupero usata", 4: "credenziale cambiata", 5: "sessione chiusa",
+                   6: "troppi tentativi: attesa", 7: "uscita", 8: "prima accensione: recupero da MiaConfig", 9: "richiesta con firma sbagliata" };
+  const ACC_U = { admin: "amministratore", chiave: "MiaConfig", recupero: "recupero" };
+  function setupAcc() {
+    if (!window.MiaAccesso || !MiaAccesso.attivo) return;
+    const c = document.createElement("section");
+    c.className = "card hidden"; c.id = "card-acc";
+    c.innerHTML = `<h2>Accesso <span id="acc-chi" class="muted small"></span></h2>
+<div class="row"><button id="acc-esci">Esci</button> <button id="acc-cambia">Cambia password di amministratore</button></div>
+<div id="acc-nuova" class="hidden"><input type="password" id="acc-q0" placeholder="password di adesso" autocomplete="off">
+<input type="password" id="acc-q1" placeholder="nuova password" autocomplete="new-password">
+<input type="password" id="acc-q2" placeholder="ripeti" autocomplete="new-password"> <label class="small"><input type="checkbox" id="acc-q-occhio"> 👁 Mostra</label>
+<button id="acc-salva">Salva</button> <span id="acc-esito" class="muted small"></span></div>
+<ul id="acc-ev" class="muted small"></ul>`;
+    ($("card-hw") || $("card-state")).after(c);
+    $("acc-esci").onclick = async () => { await MiaAccesso.esci(); location.reload(); };
+    $("acc-cambia").onclick = () => $("acc-nuova").classList.toggle("hidden");
+    if (MiaAccesso.occhio) MiaAccesso.occhio($("acc-q-occhio"), $("acc-nuova"));
+    $("acc-salva").onclick = async () => {
+      const a = $("acc-q1").value, v0 = $("acc-q0").value, out = $("acc-esito");
+      if (!v0) { out.textContent = "scrivi la password di adesso"; return; }   // la scheda la vuole (12-11-2026)
+      let inf = {}; try { inf = await (await fetch("/api/info")).json(); } catch (e) {}
+      const e = MiaAccesso.controlla(a, inf.regola);
+      if (e) { out.textContent = e; return; }
+      if (a !== $("acc-q2").value) { out.textContent = "le due password non sono uguali"; return; }
+      out.textContent = "salvataggio…";
+      try { await MiaAccesso.imposta("admin", a, 0, v0); out.textContent = "password cambiata (le altre sessioni sono chiuse; MiaConfig, alla prossima apertura, chiede quella di prima una volta e passa alla nuova)"; $("acc-q0").value = $("acc-q1").value = $("acc-q2").value = ""; }
+      catch (x) { out.textContent = x.message; }
+    };
+  }
+  async function loadAcc() {
+    if (!$("card-acc")) return;
+    let r; try { r = await api("/api/auth/registro"); } catch (e) { return; }
+    $("card-acc").classList.remove("hidden");
+    $("acc-chi").textContent = "· dentro come " + (ACC_U[MiaAccesso.ruolo()] || MiaAccesso.ruolo() || "?") + " · sessioni aperte " + r.sessioni;
+    $("acc-cambia").classList.toggle("hidden", MiaAccesso.ruolo() === "recupero");
+    const ev = (r.eventi || []).slice(-12).reverse();
+    $("acc-ev").innerHTML = ev.map(x => `<li>${x.vera ? new Date(x.t * 1000).toLocaleString() : esc("avvio + " + x.t + " s")} · ${esc(ACC_EV[x.e] || "evento " + x.e)}${x.u ? " · " + esc(ACC_U[x.u] || x.u) : ""}${x.ip !== "0.0.0.0" ? " · " + esc(x.ip) : ""}</li>`).join("");
+  }
   const GPIO_T = ["gpi", "gpo", "gpio", "vpin"];
   const DEV_T = { shift_in: "registri d'ingresso", shift_out: "registri d'uscita", dac: "DAC", pwm: "PWM", ain: "ingresso analogico (ADC)", aout: "uscita analogica", bus: "chip" };
   const COM_T = { uart: "Seriale (UART / RS485)", can: "CAN", sd: "Scheda SD", lora: "LoRa" };
+  let hwSeen = false;
   async function loadHwStat() {
     if (!$("hw-list")) return;
+    if (hwSeen && !inView($("hw-list"))) return;           // E13: pallini dell'Hardware solo a video
+    hwSeen = true;
     let h; try { h = await api("/api/hw/status"); } catch (e) { $("hw-info").textContent = "· non disponibile"; return; }
     const rows = [], net = h.net || {}, et = net.eth || {}, ap = net.ap || {}, st = net.sta || {};
     // solo pallino, nome e attiva / configurata / non attiva; il dettaglio (pin, IP, motivo) nel suggerimento
@@ -1237,7 +1554,7 @@
       put(body, `<div class="w-cap">Reti trovate</div><div class="w-list">` +
         (W.nets.map(n => `<button type="button" data-w="net" data-ssid="${esc(n.ssid)}" data-open="${n.open ? 1 : 0}" data-known="${W.known.includes(n.ssid) ? 1 : 0}" class="${sel(n.ssid)}">` +
           `<span class="w-ssid" translate="no">${esc(n.ssid)}</span><span class="w-c muted small">${W.known.includes(n.ssid) ? "salvata" : ""}</span>` +
-          `<span class="w-c">${n.open ? '<span class="muted small">aperta</span>' : "🔒"}</span><span class="w-c">${bars(n.rssi)}</span><span class="w-c muted small">${n.rssi} dBm</span></button>`).join("")
+          `<span class="w-c">${n.open ? '<span class="muted small">aperta</span>' : "🔒"}</span><span class="w-c">${bars(n.rssi)}</span><span class="w-c muted small">${esc(n.rssi)} dBm</span></button>`).join("")
           || `<div class="muted small">${W.timer || W.scanning ? "cerco le reti…" : "nessuna rete trovata"}</div>`) + `</div>` +
         `<div class="w-cap">Reti salvate</div><div class="w-list w-saved">` +
         (W.known.map(s => `<button type="button" data-w="net" data-ssid="${esc(s)}" data-open="0" data-known="1" class="${sel(s)}"${seen.has(s) ? "" : " disabled"}>` +
@@ -1314,7 +1631,7 @@
       else if (!W.net.known) { wMsg("scrivi la password", true); return; }
     } else body.pass = "";
     wGo("wait");
-    try { await wPost(body); } catch (e) { wGo(W.net.open ? "nets" : "pass", e.message, true); return; }
+    try { await passOut(body); await wPost(body); } catch (e) { wGo(W.net.open ? "nets" : "pass", e.message, true); return; }
     const t0 = Date.now();
     const check = async () => {
       if (W.step !== "wait") return;
@@ -1368,7 +1685,7 @@
                    : (x.code === 9 || x.code === 2) ? ` <a class="sf-act" href="#card-plc">impostazioni</a>` : "";
     put($("b-sf"), `<b>● SF — errore di sistema</b> (il PLC resta in RUN)<ul>` +
       sf.map(x => `<li>${esc(x.text)} <span class="muted">da ${Math.round(x.age_ms / 1000)} s</span>${act(x)}</li>`).join("") + "</ul>");
-    put($("b-phases"), (b.phases || []).map(p => `<li>${esc(p.name)} <span class="muted">${p.ms} ms</span></li>`).join("") +
+    put($("b-phases"), (b.phases || []).map(p => `<li>${esc(p.name)} <span class="muted">${esc(p.ms)} ms</span></li>`).join("") +
       (lastSu && lastSu.present && lastSu.count ? `<li>StartUp <span class="muted">${(lastSu.us / 1000).toFixed(2).replace(".", ",")} ms</span></li>` : ""));
     const SEV = { info: "ℹ", warn: "⚠", error: "●" };
     put($("b-checks").querySelector("tbody"), (b.checks || []).map(c =>
@@ -1407,6 +1724,7 @@
     $("d-filter").oninput = render;
     $("d-export").onclick = exportCsv;
     setupHw();
+    setupAcc();
     setupWizard();
     setupLevels();
     syncActs();
@@ -1415,8 +1733,10 @@
       const bytes = +$("d-logsize").value;
       if (info && bytes < info.bytes && !(await confirmBox("Ridurre il log?",
           `Da ${info.bytes} a ${bytes} byte: restano solo le ${bytes / 16} voci più recenti.`, "Riduci"))) return;
+      const msg = $("d-logsize-msg"); msg.textContent = ""; msg.className = "small";
+      // L20: l'errore accanto al pulsante, non un alert() del browser
       try { await api("/api/plc/log/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bytes }) }); }
-      catch (e) { alert("impostazione non applicata: " + e.message); }
+      catch (e) { msg.textContent = "impostazione non applicata: " + e.message; msg.className = "small warn"; }
       load(true);
     };
     $("p-save").onclick = saveSettings;
@@ -1441,22 +1761,24 @@
       document.querySelectorAll("#card-plc .p-tab").forEach(x => x.classList.toggle("active", x === b));
       document.querySelectorAll("#card-plc .p-pane").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== b.dataset.ptab));
     });
-    // diagnostica avanzata (Log): vale subito, si salva da sola
+    // testo sulla seriale: vale subito, si salva da solo (L39: niente più log avanzato su file)
     $("p-ser").onchange = async () => {
       const mode = $("p-ser").value;
+      $("p-adv").textContent = "";
       try {
         await api("/api/plc/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ serial: { mode } }) });
         if (SET) { SET.saved.serial = { mode }; SET.active.serial = { mode }; if (ed) ed.serial = { mode }; }
-        try { SET = Object.assign(SET || {}, { adv_left_s: (await api("/api/plc/settings")).adv_left_s }); } catch (e) {}
       } catch (e) { $("p-adv").textContent = "⚠ " + e.message; }
-      setTimeout(loadAdv, 300);
     };
+    // L40: buffer diagnostico
+    $("d-bb").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (tr) bbDetail(bbRows[+tr.dataset.i]); });
+    $("d-bb").addEventListener("dblclick", e => { const tr = e.target.closest("tr[data-i]"); if (tr) bbGoto(bbRows[+tr.dataset.i]); });
+    $("d-bb-del").onclick = delBB;
     busInit();
     document.querySelectorAll("select.sel2").forEach(sel2);
     $("n-undo").onclick = () => { ned = clone(NET.saved); netTouched = false; renderNet(); $("n-msg").textContent = "";
       if (SET) { ed = clone(SET.saved); setTouched = false; renderSettings(); actMark("plc"); } actMark("net"); };
     $("n-reboot-btn").onclick = rebootPlc;
-    $("p-adv-get").onclick = getAdv; $("p-adv-del").onclick = delAdv;
     $("d-clock-set").onclick = async () => {
       try { await api("/api/plc/clock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unix: Math.floor(Date.now() / 1000) }) }); } catch (e) {}
       loadClock(); load(true);
@@ -1470,15 +1792,15 @@
     if (shown) return;
     shown = true; gen = null;
     loadNet(); loadNetStatus();
-    loadSettings(); loadBoot(); loadAdv(); loadHw();
-    load(true); loadState(true); loadClock(); loadTasks(); loadBus(); loadHwStat();
+    loadSettings(); loadBoot(); loadHw(); loadBB();
+    load(true); loadState(true); loadClock(); loadTasks(); loadBus(); loadHwStat(); loadAcc();
     // v4.7: UN frame leggero al secondo (stato, ciclo, bit di aggiornamento); log, errori, avvio e impostazioni
     // si rileggono solo quando il loro bit cambia. Rete (collegamenti) ogni 5 s, data e ora ogni 10 s.
     timers = [
       setInterval(() => loadState(false), 1000),
       setInterval(() => loadOlder(LOG_STEP), 1000),     // log: le voci più vecchie a gradini
-      setInterval(loadAdv, 15000),
       setInterval(loadClock, 10000),
+      setInterval(loadBB, 15000),                        // L40: buffer diagnostico
       setInterval(showClock, 1000),
       setInterval(loadTasks, 2000),
       setInterval(loadBus, 1000),
@@ -1524,18 +1846,18 @@
       (hs.free_blocks !== undefined ? ` · pezzi liberi ${hs.free_blocks}, in uso ${hs.used_blocks}` : "") +
       (hs.n !== undefined ? ` · campioni ${hs.n} (ogni ${hs.ms} ms)` : "") +
       (th ? ` · costo di «RAM per task» circa ${kb(t.track_cost)} (stima dai pezzi)` : " · RAM dinamica per task: spenta (MiaConfig, Progetto → Diagnostica)");
-    const dyn = x => { const h = th && th.get(x); return th ? (h ? `${kb(h.bytes)} (${h.blocks})` : "—") : ""; };
+    const dyn = x => { const h = th && th.get(x); return th ? (h ? `${kb(h.bytes)} (${esc(h.blocks)})` : "—") : ""; };
     $("ram-tasks").querySelector("tbody").innerHTML = tasks.map(x => {
       // stack noto e coerente (ESP-IDF a volte aggiunge byte al valore configurato: libero > stack = non si sa)
       const known = x.stack && x.free <= x.stack;
       const used = known ? x.stack - x.free : null, pct = known ? Math.round(100 * used / x.stack) : null;
       const bad = x.free < 512 || pct > 90, warn = !bad && pct > 75;
-      return `<tr><td translate="no">${esc(x.n)}</td><td>${x.core === null ? "0 e 1" : x.core}</td><td>${x.prio}</td>` +
-             `<td>${x.stack ? x.stack + " B" : "—"}</td><td>${used === null ? "—" : used + " B"}</td>` +
+      return `<tr><td translate="no">${esc(x.n)}</td><td>${x.core === null ? "0 e 1" : esc(x.core)}</td><td>${esc(x.prio)}</td>` +   // revisione 12-11: anche i numeri del PLC passano da esc()
+             `<td>${x.stack ? esc(x.stack) + " B" : "—"}</td><td>${used === null ? "—" : used + " B"}</td>` +
              `<td class="${bad ? "low" : warn ? "warn" : ""}">${pct === null ? "—" : pct + " %"}</td>` +
-             `<td class="${x.free < 512 ? "low" : ""}">${x.free} B</td><td>${pc(x.cpu)}${/^IDLE/.test(x.n) ? " libera" : ""}</td><td>${dyn(x.n)}</td></tr>`;
+             `<td class="${x.free < 512 ? "low" : ""}">${esc(x.free)} B</td><td>${esc(pc(x.cpu))}${/^IDLE/.test(x.n) ? " libera" : ""}</td><td>${dyn(x.n)}</td></tr>`;
     }).join("") + (th ? [...th.values()].filter(h => !tasks.some(x => x.n === h.n)).map(h =>
-      `<tr><td translate="no">${esc(h.n)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${kb(h.bytes)} (${h.blocks})</td></tr>`).join("") : "");
+      `<tr><td translate="no">${esc(h.n)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${kb(h.bytes)} (${esc(h.blocks)})</td></tr>`).join("") : "");
     $("ram-when").textContent = "letto alle " + new Date().toLocaleTimeString();
   }
   function ramOpen() {
@@ -1546,6 +1868,49 @@
   }
   function ramClose() { clearInterval(ramTimer); ramTimer = 0; $("ram-modal").classList.add("hidden"); }
   if ($("d-ram-btn")) $("d-ram-btn").addEventListener("click", ramOpen);
+
+  // ── Componenti software (SBOM, M21): sbom.json.gz fra i file dell'editor, fatto da MiaConfig 0.1.138 a ogni
+  //    compilazione (CycloneDX 1.5). Si legge dall'API (con la sessione), come board.json ──
+  let sbomJson = null;
+  async function sbomOpen() {
+    $("sbom-modal").classList.remove("hidden");
+    $("sbom-close").onclick = () => $("sbom-modal").classList.add("hidden");
+    const head = $("sbom-head"), body = $("sbom-table").querySelector("tbody");
+    head.textContent = "…"; body.innerHTML = ""; $("sbom-dl").classList.add("hidden");
+    try {
+      const r = await fetch("/api/fw/gui?name=sbom.json.gz");
+      if (!r.ok) throw new Error(r.status === 404 ? "nessuno" : "HTTP " + r.status);
+      sbomJson = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();
+    } catch (e) {
+      sbomJson = null;
+      head.textContent = e.message === "nessuno"
+        ? "SBOM non presente sul PLC: lo mette MiaConfig 0.1.138 o successivo a ogni «Compila firmware»."
+        : "SBOM non leggibile: " + e.message;
+      return;
+    }
+    const m = sbomJson.metadata || {}, fw = m.component || {};
+    const tool = ((m.tools || {}).components || [])[0];
+    const lic = c => { const l = (c.licenses || [])[0] || {}; return l.expression || (l.license || {}).id || (l.license || {}).name || ""; };
+    const src = c => ((c.properties || []).find(p => p.name === "miaplc:source") || {}).value || "";
+    head.innerHTML = `<span translate="no">${esc(fw.name || "firmware")} ${esc(fw.version || "")}</span> · <span>${(sbomJson.components || []).length} componenti</span>` +
+      `<span translate="no">${tool ? ` · ${esc(tool.name)} ${esc(tool.version)}` : ""}${m.timestamp ? ` · ${new Date(m.timestamp).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}` : ""}</span>`;
+    const rows = [];
+    const add = (c, lv) => {
+      rows.push(`<tr><td style="padding-left:${6 + 14 * lv}px" translate="no">${esc(c.name || "")}</td><td translate="no">${esc(c.version || "")}</td>` +
+                `<td translate="no">${esc(lic(c))}</td><td>${esc(src(c))}</td></tr>`);
+      (c.components || []).forEach(x => add(x, lv + 1));
+    };
+    (sbomJson.components || []).forEach(c => add(c, 0));
+    body.innerHTML = rows.join("");
+    $("sbom-dl").classList.remove("hidden");
+    $("sbom-dl").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(sbomJson, null, 1)], { type: "application/json" }));
+      a.download = `${(fw.name || "firmware").replace(/[^\w.-]+/g, "-")}-${fw.version || ""}.sbom.cdx.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+  }
+  if ($("d-sbom-btn")) $("d-sbom-btn").addEventListener("click", sbomOpen);
 
   window.EspDiag = { open, close, isOpen: () => shown, ram: ramOpen };
 })();

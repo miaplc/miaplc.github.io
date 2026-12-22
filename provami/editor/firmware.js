@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — firmware.js
-//  Firmware del PLC dall'editor (Collegamento → Firmware), con il pacchetto .espplc che prepara
+//  Firmware del PLC dall'editor (Collegamento → Firmware), con il pacchetto .miaplcfw (.miaiofw) che prepara
 //  la compilazione (firmware/uPLC/tools/pack_fw.py):
 //
 //  AGGIORNA (USB o rete, PLC in STOP): firmware nello slot libero + file dell'editor, poi riavvio.
@@ -22,21 +24,19 @@
   function parsePackage(buf) {
     const u8 = new Uint8Array(buf);
     const magic = new TextDecoder().decode(u8.subarray(0, 8));
-    if (magic !== "ESPPLCPK") throw new Error("non è un pacchetto del firmware (.miaplc.fw)");
-    const hl = u8[8] | (u8[9] << 8) | (u8[10] << 16) | (u8[11] << 24);
-    const head = JSON.parse(new TextDecoder().decode(u8.subarray(12, 12 + hl)));
-    if (head.format !== "espplc-fw" && head.format !== "espplc-bk") throw new Error("formato del pacchetto sconosciuto");
-    const base = 12 + hl;
+    if (!["MIA-PACK", "ESPPLCPK", "ESPHMIPK"].includes(magic)) throw new Error("non è un pacchetto del firmware (.miaplcfw)");
+    // L18: il tipo dal campo «format»: un pannello HMI o un pacchetto di prima hanno il loro messaggio
+    const { head, base } = MiaFormati.pacchetto(u8, ["mia-fw-plc", "mia-fw-io", "mia-backup-plc", "mia-backup-io"]);
     const blob = x => u8.subarray(base + x.off, base + x.off + x.size);
     const parts = (head.parts || []).map(p => Object.assign({}, p, { data: blob(p) }));
     const files = (head.files || []).map(f => ({ name: f.name, data: blob(f) }));
     const app = parts.find(p => p.name === "app");
     if (!app || app.data[0] !== 0xE9) throw new Error("pacchetto senza firmware valido");
-    // backup (.bkesplc): file dei dati, programma, valori dei DB
+    // backup (.miaplcbk, .miaiobk): file dei dati, programma, valori dei DB
     const data = (head.data || []).map(f => ({ name: f.name, data: blob(f) }));
     const program = head.program ? JSON.parse(new TextDecoder().decode(blob(head.program))) : null;
     const db = head.db ? blob(head.db) : null;
-    return { head, parts, files, app, data, program, db, backup: head.format === "espplc-bk" };
+    return { head, parts, files, app, data, program, db, backup: /^mia-backup-/.test(head.format) };
   }
 
   // ── MD5 (per controllare la flash dopo il recupero) ──
@@ -206,17 +206,23 @@
     fd.append("f", new Blob([data], { type: "application/octet-stream" }), "f.bin");
     if ((window.EspUsb && EspUsb.on()) || window.__mockPlc || typeof XMLHttpRequest === "undefined")
       return window.EspUsb && EspUsb.on() ? EspUsb.post(url, fd, null, timeoutMs, onProg)
-        : fetch(url, { method: "POST", body: fd, headers: { "X-EspPlc": "1" } }).then(async r => { onProg && onProg(data.length, data.length); return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }; });
-    return new Promise((resolve, reject) => {
-      const x = new XMLHttpRequest();
-      x.open("POST", url); x.timeout = timeoutMs;
-      x.setRequestHeader("X-EspPlc", "1");               // il PLC accetta firmware e file solo dall'editor
-      x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded, e.total); };
-      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, j }); };
-      x.onerror = () => reject(new Error("errore di rete"));
-      x.ontimeout = () => reject(new Error("il PLC non risponde"));
-      x.send(fd);
-    });
+        : fetch(url, { method: "POST", body: fd, headers: { "X-Mia": "1" } }).then(async r => { onProg && onProg(data.length, data.length); return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }; });
+    // accesso (accesso.js): richiesta firmata (il modulo diventa byte con il suo separatore); sessione scaduta → di nuovo
+    const una = async () => {
+      const p = window.MiaAccesso ? await MiaAccesso.prepara("POST", url, fd, { "X-Mia": "1" }) : null;
+      return new Promise((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", p ? p.url : url); x.timeout = timeoutMs;
+        if (p) p.headers.forEach((v, k) => x.setRequestHeader(k, v));
+        else x.setRequestHeader("X-Mia", "1");        // il PLC accetta firmware e file solo dall'editor
+        x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded, e.total); };
+        x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, j }); };
+        x.onerror = () => reject(new Error("errore di rete"));
+        x.ontimeout = () => reject(new Error("il PLC non risponde"));
+        x.send(p ? p.body : fd);
+      });
+    };
+    return una().then(r => r.status === 401 && r.j && r.j.err === "sessione" && window.MiaAccesso ? MiaAccesso.scaduta(una) : r);
   }
   async function getJson(url, ms) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 3000);
@@ -292,7 +298,7 @@
     m.id = "fw-modal"; m.className = "modal hidden";
     m.innerHTML = `<div class="modal-box fw-box">
       <h3 id="fw-title">Firmware</h3>
-      <div class="row"><label class="btn-label" for="fw-file">📂 Scegli il pacchetto (.miaplc.fw) o il backup (.miaplc.bkp)<input type="file" id="fw-file" accept=".fw,.bkp,.miaplc,.espplc,.bkesplc" hidden></label>
+      <div class="row"><label class="btn-label" for="fw-file">📂 Scegli il pacchetto (.miaplcfw, .miaiofw) o il backup (.miaplcbk, .miaiobk)<input type="file" id="fw-file" accept=".miaplcfw,.miaiofw,.miaplcbk,.miaiobk" hidden></label>
         <span id="fw-pkg" class="muted">nessun pacchetto scelto</span></div>
       <div id="fw-cmp" class="fw-cmp"></div>
       <label id="fw-wipe-row" class="hidden"><input type="checkbox" id="fw-wipe"> cancella anche impostazioni, simboli, log e programma del PLC (scheda come nuova)</label>
@@ -368,7 +374,7 @@
   function confirmBox(t, okLabel, altLabel) {
     return new Promise(resolve => {
       const m = $("confirm-modal"), ok = $("confirm-ok"), alt = $("confirm-alt"), cn = $("confirm-cancel");
-      if (!m) { resolve(window.confirm(t)); return; }
+      if (!m) { resolve(false); return; }                // L20: niente confirm() del browser (la finestra c'è sempre in index.html)
       $("confirm-title").textContent = $("fw-title").textContent;
       $("confirm-body").textContent = t;
       ok.textContent = okLabel || "Continua";
@@ -442,8 +448,18 @@
     }
     return null;
   }
-  // impronta del firmware: SHA-256 negli ultimi 32 byte dell'immagine (come la legge il PLC)
-  const appSha = d => d.length > 32 ? Array.from(d.subarray(d.length - 32), b => b.toString(16).padStart(2, "0")).join("") : "";
+  // impronta del firmware: lo SHA-256 in coda all'immagine (come la legge il PLC). Con il firmware firmato (P76) dopo
+  // l'immagine c'è la firma: la lunghezza vera si legge dai segmenti (intestazione, segmenti, checksum, SHA-256)
+  function imgLen(d) {
+    if (d.length < 24 || d[0] !== 0xE9) return d.length;
+    const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+    let p = 24;
+    for (let i = 0; i < d[1]; i++) { if (p + 8 > d.length) return d.length; p += 8 + v.getUint32(p + 4, true); }
+    p += 16 - (p % 16);
+    if (d[23] === 1) p += 32;
+    return Math.min(p, d.length);
+  }
+  const appSha = d => { const n = imgLen(d); return n > 32 ? Array.from(d.subarray(n - 32, n), b => b.toString(16).padStart(2, "0")).join("") : ""; };
   // era in RUN e l'operazione ha richiesto STOP: alla fine si chiede se ripartire
   async function askRun(wasRun) {
     if (!wasRun) return;
@@ -619,8 +635,8 @@
   }
 
 
-  // ── Backup del PLC (.bkesplc) ───────────────────────
-  // Stesso contenitore del pacchetto .espplc, con il firmware in esecuzione letto dalla flash, bootloader,
+  // ── Backup del PLC (.miaplcbk; modulo I/O .miaiobk) ──
+  // Stesso contenitore del pacchetto .miaplcfw, con il firmware in esecuzione letto dalla flash, bootloader,
   // tabella delle partizioni, file dell'editor, file dei dati (impostazioni, simboli), programma e valori dei DB.
   // Si carica con «Aggiorna firmware» sullo stesso PLC (le partizioni non si riscrivono) o con il Recupero (scheda nuova).
   const BOOT_APP0 = (() => { const b = new Uint8Array(8192).fill(0xFF); b.set([1, 0, 0, 0], 0); b.set([0x9a, 0x98, 0x43, 0x47], 28); b.set([0, 0, 0, 0], 4096); return b; })();
@@ -665,33 +681,34 @@
       db = new Uint8Array(8192);
       for (let off = 0; off < db.length; off += 2048) db.set(fromHex((await getJson(`/api/plc/db?off=${off}&len=2048`, 5000)).hex).subarray(0, 2048), off);
     } catch (e) { db = null; }
-    let name = "";
+    let name = "", io = inf.env === "uplc-io";
     try { name = (await getJson("/api/plc/ident", 3000)).name || ""; } catch (e) {}
+    try { io = io || (await getJson("/api/plc/status", 3000)).role === "io"; } catch (e) {}
     const enc = new TextEncoder(), blobs = [];
     let off = 0;
     const add = d => { blobs.push(d); const o = off; off += d.length; return o; };
     const parts = [["bootloader", 0x1000, boot], ["partitions", 0x8000, pt], ["boot_app0", 0xe000, BOOT_APP0], ["app", a0.addr, app]]
       .map(([n, addr, d]) => ({ name: n, addr, off: add(d), size: d.length, md5: md5(d) }));
     const pj = prog ? enc.encode(JSON.stringify({ crc32: prog.crc32, bytecode_hex: prog.bytecode_hex || "", source_b64gz: prog.source_b64gz || "" })) : null;
-    const head = { format: "espplc-bk", v: 1, version: inf.version, env: inf.env, chip: inf.chip || "esp32",
+    const head = { format: io ? "mia-backup-io" : "mia-backup-plc", v: 1, version: inf.version, env: inf.env, chip: inf.chip || "esp32",
       built: new Date().toLocaleString(), name, recovery: true, parts, table,
       files: files.map(f => ({ name: f.name, off: add(f.data), size: f.data.length })),
       data: data.map(f => ({ name: f.name, off: add(f.data), size: f.data.length })),
       program: pj ? { off: add(pj), size: pj.length } : null, db: db ? { off: add(db), size: db.length } : null };
     const hj = enc.encode(JSON.stringify(head)), out = new Uint8Array(12 + hj.length + off);
-    out.set(enc.encode("ESPPLCPK"), 0);
+    out.set(enc.encode(MiaFormati.PACK), 0);
     new DataView(out.buffer).setUint32(8, hj.length, true);
     out.set(hj, 12);
     let p = 12 + hj.length;
     for (const b of blobs) { out.set(b, p); p += b.length; }
     return { data: out, head };
   }
-  // Backup dalla Diagnostica (o da chi lo chiede): file .miaplc.bkp scaricato (modulo I/O µLink: .miaulink.bkp). → { name, bytes }
+  // Backup dalla Diagnostica (o da chi lo chiede): file .miaplcbk scaricato (modulo I/O µLink: .miaiobk). → { name, bytes }
   async function backup(log) {
     const r = await makeBackup(log || (() => {}));
     const d = new Date(), p = n => String(n).padStart(2, "0");
     const safe = (r.head.name || r.head.env || "plc").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40) || "plc";
-    const name = `backup-${safe}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${r.head.env === "uplc-io" ? ".miaulink.bkp" : ".miaplc.bkp"}`;
+    const name = `backup-${safe}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${r.head.format === "mia-backup-io" ? ".miaiobk" : ".miaplcbk"}`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([r.data], { type: "application/octet-stream" }));
     a.download = name;

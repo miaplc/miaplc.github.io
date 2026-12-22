@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — view.js
 //  Impostazioni grafiche dell'editor (misure del ladder, testo, interfaccia).
@@ -5,7 +7,7 @@
 //  - Parametri in un oggetto separato dal programma PLC.
 //  - Profili con nome (es. "1920x1080"), al massimo 5, salvati nel browser.
 //  - Esporta / importa come file JSON:  view-<nome>.json
-//      { "format": "espplc-view", "version": 1, "name": "1920x1080", "params": { ... } }
+//      { "format": "mia-view", "version": 1, "name": "1920x1080", "params": { ... } }
 //  - In futuro: stesso formato su SPIFFS. Basta sostituire `store` con uno
 //    che usi (proposta) GET /plc/view/list, GET/PUT/DELETE /plc/view/<nome>.json.
 //
@@ -60,7 +62,7 @@
     { tab: "ui", group: "Pulsanti e palette" },
     { tab: "ui", key: "btnFont",   label: "Testo pulsanti",                      min: 11, max: 22,  step: 1,   unit: "px" },
     { tab: "ui", key: "btnPad",    label: "Altezza pulsanti (margine)",          min: 2,  max: 16,  step: 1,   unit: "px" },
-    { tab: "ui", key: "paletteW",  label: "Larghezza colonna palette",           min: 150, max: 700, step: 10, unit: "px" },
+    { tab: "ui", key: "paletteW",  label: "Larghezza colonna palette",           min: 230, max: 700, step: 10, unit: "px" },   // 230: nomi dei blocchi senza parole spezzate (Denys 21-11-2026)
     { tab: "ui", key: "palIcon",   label: "Icone palette",                       min: 40, max: 100, step: 2,   unit: "px" },
     { tab: "ui", group: "Editor" },
     { tab: "ui", key: "undoDepth", label: "Annulla / Ripeti: passi memorizzati",  min: 10, max: 500, step: 10,  unit: "passi",
@@ -152,7 +154,7 @@
   function fileName(n) { return "view-" + String(n || "default").replace(/[^\w.\-]+/g, "_") + ".json"; }
   function exportFile() {
     const name = document.getElementById("vw-name").value.trim() || curName;
-    const doc = { format: "espplc-view", version: 1, name, params: cur };
+    const doc = { format: "mia-view", version: 1, name, params: cur };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
     a.download = fileName(name);
@@ -163,7 +165,7 @@
   async function importFile(f) {
     try {
       const doc = JSON.parse(await f.text());
-      if (!doc || doc.format !== "espplc-view" || !doc.params) throw new Error("non è un file di impostazioni MiaPLC");
+      if (!doc || doc.format !== "mia-view" || !doc.params) throw new Error("non è un file di impostazioni MIAplc");
       const name = doc.name || f.name.replace(/^view-|\.json$/g, "");
       if (store.full(name)) { set(doc.params); msg(`importato, non salvato: già ${MAX_PROFILES} profili, eliminane uno`, true); return; }
       store.save(name, sanitize(doc.params));

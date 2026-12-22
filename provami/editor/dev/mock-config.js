@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — dev/mock-config.js
 //  Configurazione del PLC simulato usato per testare l'editor su PC.

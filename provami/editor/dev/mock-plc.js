@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — dev/mock-plc.js
 //  PLC simulato per aprire l'editor in Chrome su PC, senza ESP32.
@@ -24,6 +26,7 @@
   const CFG = Object.assign({ inputs: 6, outputs: 4, pushButtons: [], tierKB: 16,
                               scanMs: 10, latencyMs: [15, 45] }, window.ESPPLC_MOCK_CONFIG || {});
   const K = k => "espplc.mock2." + k;
+  let diagBufGone = false;                         // L40: DELETE /api/plc/diagbuf in the mock
   function lsGet(k) { try { return localStorage.getItem(K(k)); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(K(k), v); } catch (e) {} }
 
@@ -36,7 +39,7 @@
   // come firmware/uPLC: I0..I3 = 34, 35, 36, 39; Q0, Q1 = 32, 33; il resto non collegato (25, 26… servono all'Ethernet)
   const DEF_IN = [34, 35, 36, 39, -1, -1, -1, -1, -1, -1, -1, -1].slice(0, Math.max(0, Math.min(12, CFG.inputs | 0)));
   const DEF_OUT = [32, 33, -1, -1, -1, -1, -1, -1].slice(0, Math.max(0, Math.min(8, CFG.outputs | 0)));
-  const defaultSettings = () => ({ format: "espplc-settings", version: 1,
+  const defaultSettings = () => ({ format: "mia-settings", version: 1,
     inputs: DEF_IN.slice(), outputs: DEF_OUT.slice(), powerfail: { gpio: -1, active_low: true },
     net: { need: "none", wait_s: 30 }, cycle: { boot: "last", input_wd_ms: 150 },
     serial: { mode: "editor" }, usb_guard: { gpio: -1, isolate: 0 }, vm: { iram: false, stop_free: false, accu: false, native: false } });
@@ -213,6 +216,7 @@
   if (qs.get("device")) lsSet("device", qs.get("device").replace(/^https?:\/\//, "").replace(/\/+$/, ""));
   const DEVICE = lsGet("device");
   const realFetch = window.fetch.bind(window);
+  const mockIrq = { n: 0 };                             // L44: eventi fatti scattare
 
   // ── Modalità DEVICE: solo riscrittura URL ────────────
   if (DEVICE) {
@@ -372,7 +376,7 @@
     if (p.dbs.some(d => !d)) throw new Error("DB");
     const me = t.entries.find(e => e.type === 4 && e.number === 1);     // v4.8: esposizione dati
     p.xchg = me ? xchgParse(me.data) : [];
-    p.xchgVer = me && me.data[0] === 2 ? (me.data[4] | (me.data[5] << 8) | (me.data[6] << 16) | (me.data[7] << 24)) >>> 0 : 0;
+    p.xchgVer = me && me.data[0] >= 2 ? (me.data[4] | (me.data[5] << 8) | (me.data[6] << 16) | (me.data[7] << 24)) >>> 0 : 0;
     if (!p.xchg) throw new Error("modulo");
     p.srcBlocks = p.source.length ? readSection(p.source, false).entries : [];
     return p;
@@ -389,24 +393,38 @@
   }
   // v4.8: esposizione dati (come plc_xchg.cpp)
   function xchgParse(c) {
-    if (c.length < 4 || (c[0] !== 1 && c[0] !== 2)) return null;
-    const n = c[2] | (c[3] << 8), out = []; let p = c[0] === 2 ? 8 : 4;
+    // versione 3: stesse voci, codici dei tipi del pannello (specifica-tipi-sistema.md: 11 UINT … 16 DTL)
+    if (c.length < 4 || c[0] < 1 || c[0] > 3) return null;
+    const n = c[2] | (c[3] << 8), out = []; let p = c[0] >= 2 ? 8 : 4;
     for (let i = 0; i < n; i++) {
       if (p + 7 > c.length) return null;
       const e = { dir: c[p], type: c[p + 1], area: c[p + 2], bit: c[p + 3], idx: c[p + 4] | (c[p + 5] << 8), nlen: c[p + 6] };
       if (p + 7 + e.nlen > c.length) return null;
       e.name = new TextDecoder().decode(c.subarray(p + 7, p + 7 + e.nlen)); p += 7 + e.nlen;
+      if (c[0] === 3) e.type = VIEW_VM[e.type] !== undefined ? (e.view = e.type, VIEW_VM[e.type]) : e.type;   // codice della VM per leggere e scrivere
       out.push(e);
     }
     return p === c.length ? out : null;
   }
+  const VIEW_VM = { 11: 2, 12: 6, 13: 3, 14: 2, 15: 4 };   // UINT, USINT, TIME, DATE, TOD: letti come il tipo della VM
   const T_OF = { 1: "INT", 2: "WORD", 3: "DINT", 4: "UDINT", 5: "REAL", 6: "BYTE" };
   function xchgGet(e) {
     if (e.area < 3) { const a = [mem.i, mem.q, mem.m][e.area]; return !!(a[e.idx >> 3] & (1 << (e.idx & 7))); }
     if (!e.type) return !!((mem.db[e.idx] >> e.bit) & 1);
+    const d = dvOf(mem.db), at = e.idx;
+    if (e.type === 8 || e.type === 9) { const x = e.type === 8 ? d.getBigInt64(at, true) : d.getBigUint64(at, true); return Number.isSafeInteger(Number(x)) ? Number(x) : String(x); }
+    if (e.type === 10) return d.getFloat64(at, true);
+    if (e.type === 16) {                                 // DTL: "2026-11-12T08:30:15.250"
+      const z = (v, n) => String(v).padStart(n, "0");
+      return `${z(d.getUint16(at, true), 4)}-${z(mem.db[at + 2], 2)}-${z(mem.db[at + 3], 2)}T${z(mem.db[at + 5], 2)}:${z(mem.db[at + 6], 2)}:${z(mem.db[at + 7], 2)}.${z(Math.floor(d.getUint32(at + 8, true) / 1e6), 3)}`;
+    }
     return rawGet({ buf: mem.db, at: e.idx }, e.type);
   }
   let dbLive = null;                                   // DB in memoria adesso (null = all'accensione)
+  // array (plc_db.cpp): the «<name>[]» entry on the last element, its crc from the crc of the name
+  const endCrc = c => { let x = ~c >>> 0; for (const ch of [0x5B, 0x5D]) { x ^= ch; for (let k = 0; k < 8; k++) x = (x >>> 1) ^ (0xEDB88320 & -(x & 1)); } return ~x >>> 0; };
+  const arrEnd = (d, f) => f.t ? d.fields.find(g => g.crc === endCrc(f.crc) && g.t === f.t && g.off > f.off) : null;
+  const fldLen = (d, f) => { const g = arrEnd(d, f); return g ? g.off - f.off + T_W[f.t] : T_W[f.t]; };
   function dbApply(p) {
     const old = dbLive ? mem.db.slice() : null;
     mem.db.fill(0);
@@ -414,12 +432,14 @@
       mem.db.set(d.init, d.base);
       const o = old && dbLive.find(x => x.number === d.number);
       if (!o) continue;
+      const ends = new Set(d.fields.map(f => arrEnd(d, f)).filter(Boolean));
       for (const f of d.fields) {
+        if (ends.has(f)) continue;                         // copied with its array
         const g = o.fields.find(x => x.crc === f.crc && x.t === f.t);
         if (!g) continue;
         const to = d.base + f.off, from = o.base + g.off;
         if (f.t === 0) { const v = (old[from] >> g.bit) & 1; mem.db[to] = v ? mem.db[to] | (1 << f.bit) : mem.db[to] & ~(1 << f.bit); }
-        else mem.db.set(old.subarray(from, from + T_W[f.t]), to);
+        else mem.db.set(old.subarray(from, from + Math.min(fldLen(d, f), fldLen(o, g))), to);
       }
     }
     dbLive = (p && p.dbs) || [];
@@ -699,8 +719,14 @@
     return wrapInt(T, r);
   }
   function numMath(T, fun, x) {
-    if (T !== 5 || fun > 1) throw "PLC_ERR_INVALID_OPCODE";
+    if (T !== 5 || fun > 7) throw "PLC_ERR_INVALID_OPCODE";
     if (fun === 0) { if (x < 0 || !isFinite(x)) throw new Keep(); return Math.fround(Math.sqrt(x)); }
+    if (fun >= 2) {                                     // v5.5: SIN COS LN EXP CEIL FLOOR
+      if (!isFinite(x) || (fun === 4 && !(x > 0))) throw new Keep();
+      const y = Math.fround([0, 0, Math.sin, Math.cos, Math.log, Math.exp, Math.ceil, Math.floor][fun](x));
+      if (!isFinite(y)) throw new Ov(y);
+      return y;
+    }
     const z = Math.fround(x * x);
     if (!isFinite(z)) throw new Ov(z);
     return z;
@@ -1341,12 +1367,17 @@
                  { id: "gpio.4", t: "bit", dir: "io" }, { id: "sin0.0", t: "bit", dir: "in" }, { id: "sin0.1", t: "bit", dir: "in" },
                  { id: "sout0.1", t: "bit", dir: "out" }, { id: "vpin.36", t: "real", dir: "in" }, { id: "ach0", t: "real", dir: "in", modes: true },
                  { id: "xadc0.0", t: "real", dir: "in", used: true }, { id: "xdac0.0", t: "real", dir: "out", error: "driver da fare" },
-                 { id: "pwm.25", t: "real", dir: "out" }].concat(busCfgGet().modules.filter(m => m.mac).flatMap(m => (m.cat || []).map(p =>
+                 { id: "pwm.25", t: "real", dir: "out" }, { id: "irq.27", t: "bit", dir: "in", name: "sensore_veloce", irq: { slot: 0, edge: "rise", hz: 3000 } }].concat(busCfgGet().modules.filter(m => m.mac).flatMap(m => (m.cat || []).map(p =>
                  ({ id: m.name + "." + p.id, t: p.t, dir: p.dir, dev: m.name, name: p.name }))))) }];
       case "GET /api/io/values": return [200, { stamp: 0, rows: [] }];
+      // L44: interrupt su pin. Il PLC finto non esegue il programma: conta gli eventi fatti scattare dal menu della FC
+      case "GET /api/plc/irq": return [200, { irq: [{ slot: 0, fc: 800, id: "irq.27", pin: 27, events: mockIrq.n, done: mockIrq.n, lost: 0, lat_max_us: 35,
+                                                     hz: 3000, on: true, overload: false, stop: false }] }];
+      case "POST /api/plc/irq/fire": mockIrq.n++; return [200, { ok: true }];
       case "GET /api/bus": return [200, busJson()];
-      case "GET /api/bus/config": return [200, busCfgGet()];
-      case "POST /api/bus/config": { let d; try { d = JSON.parse(body || ""); } catch (e) { return simple(400, "JSON non valido"); }
+      // come il PLC: /bus.bin in base64 (qui il modello resta JSON nella memoria del browser)
+      case "GET /api/bus/config": return [200, { _text: window.EspIR.b64enc(window.EspIR.busBin(busCfgGet())) }];
+      case "POST /api/bus/config": { let d; try { d = window.EspIR.busParse(window.EspIR.b64dec(body || "")); } catch (e) { return simple(400, e.message); }
         if ((d.modules || []).some(m => !m.name)) return simple(400, "modulo senza nome");
         lsSet("bus", JSON.stringify(d)); return [200, { ok: true }]; }
       case "POST /api/bus/discover":
@@ -1365,6 +1396,13 @@
       case "GET /api/fw/info": return [200, { version: "sim", env: "uplc", fs_total: 774400, fs_used: 176128 + JSON.stringify(log || []).length, plc_running: S.state === "running" }];
       case "GET /api/plc/program":
         if (!prog) return simple(404, "no program");
+        if (q && q.has && q.has("src_off")) {            // E06/P61: un pezzo del sorgente, come il firmware 0.3.131
+          const off = Math.min(+q.get("src_off") || 0, prog.source.length);
+          let n = Math.min(+(q.get("src_n") || 16384), 16384); n -= n % 3; n = Math.min(n, prog.source.length - off);
+          return [200, { version: prog.header.version, num_segments: prog.header.num_segments, bytecode_size: prog.bytecode.length,
+                         source_size: prog.source.length, crc32: prog.header.crc32, dirty: S.dirty, src_off: off,
+                         src_b64: n > 0 ? b64enc(prog.source.subarray(off, off + n)) : "" }];
+        }
         return [200, { version: prog.header.version, num_segments: prog.header.num_segments,
                        bytecode_size: prog.bytecode.length, source_size: prog.source.length,
                        crc32: prog.header.crc32, dirty: S.dirty, bytecode_hex: hex(prog.bytecode),
@@ -1441,18 +1479,25 @@
         let d; try { d = JSON.parse(body || ""); } catch (e) { return simple(400, "JSON non valido"); }
         if (!d || typeof d !== "object" || Array.isArray(d)) return simple(400, "JSON non valido");
         const rx = ((prog && prog.xchg) || []).filter(e => e.dir === 1), todo = [];
-        const R = { 1: [-32768, 32767], 2: [0, 65535], 3: [-2147483648, 2147483647], 4: [0, 4294967295], 6: [0, 255] };
+        const R = { 1: [-32768, 32767], 2: [0, 65535], 3: [-2147483648, 2147483647], 4: [0, 4294967295], 6: [0, 255], 7: [-128, 127] };
+        const RV = { 14: [0, 65535], 15: [0, 86399999] };        // DATE, TOD
         for (const [k, v0] of Object.entries(d)) {
           const e = rx.find(x => x.name === k);
           if (!e) return [400, { ok: false, field: k, msg: "campo non scrivibile (non è in RX)" }];
           const v = typeof v0 === "boolean" ? (v0 ? 1 : 0) : v0;
-          const ok = typeof v === "number" && (e.type === 0 ? v === 0 || v === 1 : e.type === 5 ? isFinite(Math.fround(v)) : Number.isInteger(v) && v >= R[e.type][0] && v <= R[e.type][1]);
+          const big = (e.type === 8 || e.type === 9) && (typeof v === "number" ? Number.isInteger(v) : typeof v === "string" && /^-?\d{1,20}$/.test(v)) ? BigInt(v) : null;
+          const r = RV[e.view] || R[e.type];
+          const ok = e.type === 8 ? big !== null && big >= -(2n ** 63n) && big < 2n ** 63n : e.type === 9 ? big !== null && big >= 0n && big < 2n ** 64n
+            : e.type === 16 ? false : typeof v === "number" && (e.type === 0 ? v === 0 || v === 1 : e.type === 5 ? isFinite(Math.fround(v)) : e.type === 10 ? isFinite(v)
+            : Number.isInteger(v) && v >= r[0] && v <= r[1]);
           if (!ok) return [400, { ok: false, field: k, msg: "valore del tipo sbagliato o fuori campo" }];
           todo.push([e, v]);
         }
         for (const [e, v] of todo) {
           if (e.area === 2) { mem.m[e.idx >> 3] = v ? mem.m[e.idx >> 3] | (1 << (e.idx & 7)) : mem.m[e.idx >> 3] & ~(1 << (e.idx & 7)); continue; }
           if (!e.type) mem.db[e.idx] = v ? mem.db[e.idx] | (1 << e.bit) : mem.db[e.idx] & ~(1 << e.bit);
+          else if (e.type === 8 || e.type === 9) dvOf(mem.db)[e.type === 8 ? "setBigInt64" : "setBigUint64"](e.idx, BigInt(v), true);
+          else if (e.type === 10) dvOf(mem.db).setFloat64(e.idx, v, true);
           else rawSet({ buf: mem.db, at: e.idx }, e.type, v);
         }
         return [200, { ok: true, written: todo.length }];
@@ -1479,6 +1524,20 @@
         for (let i = 0; i < h.length / 2; i++) mem.db[off + i] = parseInt(h.substr(2 * i, 2), 16);
         return [200, { ok: true }];
       }
+      case "GET /api/plc/diagbuf": {               // L40: two sample entries in the firmware layout (plc_blackbox.h)
+        const mk = (kind, seq, f) => { const u = new Uint8Array(256), v = new DataView(u.buffer);
+          v.setUint32(0, 0x5341494D, true); u[4] = 1; u[5] = kind; v.setUint32(244, seq, true); v.setUint32(248, seq + 3, true);
+          v.setUint32(100, (0 << 16) | (3 << 8) | 127, true); v.setUint32(88, 180000, true); v.setUint32(92, 150000, true); f(u, v);
+          return btoa(String.fromCharCode(...u)); };
+        const now = Math.floor(Date.now() / 1000);
+        return [200, { ring: 48, fmt: 1, e: diagBufGone ? [] : [
+          mk(2, 2, (u, v) => { u[8] = 2; v.setUint16(14, 15, true); v.setUint16(10, 0, true); v.setUint32(16, 3, true);
+            v.setInt32(232, 12, true); v.setInt32(236, 10, true); v.setUint32(20, 51234, true); v.setUint32(24, 140, true); v.setUint32(28, 610, true);
+            u[32] = 3; u[33] = 3; v.setUint32(40, 0, true); v.setUint32(240, now - 120, true); v.setUint16(152, (2 << 8) | 1, true); v.setUint16(154, 300, true); }),
+          mk(1, 1, (u, v) => { u[8] = 1; u[80] = 6; v.setUint16(112, 4, true); u[114] = 1; u[115] = 2; v.setUint32(116, 0x40380a12, true); v.setUint32(120, 0x4037ff00, true);
+            v.setUint32(84, 4210, true); v.setUint32(20, 9000000, true); v.setUint16(152, (3 << 8) | 1, true); v.setUint16(154, 12, true); }) ] }];
+      }
+      case "DELETE /api/plc/diagbuf": diagBufGone = true; return [200, { ok: true }];
       case "GET /api/plc/diag": {
         if (diagDirty) diagFlush(true); else diag = null;   // riletto: può averlo scritto un'altra scheda
         const D = diagLoad().slice().reverse();
@@ -1574,14 +1633,14 @@
       case "GET /api/plc/symbols": {
         const f = lsGet("spiffs.symbols");
         try { if (f) return [200, JSON.parse(f)]; } catch (e) {}
-        return [200, { format: "espplc-symbols", version: 1, symbols: {} }];
+        return [200, { format: "mia-symbols", version: 1, symbols: {} }];
       }
       case "PUT /api/plc/symbols":
       case "POST /api/plc/symbols": {
         if (!body.length) return simple(400, "empty body");
         if (body.length > 32768) return simple(413, "payload too large");
         let d; try { d = JSON.parse(body); } catch (e) { return simple(400, "bad json"); }
-        if (!d || d.format !== "espplc-symbols") return simple(400, "not a symbols file");
+        if (!d || d.format !== "mia-symbols") return simple(400, "not a symbols file");
         lsSet("spiffs.symbols", body);
         logAdd(7, 3, body.length);
         return [200, { ok: true, size: body.length }];
@@ -1654,7 +1713,7 @@
         const txt = await new Response(f.stream().pipeThrough(new DecompressionStream("gzip"))).text();
         if (tot(part) + f.size > 774400 - 454656) return J(400, { ok: false, msg: "simboli oltre lo spazio del PLC (312 KB compressi, il resto è del sistema)" });
         const d = JSON.parse(txt);
-        if (!d || d.format !== "espplc-symbols") throw new Error("formato");
+        if (!d || d.format !== "mia-symbols") throw new Error("formato");
         parts[part] = { size: f.size, json: txt }; save(); lsDel("spiffs.symbols");
         pushLog(`POST /symbols/file?part=${part} → 200 (${f.size} B compressi)`);
         return J(200, { ok: true, part, size: f.size, total: tot(), max: 774400 - 454656 });
@@ -1695,6 +1754,7 @@
     if (!(method === "GET" && (path === "/api/plc/status" || path === "/api/plc/memory" || path === "/api/plc/live")))
       pushLog(`${method} ${path.replace("/api/plc", "")} → ${code}${obj.msg ? " " + obj.msg : ""}`);
     if (obj._bin) return new Response(new Uint8Array(obj._bin), { status: code, headers: { "Content-Type": "application/octet-stream" } });
+    if (obj._text !== undefined) return new Response(obj._text, { status: code, headers: { "Content-Type": "text/plain" } });
     return new Response(JSON.stringify(obj), { status: code, headers: { "Content-Type": "application/json" } });
   };
 

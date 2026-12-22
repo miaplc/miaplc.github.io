@@ -18,9 +18,9 @@
 <link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/wiki.html">
 <link rel="canonical" href="https://www.miaplc.it/en/wiki.html">
 <meta name="theme-color" content="#050c1c">
-<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase()});var it=L.some(function(x){return x.slice(0,2)==="it"}),first=L[0].slice(0,2)==="it";if(first){location.replace("../wiki.html"+location.search+location.hash)}}catch(e){}})();</script>
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L[0]==="it")location.replace("../wiki.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=7a657c50">
+<link rel="stylesheet" href="../assets/css/style.css?v=1dc010aa">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -29,7 +29,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Why</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Examples</a><a href="prestazioni.html">Performance</a><a href="versioni.html">Updates</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Try it</a><a class="lang" href="../wiki.html" hreflang="it" title="Italiano" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">IT</a></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Why</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Examples</a><a href="prestazioni.html">Performance</a><a href="versioni.html">Updates</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Try it</a><details class="langs"><summary class="lang" title="English">EN</summary><div class="langs-list"><a href="../wiki.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
 </div></header>
 <main>
 <div class="wrap doc">
@@ -367,11 +367,11 @@ The time is kept in UTC and the editor shows it in the PC's time zone. In the pr
 it works through switches but not through routers, and not over WiFi.</p>
 <ul>
   <li>The PLC exchanges outputs and inputs with each module every 15 ms, without ever stopping the scan to wait for them.</li>
-  <li>Up to 8 modules (64 on the P4). Each module uses 64 inputs and 64 outputs from I64 / Q64 up, plus analog REAL values (from 0.0 to 1.0 of the range; the program does the scaling), and has its own DB in the program.</li>
+  <li>Up to 8 modules. Each module uses 64 inputs and 64 outputs from I64 / Q64 up, plus analog REAL values (from 0.0 to 1.0 of the range; the program does the scaling), and has its own DB in the program.</li>
   <li>Pairing: from Diagnostics («Search devices», pair, save) or from MiaConfig with pre-pairing: the PLC finds and pairs its modules by itself, even in RUN.</li>
   <li>If a module stops answering (300 ms): its outputs turn off, SF turns on in the PLC and the log records it. Then, depending on the setting: it restarts by itself when it comes back (factory setting), waits for a «Re-arm», keeps the PLC in STOP while it is missing, or sends it to STOP at once.</li>
-  <li>A module can be an ESP32 with the MIAplc firmware in the «Modulo I/O» (I/O module) role (it has its own web page and its own update), or an <b>Arduino Uno</b> with a W5100 or W5500 Ethernet shield
-    and the MiauLink library (up to 14 digital and 6 analog points). The Arduino sketch has not yet been tested on a board.</li>
+  <li>A module can be an ESP32 with the MIAplc firmware in the «Modulo I/O» (I/O module) role (it has its own web page and its own update), or another microcontroller with W5100 or W5500 Ethernet
+    and the MiauLink library (up to 14 digital and 6 analog points), not yet tested on a board.</li>
 </ul>
 
 <h2 id="scambio">Modbus TCP and data exposure</h2>
@@ -585,7 +585,7 @@ In Advanced the file is saved as <code>&lt;nome&gt;-&lt;CRC&gt;.miadev</code> an
   <tr><td>Interpreter</td><td>«Standard VM», «Accumulator VM»; on the P4 in developer mode also «Machine code VM».</td></tr>
   <tr><td>In STOP</td><td>«program in RAM» or «frees the RAM (the program stays in flash)».</td></tr>
   <tr><td>RAM per task, RAM minima: controllo ogni (RAM per task, minimum RAM: check every)</td><td>Memory diagnostic tools.</td></tr>
-  <tr><td>Developer mode</td><td>Unlocks non-production features (HMI panel module, WiFi for everything, up to 255 uLink modules on the P4, machine-code VM) and turns crash-risk errors into warnings.</td></tr>
+  <tr><td>Developer mode</td><td>Unlocks non-production features (HMI panel module, WiFi for everything, machine-code VM) and turns crash-risk errors into warnings.</td></tr>
 </table></details>
 <details class="g3" id="mc-memoria"><summary>Memory and Measure</summary>
 <ul>
@@ -657,7 +657,7 @@ Tested on a board: Ethernet (W5100, LAN8720), DS3231 clock, digital inputs and o
 <details class="g3"><summary>Communications: uLink, Data exposure, Modbus, HMI panel</summary>
 <table>
   <tr><th>Module</th><th>What it is for, settings</th></tr>
-  <tr><td>uLink (I/O remoti) (remote I/O)</td><td>I/O modules on the Ethernet cable, with their own frames without TCP/IP: Ethernet is required. «Role» «PLC (controls the modules)» with «Modules» from 1 to 8 (on the P4 up to 64), or «I/O module (controlled by a PLC)». Each module carries 64 inputs, 64 outputs and 8 REALs.</td></tr>
+  <tr><td>uLink (I/O remoti) (remote I/O)</td><td>I/O modules on the Ethernet cable, with their own frames without TCP/IP: Ethernet is required. «Role» «PLC (controls the modules)» with «Modules» from 1 to 8, or «I/O module (controlled by a PLC)». Each module carries 64 inputs, 64 outputs and 8 REALs.</td></tr>
   <tr><td>Data exposure</td><td>PLC values read and written by another program on the network (<code>/api/data/</code>).</td></tr>
   <tr><td>Modbus</td><td>Up to 4. «Type» RTU or TCP, «Role» master or slave, «Port» (default 502), «Slave address» 1–247. Today the firmware has only Modbus TCP, with at most one master and one slave; the master registers are set in the editor.</td></tr>
   <tr><td>HMI panel</td><td>Developer mode only: the data to the panel (TCP 5050, fast trend UDP 5051), with «Also via WiFi».</td></tr>
@@ -1576,21 +1576,21 @@ I/O tables from a different board, a restart after a serious firmware error.</p>
 <h3>Does the PLC have a RUN/STOP switch?</h3>
 <p>No. RUN and STOP come from the editor (or from the panel). At power-on, the setting «ultimo stato» (last state) or «sempre RUN» (always RUN) applies.</p>
 <h3>How many µLink modules can I connect?</h3>
-<p>Up to 8 (64 on the P4), on the Ethernet cable in the same network: through switches yes, through routers and WiFi no.</p>
+<p>Up to 8, on the Ethernet cable in the same network: through switches yes, through routers and WiFi no.</p>
 <h3>The new firmware does not start: do I lose everything?</h3>
 <p>No. It goes into the free half of the flash and becomes the boot firmware only if it is intact. After 3 serious errors in a row the last good settings come back; after 3 more, the previous firmware.</p>
 <h3>Can I read and write the data from another program?</h3>
 <p>Yes: with data exposure in JSON (with login) or with Modbus TCP on port 502 (no password: only on a protected network).</p>
 <h3>Can FCs in ST or C call other FCs or use timers?</h3>
 <p>No: they have assignments, conditions, loops and expressions. Calls, timers and counters are done in ladder.</p>
-<h3>Can I use an Arduino as an I/O module?</h3>
-<p>Yes, an Arduino Uno with a W5100 or W5500 shield and the MiauLink library, up to 14 digital and 6 analog points. The sketch has not yet been tested on a board.</p>
+<h3>Can I use another microcontroller as an I/O module?</h3>
+<p>Yes, with W5100 or W5500 Ethernet and the MiauLink library, up to 14 digital and 6 analog points. The library has not yet been tested on a board.</p>
 <h3>How much does it cost?</h3>
 <p>The software is free of charge. The hardware is that of an ESP32 board: from a few euros for a C3 module up to boards with Ethernet and relays already fitted.</p>
 <h3>What license does it have?</h3>
-<p>The licence of the firmware, editor, MiaConfig, panel firmware and µLink library (MiauLink) is <strong>under review</strong>: it will be published together with the code, in early 2027.
-Current status: <strong>private repositories</strong>.</p>
-<p>The texts, manuals and examples of this site are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. The MIAplc name and logo are not part of these licenses: see <a href="marchio.html">Trademark</a>.</p>
+<p>The firmware, editor, MiaConfig and panel firmware are under <strong>GPLv3</strong>; the µLink library (MiauLink) is under <strong>Apache-2.0</strong>. Details are on the <a href="licenze.html">Licences</a> page.
+Current status: <strong>private repositories</strong>, code public in early 2027.</p>
+<p>The texts and manuals of this site are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. The example programs you can download are under the MIT licence. The MIAplc name and logo are not part of these licenses: see <a href="marchio.html">Trademark</a>.</p>
 <p>Reports and suggestions are welcome at <a href="mailto:info@miaplc.it">info@miaplc.it</a>. Code contributions are accepted only after a written agreement on rights (CLA), so the project keeps a single owner.</p>
 <h3>Does what I learn here also apply to industrial PLCs?</h3>
 <p>Yes, in the concepts: scan, ladder, networks, functions with interfaces, data blocks, IEC types, Online. Each brand then has its own environment and its own details,
@@ -1622,7 +1622,7 @@ but once you understand these basics you find your way quickly.</p>
   <div class="legal">© 2026 Denys Momotenko · MIAplc™ is a <a href="marchio.html">filed trademark</a> · software under <a href="licenze.html">GPLv3</a> ·
     MIAplc is an independent project; third-party product names and trademarks belong to their respective owners.
     MIAplc is not a safety device: do not use it for safety functions of machines or plants.
-    Site last updated: 30 November 2026.</div>
+    Site last updated: 22 December 2026.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

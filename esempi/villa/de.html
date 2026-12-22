@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Villa: ein Haus mit 200 m² und einem einzigen MIAplc</title>
+<meta name="description" content="Eine mit MIAplc automatisierte Villa mit 200 m², in 3D: vom Keller bis zum Dach, mit Heizkessel, Licht, Rollläden, Tor, Pool und Gewächshaus.">
+<link rel="canonical" href="https://www.miaplc.it/esempi/villa/de.html">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/esempi/villa/">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/esempi/villa/en.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/esempi/villa/es.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/esempi/villa/de.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/esempi/villa/fr.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/esempi/villa/pl.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/esempi/villa/uk.html">
+<link rel="icon" href="../../favicon.png">
+<meta property="og:title" content="Villa: ein Haus mit 200 m² und einem einzigen MIAplc">
+<meta property="og:description" content="Scorri e sali dalla cantina al tetto: ogni scheda evidenziata dove lavora.">
+<meta property="og:image" content="https://www.miaplc.it/esempi/villa/anteprima.jpg">
+<meta property="og:type" content="website">
+<script>var LINGUA=document.documentElement.lang||'it';</script>
+<script src="lingue.js"></script>
+<style>
+/* Piano: una scena 3D fissa a tutto schermo, le schede di testo scorrono sopra a sinistra; poi i pannelli e il materiale.
+   Un solo mondo visivo (notte), quindi tema unico scelto apposta. */
+:root{
+  --notte:#07101f; --pannello:#0e1b33; --linea:#22355c; --testo:#dfe8f7; --muto:#93a6c9;
+  --plc:#22d3ee; --io:#4ade80; --hmi:#fbbf24; --sens:#f472b6; --gw:#a78bfa;
+  --display:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --corpo:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--notte);color:var(--testo);font:400 16px/1.55 var(--corpo)}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+a{color:var(--plc)}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--plc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.giro{position:relative;height:calc(10 * 100vh)}
+.torna{position:absolute;left:16px;top:16px;z-index:2;font:500 13px/1 var(--mono);color:var(--testo);text-decoration:none;background:rgba(7,16,31,.7);border:1px solid var(--linea);border-radius:8px;padding:9px 12px}
+.torna:hover{border-color:var(--plc);color:var(--plc)}
+@media(max-width:700px){.torna{left:10px;top:10px;padding:8px 9px;font-size:11px}}
+.piede{max-width:1180px;margin:0 auto;padding:0 max(16px,4vw) 60px;color:var(--muto);font-size:.9rem;display:flex;gap:18px;flex-wrap:wrap}
+.solo-lettori{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.didascalia{position:absolute;left:16px;bottom:16px;width:min(330px,calc(100% - 32px));background:rgba(10,20,40,.82);border:1px solid var(--linea);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);font-size:.88rem;line-height:1.4}
+.didascalia .n{font:500 11px/1 var(--mono);color:var(--plc);letter-spacing:.08em;text-transform:uppercase}
+.didascalia h2{font-size:1.12rem;margin:6px 0 5px}
+.didascalia p{margin:0;color:var(--muto)}
+.didascalia ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.didascalia ul:empty{display:none}
+.didascalia li{display:flex;gap:8px;align-items:baseline}
+.didascalia li i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}
+.passi{display:flex;gap:4px;margin-top:10px}
+.passi i{flex:1;height:3px;border-radius:2px;background:var(--linea)}
+.passi i.on{background:var(--plc)}
+
+.scena{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.scena canvas{display:block;width:100%;height:100%}
+.etichette{position:absolute;inset:0;pointer-events:none}
+.et{position:absolute;transform:translate(-50%,-140%);font:500 12px/1.2 var(--mono);padding:5px 8px;border-radius:6px;background:rgba(7,16,31,.86);border:1px solid var(--c);color:var(--c);white-space:nowrap;transition:opacity .25s}
+.et::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:var(--c)}
+.legenda{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;font:500 12px/1 var(--mono);background:rgba(7,16,31,.7);border:1px solid var(--linea);border-radius:10px;padding:10px 12px}
+.legenda span{display:flex;align-items:center;gap:8px;color:var(--muto)}
+.legenda i{width:10px;height:10px;border-radius:2px;background:var(--c)}
+@media(max-width:700px){
+  .et{font-size:10.5px;padding:4px 6px}
+}
+</style>
+<section class="giro" id="giro" aria-label="La villa in 3D">
+  <div class="scena">
+    <h1 class="solo-lettori">Villa MIAplc</h1>
+    <a class="torna" href="../../esempi.html">← Esempi MIAplc</a>
+    <canvas id="tela" aria-label="Modello 3D della villa: ruota e sale mentre scorri la pagina"></canvas>
+    <div class="etichette" id="etichette"></div>
+    <div class="legenda" aria-hidden="true">
+      <span style="--c:var(--plc)"><i></i>Controllore</span>
+      <span style="--c:var(--io)"><i></i>Modulo ingressi/uscite</span>
+      <span style="--c:var(--hmi)"><i></i>Pannello</span>
+      <span style="--c:var(--sens)"><i></i>Sensore</span>
+      <span style="--c:var(--gw)"><i></i>Gateway radio</span>
+    </div>
+    <div class="didascalia" id="did">
+      <span class="n" id="did-n">Esempio · domotica</span>
+      <h2 id="did-t">Una villa di 200 m², un solo MIAplc</h2>
+      <p id="did-p">Un controllore, dieci moduli, un sensore per ambiente e un pannello per stanza. Scorri per entrare.</p>
+      <ul id="did-u"></ul>
+      <div class="passi" id="did-s" aria-hidden="true"></div>
+    </div>
+  </div>
+
+</section>
+
+<style>
+.pannelli{padding:72px max(16px,4vw) 40px;max-width:1180px;margin:0 auto}
+.pannelli>h2{font-size:clamp(1.6rem,3.6vw,2.3rem)}
+.pannelli>p{color:var(--muto);max-width:62ch;margin:12px 0 0}
+.fila{display:flex;flex-direction:column;gap:56px;margin-top:44px}
+.riga{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px;align-items:center}
+.riga:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+.riga:nth-child(even) .cornice{order:2}
+.riga h3{font-size:1.3rem;margin-bottom:8px}
+.riga p{color:var(--muto);margin:0 0 8px}
+.riga .mod{font:500 12px/1.3 var(--mono);color:var(--hmi)}
+.cornice{background:#11151c;border-radius:16px;padding:12px;border:1px solid #2a313d;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+/* il pannello: stile chiaro da pannello industriale. Ogni misura è in em e l'em vale 1,75% della larghezza del pannello: scala come un'immagine. */
+.hmi{--h:#333d4d;--fondo:#e7eaee;--carta:#f7f8fa;--bordo:#b9c0cb;--ink:#1c232e;--ok:#2e9d5b;--att:#d98a0b;--all:#cf3b3b;--acc:#1f6fd1;
+  aspect-ratio:16/10;background:var(--fondo);color:var(--ink);border-radius:6px;overflow:hidden;container-type:inline-size}
+.hmi-in{height:100%;display:grid;grid-template-rows:3.4em minmax(0,1fr) 2.7em;font:500 1.75cqw/1.25 var(--corpo)}
+.hmi-h{display:flex;align-items:center;gap:.8em;background:var(--h);color:#fff;padding:0 .8em;min-width:0}
+.hmi-h b{font:700 1.15em/1 var(--display);letter-spacing:.02em;white-space:nowrap}
+.hmi-menu{background:#4a5568;border:0;color:#fff;border-radius:.3em;padding:.4em .7em;cursor:pointer;font-size:1em;line-height:1}
+.hmi-al{margin-left:auto;font:500 .82em/1 var(--mono);padding:.45em .7em;border-radius:.25em;background:var(--ok);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hmi-al.att{background:var(--att)}.hmi-al.all{background:var(--all)}
+.hmi-h time{font:500 .88em/1 var(--mono);color:#d5dbe6;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hmi-b{display:grid;grid-template-columns:1.25fr 1fr;gap:.6em;padding:.6em;min-height:0}
+.hmi-foto{position:relative;border:1px solid var(--bordo);border-radius:.3em;background:#0b1424 center/cover no-repeat;min-height:0;overflow:hidden}
+.punto{position:absolute;transform:translate(-50%,-50%);width:2.5em;height:2.5em;border-radius:50%;border:.15em solid #fff;background:#5b6472;color:#fff;cursor:pointer;font:700 .9em/1 var(--mono);display:grid;place-items:center;box-shadow:0 .15em .6em rgba(0,0,0,.5);padding:0}
+.punto.on{background:#f5c63a;color:#3a2b00;box-shadow:0 0 0 .45em rgba(245,198,58,.3),0 .15em .6em rgba(0,0,0,.5)}
+.hmi-col{display:flex;flex-direction:column;gap:.5em;min-height:0;min-width:0}
+.box{flex:1 1 0;min-height:0;overflow:hidden;background:var(--carta);border:1px solid var(--bordo);border-radius:.3em;padding:.5em .65em;display:flex;flex-direction:column;justify-content:center;gap:.3em}
+.box h4{margin:0;font:600 .76em/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#5a6474;white-space:nowrap}
+.val{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;white-space:nowrap}
+.val b{font:600 1.08em/1 var(--mono);font-variant-numeric:tabular-nums}
+.tasti{display:flex;gap:.4em}
+.tasto{flex:1 1 0;min-width:0;background:#dfe3e9;border:1px solid #9aa3b1;border-radius:.3em;padding:.5em .2em;cursor:pointer;color:var(--ink);font:600 .88em/1 var(--corpo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tasto:hover{background:#d2d8e0}
+.tasto.on{background:var(--ok);border-color:#1f7a44;color:#fff}
+.tasto.blu.on{background:var(--acc);border-color:#144f97}
+.barra{height:.7em;background:#cfd5dd;border:1px solid var(--bordo);border-radius:.15em;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--acc);width:40%}
+.stato{display:inline-flex;align-items:center;gap:.4em;font:600 .9em/1 var(--mono)}
+.stato::before{content:"";width:.75em;height:.75em;border-radius:50%;background:#8b95a4}
+.stato.on::before{background:var(--ok)}.stato.att::before{background:var(--att)}
+.hmi-tabs{display:flex;background:#c9cfd8;border-top:1px solid var(--bordo)}
+.hmi-tabs button{flex:1 1 0;min-width:0;background:transparent;border:0;border-right:1px solid #aab2bf;padding:0 .3em;font:600 .82em/1 var(--corpo);color:#3a4453;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmi-tabs button:last-child{border-right:0}
+.hmi-tabs button[aria-current]{background:var(--h);color:#fff}
+.tendenza{width:100%;height:2.6em;display:block}
+@media(max-width:860px){.riga,.riga:nth-child(even){grid-template-columns:1fr;gap:14px}.riga:nth-child(even) .cornice{order:0}}
+</style>
+<section class="pannelli" id="pannelli">
+  <h2>Le pagine dei pannelli</h2>
+  <p>I sette pannelli della casa mostrano le stesse pagine: da quello in soggiorno apri anche caldaia, piscina e serra. Ogni pagina ha la stessa intestazione (menu, nome, segnalazioni, data e ora) e al centro la vista della zona con i comandi. Toccali: funzionano.</p>
+  <div class="fila">
+
+    <div class="riga">
+      <div class="cornice"><div class="hmi" data-foto="soggiorno"><div class="hmi-in">
+        <div class="hmi-h"><button class="hmi-menu" aria-label="Menu">☰</button><b>SOGGIORNO</b><span class="hmi-al">Nessuna segnalazione</span><time></time></div>
+        <div class="hmi-b">
+          <div class="hmi-foto">
+            <button class="punto on" style="left:30%;top:42%" aria-label="Luce divano">L1</button>
+            <button class="punto" style="left:62%;top:36%" aria-label="Luce tavolo">L2</button>
+            <button class="punto" style="left:48%;top:72%" aria-label="Luce lettura">L3</button>
+          </div>
+          <div class="hmi-col">
+            <div class="box"><h4>Clima</h4><div class="val"><span>Temperatura</span><b>21,4 °C</b></div><div class="val"><span>Umidità</span><b>48 %</b></div><div class="val"><span>Gas</span><b class="stato on">OK</b></div></div>
+            <div class="box"><h4>Tapparella · <span class="perc">40</span> %</h4><div class="tasti"><button class="tasto" data-tap="-1">▲ Su</button><button class="tasto" data-tap="0">■</button><button class="tasto" data-tap="1">▼ Giù</button></div><div class="barra"><i></i></div></div>
+            <div class="box"><h4>Scenari</h4><div class="tasti"><button class="tasto blu" data-scena="cinema">Cinema</button><button class="tasto blu" data-scena="esco">Esco di casa</button></div></div>
+          </div>
+        </div>
+        <div class="hmi-tabs"><button aria-current="page">Stanza</button><button>Luci</button><button>Tapparelle</button><button>Clima</button><button>Allarmi</button></div>
+      </div></div></div>
+      <div><span class="mod">PAGINA · MODULI 2 E 3</span><h3>Soggiorno</h3><p>I cerchi sulla foto sono le luci: si accendono toccandole. A destra clima, tapparella e scenari.</p><p>Esco di casa spegne tutte le luci e abbassa la tapparella.</p></div>
+    </div>
+
+    <div class="riga">
+      <div class="cornice"><div class="hmi" data-foto="cantina"><div class="hmi-in">
+        <div class="hmi-h"><button class="hmi-menu" aria-label="Menu">☰</button><b>CANTINA · CALDAIA</b><span class="hmi-al att">1 avviso: filtro da pulire</span><time></time></div>
+        <div class="hmi-b">
+          <div class="hmi-foto"></div>
+          <div class="hmi-col">
+            <div class="box"><h4>Caldaia</h4><div class="val"><span>Stato</span><b class="stato on">ACCESA</b></div><div class="val"><span>Mandata</span><b>62 °C</b></div><div class="val"><span>Ritorno</span><b>48 °C</b></div><div class="val"><span>Pressione</span><b>1,6 bar</b></div></div>
+            <div class="box"><h4>Zone</h4><div class="tasti"><button class="tasto on" data-toggle>Giorno</button><button class="tasto" data-toggle>Notte</button><button class="tasto on" data-toggle>Bagni</button></div></div>
+            <div class="box"><h4>Mandata, ultime 6 ore</h4><svg class="tendenza" viewBox="0 0 200 40" preserveAspectRatio="none" aria-label="Temperatura di mandata nelle ultime sei ore"><polyline points="0,30 20,26 40,12 60,10 80,14 100,28 120,30 140,13 160,9 180,12 200,11" fill="none" stroke="#1f6fd1" stroke-width="2"/></svg></div>
+          </div>
+        </div>
+        <div class="hmi-tabs"><button aria-current="page">Caldaia</button><button>Zone</button><button>Orari</button><button>Consumi</button><button>Allarmi</button></div>
+      </div></div></div>
+      <div><span class="mod">PAGINA · MODULO 1 + ANALOGICO</span><h3>Cantina e caldaia</h3><p>Temperature, pressione e le tre zone di riscaldamento. L'avviso in alto è giallo: non ferma niente, ma lo vedi da ogni stanza.</p></div>
+    </div>
+
+    <div class="riga">
+      <div class="cornice"><div class="hmi" data-foto="piscina"><div class="hmi-in">
+        <div class="hmi-h"><button class="hmi-menu" aria-label="Menu">☰</button><b>PISCINA</b><span class="hmi-al">Nessuna segnalazione</span><time></time></div>
+        <div class="hmi-b">
+          <div class="hmi-foto"><button class="punto" style="left:50%;top:50%" aria-label="Luci della vasca">L</button></div>
+          <div class="hmi-col">
+            <div class="box"><h4>Acqua</h4><div class="val"><span>Temperatura</span><b>26,8 °C</b></div><div class="val"><span>pH</span><b>7,3</b></div><div class="val"><span>Livello</span><b class="stato on">OK</b></div></div>
+            <div class="box"><h4>Filtro</h4><div class="tasti"><button class="tasto on" data-toggle>Pompa</button><button class="tasto" data-toggle>Dosaggio</button></div></div>
+            <div class="box"><h4>Copertura · <span class="perc">0</span> %</h4><div class="tasti"><button class="tasto" data-tap="-1">Apri</button><button class="tasto" data-tap="0">■</button><button class="tasto" data-tap="1">Chiudi</button></div><div class="barra"><i style="width:0%"></i></div></div>
+          </div>
+        </div>
+        <div class="hmi-tabs"><button aria-current="page">Vasca</button><button>Filtro</button><button>Orari</button><button>Chimica</button><button>Allarmi</button></div>
+      </div></div></div>
+      <div><span class="mod">PAGINA · MODULO 7 + ANALOGICO</span><h3>Piscina</h3><p>Pompa del filtro, dosaggio e copertura. La barra mostra quanto è chiusa la copertura.</p></div>
+    </div>
+
+    <div class="riga">
+      <div class="cornice"><div class="hmi" data-foto="serra"><div class="hmi-in">
+        <div class="hmi-h"><button class="hmi-menu" aria-label="Menu">☰</button><b>SERRA</b><span class="hmi-al">Nessuna segnalazione</span><time></time></div>
+        <div class="hmi-b">
+          <div class="hmi-foto"></div>
+          <div class="hmi-col">
+            <div class="box"><h4>Aria</h4><div class="val"><span>Temperatura</span><b>24,1 °C</b></div><div class="val"><span>Umidità</span><b>71 %</b></div></div>
+            <div class="box"><h4>Irrigazione</h4><div class="tasti"><button class="tasto" data-toggle>Zona 1</button><button class="tasto on" data-toggle>Zona 2</button></div><div class="val"><span>Cisterna</span><b>63 %</b></div></div>
+            <div class="box"><h4>Ventilazione</h4><div class="tasti"><button class="tasto" data-toggle>Finestra</button><button class="tasto" data-toggle>Ventola</button><button class="tasto blu on" data-toggle>Auto</button></div></div>
+          </div>
+        </div>
+        <div class="hmi-tabs"><button aria-current="page">Serra</button><button>Irrigazione</button><button>Orari</button><button>Giardino</button><button>Allarmi</button></div>
+      </div></div></div>
+      <div><span class="mod">PAGINA · MODULO 8</span><h3>Serra</h3><p>In automatico la finestra si apre sopra i 28 °C. Puoi sempre comandare a mano.</p></div>
+    </div>
+
+    <div class="riga">
+      <div class="cornice"><div class="hmi" data-foto="cancello"><div class="hmi-in">
+        <div class="hmi-h"><button class="hmi-menu" aria-label="Menu">☰</button><b>INGRESSO E GARAGE</b><span class="hmi-al">Nessuna segnalazione</span><time></time></div>
+        <div class="hmi-b">
+          <div class="hmi-foto"></div>
+          <div class="hmi-col">
+            <div class="box"><h4>Cancello</h4><div class="val"><span>Stato</span><b class="stato" id="st-cancello">CHIUSO</b></div><div class="tasti"><button class="tasto" id="apri-cancello">Apri</button><button class="tasto" id="chiudi-cancello">Chiudi</button></div></div>
+            <div class="box"><h4>Garage</h4><div class="val"><span>Basculante</span><b class="stato">CHIUSA</b></div><div class="val"><span>Gas</span><b class="stato on">OK</b></div><div class="tasti"><button class="tasto" data-toggle>Luce</button></div></div>
+            <div class="box"><h4>Esterno</h4><div class="tasti"><button class="tasto on" data-toggle>Vialetto</button><button class="tasto blu on" data-toggle>Crepuscolare</button></div></div>
+          </div>
+        </div>
+        <div class="hmi-tabs"><button aria-current="page">Ingresso</button><button>Garage</button><button>Luci</button><button>Accessi</button><button>Allarmi</button></div>
+      </div></div></div>
+      <div><span class="mod">PAGINA · MODULO 6</span><h3>Ingresso e garage</h3><p>Apri: il cancello passa a In apertura, poi ad Aperto, come farebbe con i suoi finecorsa.</p></div>
+    </div>
+
+  </div>
+</section>
+
+<style>
+.materiale{padding:40px max(16px,4vw) 90px;max-width:1180px;margin:0 auto}
+.materiale h2{font-size:clamp(1.5rem,3.2vw,2rem)}
+.tab-w{overflow-x:auto;margin-top:22px;border:1px solid var(--linea);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font:500 12px/1 var(--mono);color:var(--muto);background:var(--pannello)}
+td:nth-child(2),td:nth-child(4),td:nth-child(5),th:nth-child(2),th:nth-child(4),th:nth-child(5){text-align:right;white-space:nowrap}
+td small{display:block;color:var(--muto)}
+tr:last-child td{border-bottom:0;font-weight:600}
+.q{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:8px}
+.nota{color:var(--muto);max-width:70ch;margin:16px 0 0;font-size:.95rem}
+/* telefono: sta in fondo per vincere sulle regole di base */
+@media(max-width:700px){.didascalia{left:8px;bottom:8px;width:calc(100% - 16px);padding:9px 11px;font-size:.8rem}.didascalia h2{font-size:1rem}
+  .didascalia ul{flex-direction:row;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:.72rem;color:var(--muto)}.didascalia li{gap:5px}.didascalia li i{width:6px;height:6px}
+  .legenda{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:4px 9px;max-width:calc(100% - 150px);padding:6px 8px;font-size:10px}.legenda span{gap:5px}.legenda i{width:7px;height:7px}
+  table{min-width:0;font-size:.86rem}th,td{padding:9px 8px}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+<section class="materiale">
+  <h2>Il materiale</h2>
+  <div class="tab-w"><table>
+    <tr><th>Cosa</th><th>Quanti</th><th>Dove</th><th>Prezzo</th><th>Totale</th></tr>
+    <tr><td><span class="q" style="--c:var(--plc)"></span>Controllore ESP32-P4<small>esegue il programma MIAplc</small></td><td>1</td><td>armadio in cantina</td><td>50 $</td><td>50 $</td></tr>
+    <tr><td><span class="q" style="--c:var(--io)"></span>Modulo 8 ingressi + 8 relè<small>con Ethernet e RS485</small></td><td>8</td><td>cantina, due per piano, garage, piscina, serra</td><td>50 $</td><td>400 $</td></tr>
+    <tr><td><span class="q" style="--c:var(--io)"></span>Modulo analogico<small>temperature, pressione, sonde</small></td><td>2</td><td>cantina e piscina</td><td>da definire</td><td>da definire</td></tr>
+    <tr><td><span class="q" style="--c:var(--hmi)"></span>Pannello touch ESP32-P4<small>7", 8", 10"</small></td><td>7</td><td>uno per stanza principale</td><td>80 $</td><td>560 $</td></tr>
+    <tr><td><span class="q" style="--c:var(--sens)"></span>Sensore senza fili ESP32-S3<small>temperatura, umidità, gas</small></td><td>11</td><td>uno per ambiente</td><td>30 $</td><td>330 $</td></tr>
+    <tr><td><span class="q" style="--c:var(--sens)"></span>Sonda su RS485<small>acqua della piscina, terreno della serra</small></td><td>2</td><td>collegate al modulo più vicino</td><td>da definire</td><td>da definire</td></tr>
+    <tr><td><span class="q" style="--c:var(--sens)"></span>Sensore di flusso<small>sul collettore del riscaldamento</small></td><td>3</td><td>cantina, al modulo analogico</td><td>da definire</td><td>da definire</td></tr>
+    <tr><td><span class="q" style="--c:var(--gw)"></span>Gateway radio ESP32-P4<small>Bluetooth, Zigbee, Thread: in arrivo</small></td><td>1</td><td>piano terra</td><td>da definire</td><td>da definire</td></tr>
+    <tr><td>Totale dei pezzi con prezzo</td><td>27</td><td></td><td></td><td>1.340 $</td></tr>
+  </table></div>
+  <p class="nota">Gli otto moduli digitali danno 64 ingressi e 64 uscite a relè, di cui circa 57 uscite usate: 16 luci, 16 per le tapparelle, 6 per caldaia e cantina, 6 per garage e cancello, 5 per la piscina, 8 per serra e giardino.</p>
+  <p class="nota">È una rappresentazione per far capire l'idea, non un progetto esecutivo. I prezzi sono indicativi e non comprendono armadio, alimentatori, cavi e posa.</p>
+</section>
+<p class="piede"><a href="../../esempi.html">Altri esempi</a><a href="../../provami.html">Prova il simulatore</a><a href="../../index.html">MIAplc</a><a href="../../privacy.html">Privacy e cookie</a></p>
+
+<script>
+// Traduzione: il testo italiano è la chiave. Se una voce manca resta l'italiano.
+var __D=(window.VILLA_T||{})[LINGUA]||{}, __manca={};
+function T(s){ if(LINGUA==='it') return s; var v=__D[s]; if(v===undefined){ __manca[s]=1; return s; } return v; }
+(function(){ if(LINGUA==='it') return; var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, L=[];
+  while((n=w.nextNode())){ var p=n.parentNode.nodeName; if(p!=='SCRIPT'&&p!=='STYLE'&&p!=='TIME') L.push(n); }
+  L.forEach(function(n){ var s=n.nodeValue, t=s.trim(); if(!t||!/[A-Za-zÀ-ÿ]{2}/.test(t)) return; n.nodeValue=s.replace(t,T(t.replace(/\s+/g,' '))); });
+  [].forEach.call(document.querySelectorAll('[aria-label]'),function(e){ e.setAttribute('aria-label',T(e.getAttribute('aria-label'))); });
+  var solo={en:1}; [].forEach.call(document.querySelectorAll('a[href^="../../"]'),function(a){ var f=a.getAttribute('href').slice(6); a.setAttribute('href','../../'+((f==='privacy.html'&&!solo[LINGUA])?'en':LINGUA)+'/'+f); });
+})();
+</script>
+<script src="three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var tela=document.getElementById('tela'), giro=document.getElementById('giro'), scenaEl=tela.parentNode;
+if(!window.THREE){ return; }
+var R=new THREE.WebGLRenderer({canvas:tela,antialias:true});
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=0.9;
+var S=new THREE.Scene(); S.fog=new THREE.Fog(new THREE.Color(0x0a1830).convertSRGBToLinear(),50,110);
+var cam=new THREE.PerspectiveCamera(38,1,0.1,200);
+S.add(new THREE.HemisphereLight(0xcfe0ff,0x1c2535,0.45));
+(function(){ var es=new THREE.Scene(); es.add(new THREE.Mesh(new THREE.BoxGeometry(40,40,40),new THREE.MeshBasicMaterial({color:new THREE.Color(0x0b1730).convertSRGBToLinear(),side:THREE.BackSide})));
+  [[0,18,0,26,1,26,0xcfe0ff,0.8],[-19,4,0,1,12,20,0xffe2b0,1.6],[19,6,6,1,9,12,0x7fd8ff,1.4],[0,5,19,16,8,1,0xffffff,1.0]].forEach(function(q){ var m=new THREE.Mesh(new THREE.BoxGeometry(q[3],q[4],q[5]),new THREE.MeshBasicMaterial({color:new THREE.Color(q[6]).convertSRGBToLinear().multiplyScalar(q[7])})); m.position.set(q[0],q[1],q[2]); es.add(m); });
+  var pm=new THREE.PMREMGenerator(R); S.environment=pm.fromScene(es,0.04).texture; pm.dispose(); })();
+(function(){ var f=new THREE.DirectionalLight(0x9db8ff,0.3); f.position.set(-18,14,-16); S.add(f); })();
+var sole=new THREE.DirectionalLight(0xfff0d8,1.1); sole.position.set(16,30,14); S.add(sole);
+R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; sole.castShadow=true; sole.shadow.mapSize.set(4096,4096); sole.shadow.radius=3; sole.shadow.normalBias=0.06;
+(function(c){c.left=-28;c.right=28;c.top=28;c.bottom=-28;c.near=1;c.far=90;c.updateProjectionMatrix();})(sole.shadow.camera);
+
+// --- gruppi che compaiono e scompaiono durante il giro
+var G={}; ['terra','ext','guscio','pt','p1','cant','schede'].forEach(function(k){var g=new THREE.Group(); g.userData.m=[]; g.userData.cache={}; S.add(g); G[k]=g;});
+// --- materiali disegnati: legno, piastrelle, prato, doghe, cemento, acqua, cielo
+function lin(c){ return new THREE.Color(c).convertSRGBToLinear(); }
+function tela2(fn,n){ var c=document.createElement('canvas'); c.width=c.height=n||256; fn(c.getContext('2d'),c.width); var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; }
+function caso(i){ var x=Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+var TEX={
+ legno:tela2(function(x,n){ x.fillStyle='#c39f72'; x.fillRect(0,0,n,n); for(var r=0;r<8;r++){ var off=caso(r)*n; for(var k=-3;k<3;k++){ var v=caso(r*9+k)*22-11; x.fillStyle='rgb('+Math.round(201+v)+','+Math.round(165+v)+','+Math.round(119+v*0.8)+')'; x.fillRect(off+k*n/2,r*n/8,n/2-1,n/8-1); } } x.fillStyle='rgba(90,60,30,.35)'; for(r=0;r<=8;r++) x.fillRect(0,r*n/8-1,n,1); }),
+ doghe:tela2(function(x,n){ x.fillStyle='#3a2a18'; x.fillRect(0,0,n,n); for(var r=0;r<8;r++){ var v=caso(r+40)*26-13; x.fillStyle='rgb('+Math.round(169+v)+','+Math.round(130+v)+','+Math.round(90+v)+')'; x.fillRect(0,r*n/8,n,n/8-2); x.fillStyle='rgba(40,25,10,.6)'; x.fillRect(0,r*n/8+n/8-2,n,2); } }),
+ piastrelle:tela2(function(x,n){ x.fillStyle='#dfe2e5'; x.fillRect(0,0,n,n); for(var i=0;i<16;i++){ x.fillStyle='rgba(120,130,140,'+(caso(i+7)*0.08)+')'; x.fillRect((i%4)*n/4,Math.floor(i/4)*n/4,n/4,n/4); } x.fillStyle='rgba(120,128,138,.7)'; for(i=0;i<=4;i++){ x.fillRect(i*n/4-1,0,2,n); x.fillRect(0,i*n/4-1,n,2); } }),
+ prato:tela2(function(x,n){ x.fillStyle='#23513c'; x.fillRect(0,0,n,n); for(var i=0;i<2600;i++){ var v=caso(i*3); x.fillStyle=v>0.5?'rgba(70,140,90,.35)':'rgba(10,40,25,.35)'; x.fillRect(caso(i)*n,caso(i+0.5)*n,1.5,2.5); } }),
+ cemento:tela2(function(x,n){ x.fillStyle='#98a0ab'; x.fillRect(0,0,n,n); for(var i=0;i<1800;i++){ x.fillStyle=caso(i*5)>0.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)'; x.fillRect(caso(i+2)*n,caso(i+9.5)*n,2,2); } x.fillStyle='rgba(60,66,76,.45)'; x.fillRect(0,0,n,2); x.fillRect(0,0,2,n); }),
+ acqua:tela2(function(x,n){ x.fillStyle='#2fb8d8'; x.fillRect(0,0,n,n); x.strokeStyle='rgba(220,250,255,.5)'; x.lineWidth=2; for(var i=0;i<26;i++){ var cx=caso(i)*n, cy=caso(i+3.3)*n, r=10+caso(i+8)*26; x.beginPath(); x.ellipse(cx,cy,r,r*0.45,caso(i+5)*3,0,6.3); x.stroke(); } })
+};
+function pav(g,w,h,d,x,y,z,nome,rx,ry,em){ var t=TEX[nome].clone(); t.needsUpdate=true; t.repeat.set(rx,ry);
+  var m=new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:nome==='acqua'?0.12:0.85,emissive:lin(em||0)}); m.userData.base=nome==='acqua'?0.93:1; g.userData.m.push(m);
+  var me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); me.position.set(x,y+h/2,z); me.receiveShadow=true; g.add(me); return me; }
+S.background=(function(){ var c=document.createElement('canvas'); c.width=16; c.height=512; var x=c.getContext('2d'), gr=x.createLinearGradient(0,0,0,512); gr.addColorStop(0,'#04080f'); gr.addColorStop(0.55,'#0a1830'); gr.addColorStop(1,'#16305a'); x.fillStyle=gr; x.fillRect(0,0,16,512); var t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; })();
+function bordo(g){ if(!g.userData.bl){ var l=new THREE.LineBasicMaterial({color:lin(0x0c1424),transparent:true}); l.userData.base=0.3; g.userData.m.push(l); g.userData.bl=l; } return g.userData.bl; }
+function luce(g,x,y,z,c,i,dist){ var l=new THREE.PointLight(c,i,dist||8,2); l.position.set(x,y,z); g.add(l); return l; }
+function mat(g,c,op,em){
+  var k=c+'|'+op+'|'+(em||0); if(g.userData.cache[k]) return g.userData.cache[k];
+  var m=new THREE.MeshStandardMaterial({color:lin(c),transparent:true,opacity:op,emissive:lin(em||0),roughness:0.75,metalness:0.03}); m.userData.base=op;
+  g.userData.m.push(m); g.userData.cache[k]=m; return m;
+}
+function box(g,w,h,d,x,y,z,c,op,em){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(g,c,op===undefined?1:op,em)); m.position.set(x,y+h/2,z); m.castShadow=m.receiveShadow=true; g.add(m);
+  if(g!==G.terra&&Math.max(w,h,d)>0.45&&(op===undefined||op===1)) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),bordo(g))); return m; }
+function cil(g,r,h,x,y,z,c,em){ var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat(g,c,1,em)); m.position.set(x,y+h/2,z); m.castShadow=m.receiveShadow=true; g.add(m); return m; }
+function muro(g,x1,z1,x2,z2,y,h,c){ var w=Math.abs(x2-x1)+0.2, d=Math.abs(z2-z1)+0.2; return box(g,w,h,d,(x1+x2)/2,y,(z1+z2)/2,c); }
+
+
+// --- tubi, cavi e flussi animati
+var GEO_P=new THREE.SphereGeometry(1,8,6), FLUSSI=[], SU=new THREE.Vector3(0,1,0);
+function tubo(g,pts,c,r,em){ for(var i=0;i<pts.length-1;i++){ var a=new THREE.Vector3().fromArray(pts[i]), b=new THREE.Vector3().fromArray(pts[i+1]), L=a.distanceTo(b); if(L<0.001) continue;
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),mat(g,c,1,em)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(SU,b.clone().sub(a).normalize()); g.add(m); } }
+function flusso(g,pts,c,r,n,vel){ var P=pts.map(function(p){return new THREE.Vector3().fromArray(p)}), L=[0]; for(var i=1;i<P.length;i++) L.push(L[i-1]+P[i].distanceTo(P[i-1]));
+  var m=new THREE.MeshBasicMaterial({color:lin(c),transparent:true}); m.userData.base=1; g.userData.m.push(m); var Sf=[]; n=n||Math.max(2,Math.round(L[L.length-1]/2.4));
+  for(var k=0;k<n;k++){ var s=new THREE.Mesh(GEO_P,m); s.scale.setScalar(r); g.add(s); Sf.push(s); } FLUSSI.push({P:P,L:L,S:Sf,v:vel||1.8}); }
+function ETH(g,pts,n){ tubo(g,pts,0x1b6f7d,0.03); flusso(g,pts,0x7df3ff,0.075,n); }
+function PWR(g,pts,n){ tubo(g,pts,0x8a6a1c,0.025); flusso(g,pts,0xffe27a,0.07,n,2.4); }
+function ACQ(g,pts,c,cp,r,n,v){ tubo(g,pts,c,r); flusso(g,pts,cp,r*2,n,v||1.2); }
+function serp(x1,x2,z1,z2,y,passo){ var p=[],z=z1,d=0; while(z<=z2+0.001){ p.push([d?x2:x1,y,z]); p.push([d?x1:x2,y,z]); d=!d; z+=passo; } return p; }
+function boxAlto(g,w,h,d,x,yAlto,z,c){ var geo=new THREE.BoxGeometry(w,h,d); geo.translate(0,-h/2,0); var m=new THREE.Mesh(geo,mat(g,c,1)); m.position.set(x,yAlto,z); m.castShadow=true; g.add(m); return m; }
+var TAPP=[], SPRUZZI=[];
+// terreno, vialetto, verde
+var LEGNO=0xc9a577, ROVERE=0xc49a6c, ANTR=0x2f3338, LATTE=0xf4f5f7, PIAST=0xd9dcdf, TESS=0x8d949e, EST=0xeef1f5, INT=0xe3e7ee;
+function sfera(g,r,x,y,z,c){ var m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),mat(g,c,1)); m.position.set(x,y,z); m.castShadow=true; g.add(m); return m; }
+// parete esterna: sparisce quando sta tra la camera e la stanza, come in un CAD di architettura
+var MURI=[];
+function parete(g,x1,z1,x2,z2,y,h,nx,nz,c){
+  var m=new THREE.MeshStandardMaterial({color:lin(c||EST),transparent:true,roughness:0.85}); m.userData.base=1; m.userData.k=1; g.userData.m.push(m);
+  var me=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2-x1)+0.2,h,Math.abs(z2-z1)+0.2),m); me.position.set((x1+x2)/2,y+h/2,(z1+z2)/2); me.castShadow=true; me.receiveShadow=true; g.add(me);
+  var rec={me:me,m:m,nx:nx,nz:nz,x:[],y0:y}; MURI.push(rec); return rec;
+}
+// finestre e porte: figlie della parete, spariscono insieme a lei
+function finestra(w,g,pos,yc,larg,alt,porta){ var lx=w.nz!==0, c=w.me.position, sp=0.2;
+  var mt=new THREE.MeshStandardMaterial({color:lin(porta?0x8a6a48:0x1d232c),transparent:true,roughness:0.6}); mt.userData.base=1; mt.userData.k=1;
+  var mv=new THREE.MeshStandardMaterial({color:lin(0xbfe3f2),transparent:true,roughness:0.08,metalness:0.2,emissive:lin(0x4a3610)}); mv.userData.base=0.5; mv.userData.k=1;
+  g.userData.m.push(mt,mv); w.x.push(mt,mv);
+  var t=new THREE.Mesh(new THREE.BoxGeometry(lx?larg+0.14:sp+0.07,alt+0.14,lx?sp+0.07:larg+0.14),mt), ly=w.y0+yc-c.y, la=pos-(lx?c.x:c.z);
+  t.position.set(lx?la:0,ly,lx?0:la); w.me.add(t);
+  if(!porta){ var v=new THREE.Mesh(new THREE.BoxGeometry(lx?larg:sp+0.13,alt,lx?sp+0.13:larg),mv); v.position.copy(t.position); w.me.add(v);
+    var tr=new THREE.Mesh(new THREE.BoxGeometry(lx?0.06:sp+0.15,alt,lx?sp+0.15:0.06),mt); tr.position.copy(t.position); w.me.add(tr); } }
+
+function muri(scatto,dt){ var q=1-Math.exp(-(dt||0.016)*10); MURI.forEach(function(w){ var t=((cam.position.x-w.me.position.x)*w.nx+(cam.position.z-w.me.position.z)*w.nz)>0?0:1;
+  w.m.userData.k=scatto?t:w.m.userData.k+(t-w.m.userData.k)*q; w.me.visible=w.m.userData.k>0.02; for(var i=0;i<w.x.length;i++) w.x[i].userData.k=w.m.userData.k; }); }
+
+pav(G.terra,46,0.2,42,0,-0.4,0,'prato',14,13);
+pav(G.terra,4,0.05,13,7.5,-0.2,10.5,'cemento',2,7); pav(G.terra,8,0.05,3,3.5,-0.2,15.5,'cemento',4,2);
+[[-14,9],[-17,-3],[15,13],[17,-2],[-10,14],[14,-17],[-16,-15],[4,-18]].forEach(function(p){ cil(G.ext,0.14,1.6,p[0],-0.2,p[1],0x6b5540); sfera(G.ext,1.25,p[0],2.3,p[1],0x3f7d58); sfera(G.ext,0.85,p[0]+0.8,2.0,p[1]+0.3,0x356e4c); sfera(G.ext,0.8,p[0]-0.6,2.9,p[1]-0.4,0x4a8c63); });
+[[-21,-2],[5,21]].forEach(function(s){ box(G.ext,s[1]-s[0],1.0,0.12,(s[0]+s[1])/2,-0.2,18,ANTR); });
+box(G.ext,0.45,1.7,0.45,-2,-0.2,18,EST); box(G.ext,0.45,1.7,0.45,5,-0.2,18,EST); var anta=box(G.ext,6.5,1.25,0.1,1.5,-0.1,18,0x454c55);
+// piscina con bordo in legno
+pav(G.ext,10.6,0.22,6.6,-2,-0.2,-12,'doghe',5,7); var VASCA=pav(G.ext,8,0.24,4,-2,-0.2,-12,'acqua',3,1.5,0x0b4d63);
+box(G.ext,0.7,0.25,1.9,-6.6,0.02,-9.9,LATTE); box(G.ext,0.7,0.25,1.9,-5.6,0.02,-9.9,LATTE);
+box(G.ext,1.4,1.5,1.4,4,-0.2,-12.5,EST); box(G.ext,1.6,0.1,1.6,4,1.3,-12.5,ANTR);
+// serra a tunnel, con archi, due bancali e le piante
+box(G.ext,4.7,0.15,3.7,10,-0.2,-11,0x7a8597);
+(function(){ var telo=mat(G.ext,0xdff3ff,0.26); telo.side=THREE.DoubleSide; telo.depthWrite=false;
+  var t=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,4.4,24,1,true,0,Math.PI),telo); t.rotation.z=Math.PI/2; t.position.set(10,-0.05,-11); G.ext.add(t);
+  for(var i=0;i<5;i++){ var a=new THREE.Mesh(new THREE.TorusGeometry(1.75,0.04,6,18,Math.PI),mat(G.ext,0xc9ced6,1)); a.rotation.y=Math.PI/2; a.position.set(7.8+i*1.1,-0.05,-11); G.ext.add(a); }
+  [-11.9,-10.1].forEach(function(z,r){ box(G.ext,3.8,0.32,0.9,10,-0.05,z,0x6b4a33); tubo(G.ext,[[8.1,0.3,z],[11.9,0.3,z]],0x14181f,0.02);
+    for(var k=0;k<8;k++){ var x=8.35+k*0.47, h=0.35+((k*7+r*3)%4)*0.12; cil(G.ext,0.02,h,x,0.27,z,0x3d8a55); sfera(G.ext,0.17,x,0.27+h,z,k%3?0x4f9a68:0x3d8a55); if((k+r)%3===0) sfera(G.ext,0.07,x+0.1,0.2+h,z+0.12,0xd94a3a); } });
+})();
+
+// la casa chiusa, vista da fuori: volume bianco sotto, legno sopra, tetti piani
+var LUCE=0xffd98a, EM=0x9a6b12;
+box(G.guscio,12,3,10,0,0,0,EST); box(G.guscio,12.6,0.2,10.6,0,3,0,ANTR);
+box(G.guscio,10,3,8,-1,3.2,0,0xb08a5e); box(G.guscio,10.8,0.22,8.8,-1,6.2,0,ANTR);
+box(G.guscio,6,2.8,6,9,0,2,0xdfe3ea); box(G.guscio,6.5,0.2,6.5,9,2.8,2,ANTR);
+box(G.guscio,4.8,2.3,0.06,-3.3,0.25,5.02,LUCE,1,EM); box(G.guscio,3.2,1.3,0.06,3.4,1.1,5.02,LUCE,1,EM);
+box(G.guscio,1.1,2.3,0.06,0.3,0.1,5.02,ROVERE);
+box(G.guscio,3.4,2.1,0.06,-3.6,3.6,4.02,LUCE,1,EM); box(G.guscio,1.6,2.1,0.06,1.6,3.6,4.02,LUCE,1,EM);
+box(G.guscio,0.06,1.2,3,-6.02,1.2,2.5,LUCE,1,EM); box(G.guscio,0.06,1.6,2.4,-6.02,3.9,-2,LUCE,1,EM);
+box(G.guscio,6,1.6,0.06,-2,0.8,-5.02,LUCE,1,EM);
+var portaG=new THREE.Group(); portaG.position.set(9,2.32,5.03); G.guscio.add(portaG);
+for(var q=0;q<6;q++){ var st=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.3,0.06),mat(G.guscio,0x454c55,1)); st.position.y=-0.17-q*0.37; portaG.add(st); }
+
+// piano terra (casa x -6..6, z -5..5; garage x 6..12, z -1..5). Pareti interne basse, esterne a tutta altezza.
+var H=1.3, HP=2.6;
+pav(G.pt,12,0.2,10,0,-0.2,0,'legno',5,7); pav(G.pt,5.9,0.02,4.9,3,0,2.5,'piastrelle',2.5,2); pav(G.pt,2.9,0.02,3.9,0.5,0,-3,'piastrelle',1.5,2); pav(G.pt,6,0.2,6,9,-0.2,2,'cemento',3,3);
+var w1=parete(G.pt,-6,-5,6,-5,0,HP,0,-1), w2=parete(G.pt,-6,5,6,5,0,HP,0,1), w3=parete(G.pt,-6,-5,-6,5,0,HP,-1,0), w4=parete(G.pt,6,-5,6,-1,0,HP,1,0);
+finestra(w1,G.pt,-3.6,1.5,2.2,1.3); finestra(w1,G.pt,0.5,1.8,0.8,0.6); finestra(w1,G.pt,4,1.4,1.2,1.7);
+finestra(w2,G.pt,-3.3,1.25,4.6,2.1); finestra(w2,G.pt,3.6,1.5,2.6,1.2); finestra(w2,G.pt,0.75,1.05,0.95,2.1,true);
+finestra(w3,G.pt,3.5,1.4,1.8,1.6); finestra(w3,G.pt,-3.4,1.5,1.6,1.3); finestra(w4,G.pt,-3,1.5,1.2,1.3);
+parete(G.pt,6,-1,12,-1,0,HP,0,-1,0xdfe3ea); finestra(parete(G.pt,12,-1,12,5,0,HP,1,0,0xdfe3ea),G.pt,2,1.9,1.8,0.6);
+muro(G.pt,6,-1,6,5,0,H,INT); muro(G.pt,-6,0,-0.8,0,0,H,INT); muro(G.pt,0.8,0,6,0,0,H,INT); muro(G.pt,0,1,0,5,0,H,INT); muro(G.pt,-1,-5,-1,-1,0,H,INT); muro(G.pt,2,-5,2,-1,0,H,INT);
+// soggiorno
+box(G.pt,3.6,0.03,2.5,-3.4,0,2.9,0xddd8cf);
+box(G.pt,2.8,0.42,0.95,-3.4,0,4.2,TESS); box(G.pt,2.8,0.38,0.25,-3.4,0.42,4.55,0x7b828c); box(G.pt,0.95,0.42,1.7,-5.2,0,3.0,TESS);
+box(G.pt,0.5,0.14,0.45,-4.3,0.42,4.15,0xd9a441); box(G.pt,0.5,0.14,0.45,-2.6,0.42,4.15,0xe8e4dc);
+cil(G.pt,0.5,0.3,-3.3,0,2.7,ROVERE); box(G.pt,2.6,0.35,0.42,-3.4,0,0.45,LATTE); box(G.pt,1.7,0.9,0.06,-3.4,0.45,0.3,0x14181f);
+cil(G.pt,0.2,0.35,-5.4,0,0.6,LATTE); sfera(G.pt,0.42,-5.4,0.8,0.6,0x4f9a68);
+cil(G.pt,0.03,1.5,-1.0,0,4.5,ANTR); cil(G.pt,0.2,0.25,-1.0,1.5,4.5,LUCE,EM);
+// cucina con isola e tavolo
+box(G.pt,0.65,2.1,2.4,5.5,0,1.5,ANTR);
+box(G.pt,3.6,0.88,0.62,2.4,0,0.5,LATTE); box(G.pt,3.7,0.05,0.68,2.4,0.88,0.5,ROVERE); box(G.pt,0.7,0.02,0.45,2.0,0.93,0.5,0x14181f);
+box(G.pt,2.2,0.88,0.95,2.6,0,2.0,LATTE); box(G.pt,2.4,0.05,1.1,2.6,0.88,2.0,ROVERE);
+[1.9,2.6,3.3].forEach(function(x){ cil(G.pt,0.17,0.62,x,0,2.78,ANTR); });
+cil(G.pt,0.15,0.2,2.1,1.9,2.0,LUCE,EM); cil(G.pt,0.15,0.2,3.1,1.9,2.0,LUCE,EM);
+box(G.pt,1.9,0.06,0.95,3.2,0.72,4.0,ROVERE); box(G.pt,1.4,0.72,0.1,3.2,0,4.0,ANTR);
+[[2.6,3.3],[3.8,3.3],[2.6,4.7],[3.8,4.7]].forEach(function(p){ box(G.pt,0.42,0.46,0.42,p[0],0,p[1],LATTE); });
+// studio, bagno, scala, garage
+box(G.pt,2.4,0.03,1.8,-4,0,-3.4,0xddd8cf); box(G.pt,1.8,0.05,0.75,-4,0.72,-4.3,LATTE); box(G.pt,0.06,0.72,0.7,-4.85,0,-4.3,ANTR); box(G.pt,0.06,0.72,0.7,-3.15,0,-4.3,ANTR);
+box(G.pt,0.5,0.5,0.5,-4,0,-3.4,ANTR); box(G.pt,0.35,1.9,2.2,-1.4,0,-3.4,ROVERE);
+box(G.pt,0.75,0.55,1.6,1.4,0,-4,LATTE); box(G.pt,0.9,0.8,0.45,-0.3,0,-4.6,ROVERE);
+for(var s=0;s<8;s++) box(G.pt,1.2,0.16*(s+1),0.42,3.4,0,-1.4-s*0.44,ROVERE);
+box(G.pt,1.9,0.55,4.3,9,0.25,2,0x3c4654); box(G.pt,1.7,0.5,2.3,9,0.8,1.9,0x1d232c);
+
+// piano primo (x -6..4, z -4..4), a 3 m
+var Y1=3;
+pav(G.p1,10,0.2,8,-1,Y1-0.2,0,'legno',4,6); pav(G.p1,2.9,0.02,2.9,-0.5,Y1,-2.5,'piastrelle',1.5,1.5);
+var u1=parete(G.p1,-6,-4,4,-4,Y1,HP,0,-1,0xb08a5e), u2=parete(G.p1,-6,4,4,4,Y1,HP,0,1,0xb08a5e), u3=parete(G.p1,-6,-4,-6,4,Y1,HP,-1,0,0xb08a5e), u4=parete(G.p1,4,-4,4,4,Y1,HP,1,0,0xb08a5e);
+finestra(u1,G.p1,-4.2,1.5,1.6,1.2); finestra(u1,G.p1,-0.5,1.8,0.8,0.6); finestra(u1,G.p1,2.5,1.4,1.2,1.5);
+finestra(u2,G.p1,-3.6,1.25,3.2,1.9); finestra(u2,G.p1,1.6,1.25,1.6,1.9);
+finestra(u3,G.p1,2.7,1.5,1.3,1.3); finestra(u3,G.p1,-2.9,1.5,1.3,1.2); finestra(u4,G.p1,2.9,1.5,1.3,1.3);
+muro(G.p1,-6,0,-2,0,Y1,H,INT); muro(G.p1,-0.2,0,4,0,Y1,H,INT); muro(G.p1,-1,0.2,-1,4,Y1,H,INT); muro(G.p1,-2,-4,-2,-1,Y1,H,INT); muro(G.p1,1,-4,1,-1,Y1,H,INT);
+function letto(x,z,v){ box(G.p1,1.8,0.38,2.1,x,Y1,z,0xe9e6df); box(G.p1,1.84,0.07,1.25,x,Y1+0.38,z-v*0.42,0x7a8c9c); box(G.p1,2.0,0.95,0.12,x,Y1,z+v*1.1,ROVERE);
+  box(G.p1,0.6,0.12,0.38,x-0.42,Y1+0.38,z+v*0.75,LATTE); box(G.p1,0.6,0.12,0.38,x+0.42,Y1+0.38,z+v*0.75,LATTE); box(G.p1,0.45,0.4,0.4,x+1.25,Y1,z+v*0.85,ROVERE); box(G.p1,2.6,0.03,1.6,x,Y1,z-v*0.6,0xddd8cf); }
+letto(-3.6,2.5,1); letto(1.6,2.5,1); letto(-4.2,-2.6,-1);
+box(G.p1,2.2,2.0,0.6,-4.4,Y1,0.5,LATTE); box(G.p1,2.2,2.0,0.6,2.6,Y1,0.5,LATTE); box(G.p1,0.6,2.0,1.8,-2.45,Y1,-2.6,LATTE);
+box(G.p1,0.75,0.55,1.6,-0.5,Y1,-3.1,LATTE); box(G.p1,0.9,0.8,0.45,0.3,Y1,-1.5,ROVERE);
+
+// cantina (x -6..0, z -5..0), a -3,2 m
+var YC=-3.2;
+pav(G.cant,6,0.2,5,-3,YC-0.2,-2.5,'cemento',3,3);
+parete(G.cant,-6,-5,0,-5,YC,2.4,0,-1,0xaab2bf); parete(G.cant,-6,-5,-6,0,YC,2.4,-1,0,0xaab2bf); parete(G.cant,0,-5,0,0,YC,2.4,1,0,0xaab2bf); parete(G.cant,-6,0,0,0,YC,2.4,0,1,0xaab2bf);
+box(G.cant,2.4,2.1,0.5,-4.2,YC,-4.55,0x39445a); box(G.cant,2.2,1.9,0.06,-4.2,YC+0.1,-4.27,0x4a5770);
+box(G.cant,0.9,1.3,0.7,-1.3,YC+0.4,-4.5,LATTE); cil(G.cant,0.45,1.6,-0.8,YC,-2.6,0xd9dfe8);
+cil(G.cant,0.05,0.7,-1.6,YC+1.7,-4.5,0xc77a3a); cil(G.cant,0.05,0.7,-1.0,YC+1.7,-4.5,0x3a7ac7);
+
+// --- dettagli: riscaldamento, cavi, piscina, irrigazione
+// cantina: collettore con tre sensori di flusso, fili sottili fino al modulo analogico
+box(G.cant,0.16,0.16,1.5,-0.25,YC+1.2,-1.7,0xb9892f);
+ACQ(G.cant,[[-1.3,YC+1.75,-4.2],[-0.25,YC+1.75,-4.2],[-0.25,YC+1.28,-4.2],[-0.25,YC+1.28,-2.4]],0xd9573b,0xffb38a,0.05,3);
+[-2.2,-1.7,-1.2].forEach(function(z){ ACQ(G.cant,[[-0.25,YC+1.3,z],[-0.25,YC+2.4,z]],0xd9573b,0xffb38a,0.04,2,0.8);
+  cil(G.cant,0.09,0.22,-0.25,YC+1.62,z,0xf472b6);
+  tubo(G.cant,[[-0.36,YC+1.73,z],[-0.36,YC+2.25,z],[-0.36,YC+2.25,-4.7],[-3.6,YC+2.25,-4.7],[-3.6,YC+1.6,-4.3]],0xf472b6,0.014); });
+flusso(G.cant,[[-0.36,YC+1.73,-1.7],[-0.36,YC+2.25,-1.7],[-0.36,YC+2.25,-4.7],[-3.6,YC+2.25,-4.7],[-3.6,YC+1.6,-4.3]],0xffc2e4,0.05,3,1.6);
+ETH(G.cant,[[-4.2,YC+2.0,-4.3],[-4.2,YC+2.32,-4.3],[-4.2,YC+2.32,-1],[-1,YC+2.32,-1],[-1,YC+3.1,-1]],3);
+// piano terra: serpentine nel pavimento, rete e potenza
+ACQ(G.pt,serp(-5.6,-0.5,0.5,4.6,0.045,0.5),0xd9573b,0xffb38a,0.03,9,1.5);
+ACQ(G.pt,serp(0.5,4.9,1.0,4.6,0.045,0.5),0xd9573b,0xffb38a,0.03,8,1.5);
+ETH(G.pt,[[-1,0.06,-1],[-0.9,0.06,-2.6],[-0.9,1.0,-2.6]],2);
+ETH(G.pt,[[-1,0.06,-1],[-1,0.06,-0.5],[6.3,0.06,-0.5],[6.3,0.06,4.6],[6.3,1,4.6]]);
+ETH(G.pt,[[-0.9,0.06,-2.6],[-0.9,0.06,-0.6],[-5.75,0.06,-0.6],[-5.75,0.06,1.4],[-5.75,1,1.4]]);
+PWR(G.pt,[[-0.9,1.0,-2.2],[-0.9,2.5,-2.2],[2.6,2.5,-2.2],[2.6,2.5,2.0],[2.6,2.12,2.0]]);
+PWR(G.pt,[[-0.9,2.5,-2.2],[-1.0,2.5,4.5],[-1.0,1.78,4.5]]);
+// piano primo
+ACQ(G.p1,serp(-5.6,-1.4,0.5,3.6,Y1+0.045,0.5),0xd9573b,0xffb38a,0.03,7,1.5);
+ETH(G.p1,[[-1,0.06,-1],[-1,Y1+0.06,-1],[-1.8,Y1+0.06,-2.4],[-1.8,Y1+1,-2.4]],3);
+ETH(G.p1,[[-1.8,Y1+0.06,-2.4],[-1.8,Y1+0.06,-0.5],[-5.75,Y1+0.06,-0.5],[-5.75,Y1+0.06,1],[-5.75,Y1+1,1]]);
+// fuori: rete verso piscina, serra e cancello
+ETH(G.ext,[[0,-0.14,-5.2],[0,-0.14,-7.6],[5.6,-0.14,-7.6],[5.6,-0.14,-11.7],[4,-0.14,-11.7],[4,0.9,-11.72]]);
+ETH(G.ext,[[5.6,-0.14,-7.6],[7.4,-0.14,-7.6],[7.4,-0.14,-11],[7.7,0.9,-11]]);
+ETH(G.ext,[[11.6,-0.14,5.2],[11.6,-0.14,17.4],[5.3,-0.14,17.4],[5.3,0.8,17.8]]);
+// piscina: skimmer, pompa, filtro, sonda del pH, ritorno in vasca
+box(G.ext,0.7,0.35,0.4,2.9,0.02,-10.6,0x2b6fd6); cil(G.ext,0.2,0.4,3.3,0.02,-10.6,0x39445a);
+cil(G.ext,0.38,0.85,4.3,0.02,-10.6,0xd9dfe8); sfera(G.ext,0.38,4.3,0.87,-10.6,0xd9dfe8); box(G.ext,0.3,0.14,0.3,4.3,1.2,-10.6,ANTR);
+cil(G.ext,0.11,0.45,5.2,-0.05,-12.4,0xf472b6);
+ACQ(G.ext,[[1.9,0.1,-11.2],[2.4,0.14,-10.6],[2.9,0.2,-10.6],[4.3,0.2,-10.6],[5.2,0.14,-10.6],[5.2,0.14,-13.7],[1.9,0.14,-13.7],[1.9,0.1,-13.2]],0x2f7fd0,0xbfe6ff,0.06,9,1.4);
+tubo(G.ext,[[5.2,0.4,-12.4],[5.2,0.4,-11.72],[4.2,0.95,-11.72]],0xf472b6,0.014);
+// irrigazione: valvole alla serra, due linee, quattro irrigatori
+box(G.ext,0.6,0.3,0.4,8.3,-0.2,-8.9,0x2b6a8a);
+var IRR1=[[8.3,-0.13,-8.9],[13.2,-0.13,-8.9],[13.2,-0.13,9.5]], IRR2=[[8.3,-0.13,-8.9],[8.3,-0.13,-7.1],[-10,-0.13,-7.1],[-10,-0.13,8]];
+ACQ(G.ext,IRR1,0x2b6a8a,0xbfe6ff,0.05,7); ACQ(G.ext,IRR2,0x2b6a8a,0xbfe6ff,0.05,10);
+[[13.2,-3],[13.2,7],[-10,-1],[-10,7]].forEach(function(p,i){ cil(G.ext,0.07,0.3,p[0],-0.2,p[1],ANTR);
+  var m=new THREE.MeshBasicMaterial({color:lin(0x9bdcff),transparent:true,depthWrite:false,side:THREE.DoubleSide}); m.userData.base=0.22; G.ext.userData.m.push(m);
+  var c=new THREE.Mesh(new THREE.ConeGeometry(1.9,0.7,18,1,true),m); c.rotation.x=Math.PI; c.position.set(p[0],0.45,p[1]); G.ext.add(c); SPRUZZI.push({c:c,f:i*1.7}); });
+// porta del garage vista da dentro, tapparelle sulle vetrate
+var portaPT=boxAlto(G.pt,5.6,2.3,0.08,9,2.3,5,0x565e69);
+TAPP.push({m:boxAlto(G.guscio,4.9,2.3,0.07,-3.3,2.57,5.08,0xc9ced6),f:0},{m:boxAlto(G.guscio,3.5,2.1,0.07,-3.6,5.72,4.08,0xc9ced6),f:2.1},{m:boxAlto(G.guscio,1.7,2.1,0.07,1.6,5.72,4.08,0xc9ced6),f:4});
+
+// --- le schede, grandi, sospese sopra la casa: PCB nero MIAplc con serigrafia e logo
+var SCH=null;
+(function(){ var g=G.schede, Y=14, PX=150, LOGO=new Image(), PCBS=[];
+  function reg(m,base){ m.userData.base=base===undefined?1:base; g.userData.m.push(m); return m; }
+  function met(c,r){ var k='met'+c+'|'+r; if(!g.userData.cache[k]) g.userData.cache[k]=reg(new THREE.MeshStandardMaterial({color:lin(c),metalness:0.92,roughness:r||0.28,transparent:true})); return g.userData.cache[k]; }
+  function pz(geo,m,x,y,z){ var me=new THREE.Mesh(geo,m); me.position.set(x,y,z); me.castShadow=me.receiveShadow=true; g.add(me); return me; }
+  function b(w,h,d,x,y,z,c,em){ return box(g,w,h,d,x,Y+y,z,c,1,em); }
+  function bm(w,h,d,x,y,z,c,r){ return pz(new THREE.BoxGeometry(w,h,d),met(c,r),x,Y+y+h/2,z); }
+  function cm(r,h,x,y,z,c,ro){ return pz(new THREE.CylinderGeometry(r,r,h,16),met(c,ro),x,Y+y+h/2,z); }
+  function c(r,h,x,y,z,col,em){ return cil(g,r,h,x,Y+y,z,col,em); }
+  function ridis(p){ var x=p.cv.getContext('2d'), W=p.W, D=p.D, w=p.cv.width, h=p.cv.height;
+    var k={ X:function(v){return (v+W/2)*PX}, Z:function(v){return (v+D/2)*PX},
+      txt:function(s,a,z,dim,col,al){ x.font='600 '+Math.round(dim*PX)+'px ui-monospace,Consolas,monospace'; x.fillStyle=col||'#e8f1ff'; x.textAlign=al||'center'; x.textBaseline='middle'; x.fillText(s,k.X(a),k.Z(z)); },
+      pad:function(a,z,r,col){ x.fillStyle=col||'#c9a23a'; x.beginPath(); x.arc(k.X(a),k.Z(z),r*PX,0,6.3); x.fill(); },
+      tr:function(pts,sp){ x.strokeStyle='#17487f'; x.lineWidth=(sp||0.03)*PX; x.lineJoin='round'; x.beginPath(); pts.forEach(function(q,i){ x[i?'lineTo':'moveTo'](k.X(q[0]),k.Z(q[1])); }); x.stroke(); },
+      ret:function(a,z,lw,ld,col){ x.strokeStyle=col||'rgba(232,241,255,.75)'; x.lineWidth=2; x.strokeRect(k.X(a-lw/2),k.Z(z-ld/2),lw*PX,ld*PX); },
+      logo:function(a,z,dim){ if(LOGO.complete&&LOGO.naturalWidth) x.drawImage(LOGO,k.X(a-dim/2),k.Z(z-dim/2),dim*PX,dim*PX); } };
+    x.fillStyle='#0b0f15'; x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(40,95,170,.13)'; x.lineWidth=1; for(var i=-h;i<w;i+=9){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+h,h); x.stroke(); }
+    x.strokeStyle='rgba(63,182,255,.35)'; x.lineWidth=3; x.strokeRect(6,6,w-12,h-12);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){ var a=q[0]*(W/2-0.22), z=q[1]*(D/2-0.22); k.pad(a,z,0.13); k.pad(a,z,0.075,'#04060a'); });
+    p.f(k); p.t.needsUpdate=true; }
+  function pcb(W,D,X,Z,f){ var cv=document.createElement('canvas'); cv.width=W*PX; cv.height=D*PX; var t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.anisotropy=8;
+    var top=reg(new THREE.MeshStandardMaterial({map:t,roughness:0.5,metalness:0.15,transparent:true})), lato=mat(g,0x0a0d12,1);
+    pz(new THREE.BoxGeometry(W,0.09,D),[lato,lato,top,lato,lato,lato],X,Y+0.045,Z); var p={cv:cv,t:t,W:W,D:D,f:f}; PCBS.push(p); ridis(p); }
+  LOGO.onload=function(){ PCBS.forEach(ridis); }; LOGO.src='logo.png';
+  var H0=0.09, VERDE=0x2fae4e, ARG=0xd5d9df, ORO=0xd4a83a, NERO=0x14181f;
+  // morsetto a vite: fuori = +1 se guarda il bordo davanti, -1 se guarda il bordo dietro. I fori per i fili stanno sul lato esterno.
+  function mors(n,x0,z,passo,X,fuori){ var w=n*passo, xc=X+x0+w/2-passo/2; b(w,0.36,0.44,xc,H0,z,VERDE); b(w,0.12,0.2,xc,H0+0.36,z-fuori*0.12,0x279443);
+    for(var i=0;i<n;i++){ var x=X+x0+i*passo; cm(0.07,0.03,x,H0+0.36,z+fuori*0.08,ARG,0.35); b(0.1,0.012,0.022,x,H0+0.39,z+fuori*0.08,0x2a2f38); b(passo*0.55,0.15,0.02,x,H0+0.05,z+fuori*0.225,0x0a0d12); } }
+  // modulo radio: verso = [dx,dz] è il lato dove sta l'antenna stampata, che deve guardare il bordo della scheda
+  function modulo(x,z,X,verso){ var lx=verso[0]!==0, L=1.06, W=0.78; b(lx?L:W,0.05,lx?W:L,X+x,H0,z,0x12161d);
+    bm(lx?0.7:0.68,0.1,lx?0.68:0.7,X+x-verso[0]*0.16,H0+0.05,z-verso[1]*0.16,ARG,0.32);
+    for(var i=0;i<4;i++) b(lx?0.035:0.5,0.012,lx?0.5:0.035,X+x+verso[0]*(0.27+i*0.07),H0+0.05,z+verso[1]*(0.27+i*0.07),ORO); }
+  function tasto(x,z,X){ bm(0.17,0.08,0.17,X+x,H0,z,ARG,0.4); c(0.05,0.05,X+x,H0+0.08,z,NERO); }
+  function elettr(x,z,X,r){ c(r,0.32,X+x,H0,z,0x1d232c); cm(r*0.92,0.02,X+x,H0+0.32,z,ARG,0.3); }
+  // presa di rete sul bordo: la bocca guarda fuori (lato = +1 destra, -1 sinistra)
+  function rj45(x,z,X,lato){ bm(0.7,0.5,0.62,X+x,H0,z,ARG,0.3); b(0.02,0.34,0.46,X+x+lato*0.355,H0+0.05,z,0x06080c); b(0.02,0.05,0.07,X+x+lato*0.355,H0+0.42,z-0.2,0x39ff88,0x1fae55); b(0.02,0.05,0.07,X+x+lato*0.355,H0+0.42,z+0.2,0xffc24a,0xa8741a); return [X+x+lato*0.36,Y+H0+0.2,z]; }
+  // antenna esterna: connettore dorato sul bordo, snodo e stilo verticale fuori dalla scheda
+  function antenna(xb,z,X,lato,h){ var s=cm(0.075,0.36,X+xb+lato*0.08,H0+0.02,z,ORO,0.3); s.rotation.z=Math.PI/2; s.position.y=Y+H0+0.1;
+    b(0.2,0.2,0.2,X+xb+lato*0.36,H0,z,NERO); c(0.06,h,X+xb+lato*0.36,H0+0.2,z,0x1d232c); c(0.075,0.1,X+xb+lato*0.36,H0+0.2+h,z,NERO); }
+  var tr=tela2(function(x,n){ x.fillStyle='#1c58c4'; x.fillRect(0,0,n,n); x.fillStyle='#eaf2ff'; x.font='700 30px sans-serif'; x.textAlign='center'; x.fillText('MIA-R10',n/2,60); x.font='500 22px sans-serif'; x.fillText('10A 250V~',n/2,110); x.fillText('10A 30V⎓',n/2,145); x.fillText('5V DC',n/2,200); },256);
+  var relTop=reg(new THREE.MeshStandardMaterial({map:tr,roughness:0.4,transparent:true})), relLato=mat(g,0x1c58c4,1), i;
+
+  // 1) modulo 8 ingressi + 8 relè, con Ethernet e RS485 (6,4 x 4,0)
+  var X=-3.4, RX=function(i){return -2.3+i*0.62}, OX=function(i){return -1.2+i*0.38}, IX=function(i){return -1.875+i*0.25};
+  pcb(6.4,4.0,X,0,function(k){
+    for(var i=0;i<8;i++){ k.ret(RX(i),-0.95,0.54,0.8); k.txt('RL'+(i+1),RX(i)-0.09,-0.4,0.085,'#3fb6ff');
+      k.tr([[RX(i),-0.55],[RX(i),-0.25],[OX(i),-0.1],[OX(i),0.05]]); k.tr([[OX(i),0.75],[OX(i),1.02],[IX(i),1.2],[IX(i),1.28]],0.02);
+      k.txt('IN'+(i+1),IX(i),1.4,0.07); }
+    ['COM','COM','GND','GND','5V','5V','24V','24V'].forEach(function(s,i){ k.txt(s,0.125+i*0.25,1.4,0.055,'#9fb4d0'); });
+    k.txt('A',2.35,1.4,0.07); k.txt('B',2.6,1.4,0.07); k.txt('RS485',2.475,1.24,0.075,'#3fb6ff'); k.txt('ETH',2.72,-0.5,0.085,'#3fb6ff'); k.txt('USB',-2.6,1.58,0.065);
+    k.txt('ANT',-2.8,-0.12,0.065,'#3fb6ff'); k.txt('BOOT',-2.95,0.98,0.05); k.txt('RST',-2.6,0.98,0.05);
+    k.logo(-1.72,0.4,0.52); k.txt('MIAplc',2.32,0.56,0.16,'#ffffff'); k.txt('IO-8DI8RO',2.32,0.78,0.08,'#3fb6ff'); k.txt('ETH · RS485',2.32,0.93,0.065,'#9fb4d0');
+    k.tr([[-2.3,0.8],[-2.3,0.88],[-1.25,0.88]],0.025); k.tr([[2.72,0.28],[2.72,0.36],[1.75,0.36],[1.75,0.2]],0.025); });
+  for(i=0;i<8;i++){
+    pz(new THREE.BoxGeometry(0.5,0.52,0.76),[relLato,relLato,relTop,relLato,relLato,relLato],X+RX(i),Y+H0+0.26,-0.95);
+    mors(3,RX(i)-0.17,-1.72,0.17,X,-1);
+    b(0.07,0.04,0.07,X+RX(i)+0.16,H0,-0.4,0xff5a4a,0xa82a20);
+    b(0.2,0.1,0.27,X+OX(i),H0,0.2,NERO); b(0.2,0.1,0.27,X+OX(i),H0,0.6,NERO); b(0.1,0.035,0.05,X+OX(i),H0,0.9,NERO); b(0.07,0.04,0.07,X+OX(i),H0,1.08,0x39ff88,0x1fae55); }
+  modulo(-2.6,0.4,X,[-1,0]); antenna(-3.2,-0.3,X,-1,1.5);
+  mors(8,IX(0),1.72,0.25,X,1); mors(8,0.125,1.72,0.25,X,1); mors(2,2.35,1.72,0.25,X,1);
+  var ethA=rj45(2.78,-0.05,X,1); bm(0.32,0.11,0.26,X-2.6,H0,1.85,ARG,0.3); tasto(-2.95,1.15,X); tasto(-2.6,1.15,X);
+  b(0.38,0.2,0.38,X+2.8,H0,-1.05,0x3a3f48); elettr(2.6,-1.5,X,0.14);
+
+  // 2) controllore ESP32-P4 (3,6 x 2,8)
+  X=2.2;
+  pcb(3.6,2.8,X,0,function(k){ k.ret(-0.2,-0.15,0.72,0.72); k.logo(0.05,0.62,0.5); k.txt('MIAplc',0.98,0.52,0.14,'#ffffff'); k.txt('CPU-P4',0.98,0.71,0.075,'#3fb6ff');
+    k.txt('ETH',-0.9,-0.45,0.07,'#3fb6ff'); k.txt('USB',-1.0,0.4,0.065); k.txt('USB-C',-1.2,1.0,0.055); k.txt('DSI',0.45,0.98,0.06); k.txt('CSI',1.05,0.98,0.06); k.txt('BOOT',-0.62,0.9,0.05); k.txt('RST',-0.3,0.9,0.05); k.txt('ANT',1.5,0.36,0.06,'#3fb6ff');
+    for(var i=0;i<20;i++){ k.pad(-1.14+i*0.12,-1.21,0.03); k.pad(-1.14+i*0.12,-1.09,0.03); }
+    k.tr([[-0.2,-0.5],[-0.2,-0.8],[-0.6,-1.0]]); k.tr([[-0.56,-0.3],[-0.75,-0.3],[-0.75,-0.72],[-1.05,-0.72]],0.02); k.tr([[0.16,-0.3],[0.67,-0.3]],0.02); });
+  b(0.66,0.07,0.66,X-0.2,H0,-0.15,0x1b1f26); bm(0.4,0.012,0.4,X-0.2,H0+0.07,-0.15,0x3a4150,0.5);
+  b(2.44,0.09,0.24,X,H0,-1.15,0x0c0e12); for(i=0;i<20;i++){ cm(0.018,0.26,X-1.14+i*0.12,H0,-1.21,ORO,0.3); cm(0.018,0.26,X-1.14+i*0.12,H0,-1.09,ORO,0.3); }
+  var ethB=rj45(-1.42,-0.45,X,-1);
+  bm(0.6,0.26,0.5,X-1.48,H0,0.4,ARG,0.3); bm(0.6,0.26,0.5,X-1.48,H0+0.28,0.4,ARG,0.3); b(0.02,0.16,0.4,X-1.785,H0+0.05,0.4,0x06080c); b(0.02,0.16,0.4,X-1.785,H0+0.33,0.4,0x06080c);
+  bm(0.32,0.11,0.26,X-1.2,H0,1.25,ARG,0.3); modulo(1.2,-0.3,X,[1,0]); antenna(1.8,0.36,X,1,1.5);
+  b(0.5,0.08,0.13,X+0.45,H0,1.2,0xe9e4d8); b(0.5,0.02,0.05,X+0.45,H0+0.08,1.24,0x5a3d28); b(0.5,0.08,0.13,X+1.05,H0,1.2,0xe9e4d8); b(0.5,0.02,0.05,X+1.05,H0+0.08,1.24,0x5a3d28);
+  tasto(-0.62,1.1,X); tasto(-0.3,1.1,X); elettr(-0.78,0.1,X,0.11); b(0.07,0.04,0.07,X-0.95,H0,0.75,0x22d3ee,0x118a9c); b(0.07,0.04,0.07,X-0.8,H0,0.75,0x39ff88,0x1fae55);
+  // cavo di rete tra modulo e controllore: spina dentro ogni presa
+  b(0.3,0.24,0.34,ethA[0]+0.13,H0+0.08,ethA[2],0xdfe8f2); b(0.3,0.24,0.34,ethB[0]-0.13,H0+0.08,ethB[2],0xdfe8f2);
+  var patch=[[ethA[0]+0.28,ethA[1],ethA[2]],[ethA[0]+0.4,ethA[1],ethA[2]-0.1],[ethB[0]-0.4,ethB[1],ethB[2]+0.1],[ethB[0]-0.28,ethB[1],ethB[2]]]; tubo(g,patch,0x1b9fd0,0.06);
+
+  // 3) sensore ambiente (2,2 x 2,2)
+  X=5.9;
+  pcb(2.2,2.2,X,0,function(k){ k.logo(-0.52,0.1,0.48); k.txt('MIAplc',0.58,-0.06,0.09,'#ffffff'); k.txt('SENS',0.58,0.06,0.06,'#3fb6ff'); k.txt('GAS',0.5,0.92,0.065); k.txt('T/RH',-0.6,0.52,0.06); k.ret(-0.6,0.75,0.34,0.34);
+    k.txt('BAT',-0.72,-0.5,0.055); k.txt('RST',0.75,-0.52,0.05); k.txt('ANT',0.8,0.12,0.055,'#3fb6ff'); });
+  b(0.62,0.05,0.8,X,H0,-0.6,0x12161d); bm(0.56,0.09,0.5,X,H0+0.05,-0.47,ARG,0.32); for(i=0;i<3;i++) b(0.4,0.012,0.03,X,H0+0.05,-0.94+i*0.06,ORO);
+  c(0.3,0.06,X+0.5,H0,0.5,0xd9812e); cm(0.26,0.34,X+0.5,H0+0.06,0.5,ARG,0.25); c(0.2,0.015,X+0.5,H0+0.4,0.5,0x3a3f48);
+  b(0.22,0.09,0.22,X-0.6,H0,0.75,LATTE); c(0.04,0.01,X-0.6,H0+0.09,0.75,NERO); b(0.3,0.16,0.2,X-0.72,H0,-0.75,0xf1ede2); tasto(0.75,-0.72,X); b(0.07,0.04,0.07,X+0.75,H0,-0.35,0xf472b6,0xa33b78);
+  antenna(1.1,0.3,X,1,0.9);
+
+  // 4) pannello, in piedi e inclinato, con la stanza sullo schermo
+  var sc=document.createElement('canvas'); sc.width=800; sc.height=500; var st=new THREE.CanvasTexture(sc); st.encoding=THREE.sRGBEncoding; st.anisotropy=8;
+  var sm=reg(new THREE.MeshBasicMaterial({map:st,transparent:true,toneMapped:false}));
+  var P=new THREE.Group(); P.position.set(-1.3,Y+1.35,-4.3); P.rotation.x=0.95; g.add(P);
+  function pp(me){ P.add(me); return me; }
+  var sco=pp(box(g,4.6,0.22,3.3,0,-0.11,0,0x14171c)); sco.position.set(0,0,0); pp(bm(4.6,0.02,3.3,0,-0.02,0,0x1a1d23,0.25)).position.set(0,0.115,0);
+  var sch=new THREE.Mesh(new THREE.PlaneGeometry(4.16,2.6),sm); sch.rotation.x=-Math.PI/2; sch.position.set(0,0.13,-0.15); P.add(sch);
+  pp(box(g,0.5,0.1,1.6,-1.2,0,0,0x23272e)).position.set(-1.2,-0.3,1.0); pp(box(g,0.5,0.1,1.6,1.2,0,0,0x23272e)).position.set(1.2,-0.3,1.0);
+  var lg=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.24),reg(new THREE.MeshBasicMaterial({map:new THREE.TextureLoader().load('logo.png',function(t){t.encoding=THREE.sRGBEncoding}),transparent:true,toneMapped:false}))); lg.rotation.x=-Math.PI/2; lg.position.set(0,0.13,1.4); P.add(lg);
+  SCH=function(foto){ var x=sc.getContext('2d'), d=new Date(), z=function(n){return (n<10?'0':'')+n};
+    x.fillStyle='#e7eaee'; x.fillRect(0,0,800,500); x.fillStyle='#333d4d'; x.fillRect(0,0,800,54);
+    x.fillStyle='#4a5568'; x.fillRect(12,10,44,34); x.fillStyle='#fff'; x.font='700 22px system-ui,sans-serif'; x.textBaseline='middle'; x.textAlign='center'; x.fillText('☰',34,28); x.textAlign='left'; x.fillText(T('SOGGIORNO'),72,28);
+    x.fillStyle='#2e9d5b'; x.fillRect(470,14,180,26); x.fillStyle='#fff'; x.font='500 13px ui-monospace,Consolas,monospace'; x.fillText(T('Nessuna segnalazione'),480,28,164); x.fillStyle='#d5dbe6'; x.textAlign='right'; x.font='500 14px ui-monospace,Consolas,monospace'; x.fillText(z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+'  '+z(d.getHours())+':'+z(d.getMinutes()),788,28);
+    x.fillStyle='#0b1424'; x.fillRect(12,66,476,380); if(foto) x.drawImage(foto,12,66,476,380); x.strokeStyle='#b9c0cb'; x.strokeRect(12.5,66.5,476,380);
+    [[150,220,'L1',1],[310,190,'L2',0],[240,360,'L3',0]].forEach(function(q){ x.beginPath(); x.arc(q[0],q[1],20,0,6.3); x.fillStyle=q[3]?'#f5c63a':'#5b6472'; x.fill(); x.lineWidth=3; x.strokeStyle='#fff'; x.stroke(); x.fillStyle=q[3]?'#3a2b00':'#fff'; x.font='700 14px ui-monospace,Consolas,monospace'; x.textAlign='center'; x.fillText(q[2],q[0],q[1]+1); });
+    function cas(y,h,t){ x.fillStyle='#f7f8fa'; x.fillRect(500,y,288,h); x.strokeStyle='#b9c0cb'; x.lineWidth=1; x.strokeRect(500.5,y+0.5,288,h); x.fillStyle='#5a6474'; x.font='600 12px ui-monospace,Consolas,monospace'; x.textAlign='left'; x.fillText(T(t),512,y+16); }
+    function riga(y,a,v){ x.fillStyle='#1c232e'; x.font='500 15px system-ui,sans-serif'; x.textAlign='left'; x.fillText(T(a),512,y); x.font='600 18px ui-monospace,Consolas,monospace'; x.textAlign='right'; x.fillText(v,776,y); }
+    function tasto2(xx,y,w,t,col){ x.fillStyle=col||'#dfe3e9'; x.fillRect(xx,y,w,34); x.strokeStyle='#9aa3b1'; x.strokeRect(xx+0.5,y+0.5,w,34); x.fillStyle=col?'#fff':'#1c232e'; x.font='600 14px system-ui,sans-serif'; x.textAlign='center'; x.fillText(T(t),xx+w/2,y+18,w-8); }
+    cas(66,124,'CLIMA'); riga(102,'Temperatura','21,4 °C'); riga(132,'Umidità','48 %'); riga(162,'Gas','OK');
+    cas(200,124,'TAPPARELLA · 40 %'); tasto2(512,226,84,'▲ Su'); tasto2(602,226,84,'■'); tasto2(692,226,84,'▼ Giù'); x.fillStyle='#cfd5dd'; x.fillRect(512,276,264,14); x.fillStyle='#1f6fd1'; x.fillRect(512,276,106,14);
+    cas(334,112,'SCENARI'); tasto2(512,362,128,'Cinema','#1f6fd1'); tasto2(648,362,128,'Esco di casa');
+    x.fillStyle='#c9cfd8'; x.fillRect(0,456,800,44); ['Stanza','Luci','Tapparelle','Clima','Allarmi'].forEach(function(t,i){ if(!i){ x.fillStyle='#333d4d'; x.fillRect(0,456,160,44); } x.fillStyle=i?'#3a4453':'#fff'; x.font='600 14px system-ui,sans-serif'; x.textAlign='center'; x.fillText(T(t),80+i*160,479,150); });
+    st.needsUpdate=true; };
+  SCH(null);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ PCBS.forEach(ridis); });
+})();
+
+// --- arredo e dettagli in più
+function sedia(g,x,y,z,v){ box(g,0.42,0.05,0.42,x,y+0.42,z,LATTE); box(g,0.42,0.45,0.05,x,y+0.45,z+v*0.2,LATTE); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){ cil(g,0.02,0.42,x+q[0]*0.17,y,z+q[1]*0.17,ANTR); }); }
+function ruota(g,x,y,z){ var m=cil(g,0.33,0.24,x,y,z,0x14181f); m.rotation.z=Math.PI/2; m.position.y=y; }
+sedia(G.pt,2.6,0,3.3,-1); sedia(G.pt,3.8,0,3.3,-1); sedia(G.pt,2.6,0,4.7,1); sedia(G.pt,3.8,0,4.7,1);
+[[2.4,3.65],[4.0,3.65],[2.4,4.35],[4.0,4.35]].forEach(function(q){ cil(G.pt,0.035,0.72,q[0],0,q[1],ANTR); });
+box(G.pt,0.25,0.6,0.95,-1.9,0,4.2,TESS); box(G.pt,0.5,0.14,0.45,-3.5,0.42,4.2,0x6f8fb5); box(G.pt,0.9,0.02,0.6,-3.3,0.3,2.7,0x14181f);
+box(G.pt,0.6,0.02,0.42,3.3,0.935,0.5,0x9aa3ad); cil(G.pt,0.02,0.3,3.3,0.93,0.25,0xc9ced6); box(G.pt,0.6,0.05,0.5,5.3,2.1,1.5,0x14181f);
+box(G.pt,0.38,0.42,0.55,-0.5,0,-1.5,LATTE); box(G.pt,0.9,2.0,0.9,1.45,0,-1.55,0xbfe3f2,0.25); box(G.pt,0.5,0.03,0.3,-0.3,0.8,-4.6,LATTE);
+box(G.pt,0.5,0.3,0.03,-4,0.8,-4.55,0x14181f); cil(G.pt,0.18,0.3,-5.5,0,-0.6,LATTE); sfera(G.pt,0.36,-5.5,0.7,-0.6,0x4f9a68);
+[[-0.95,-1.4],[0.95,-1.4],[-0.95,1.4],[0.95,1.4]].forEach(function(q){ ruota(G.pt,9+q[0],0.33,2+q[1]); });
+box(G.pt,1.2,1.9,0.5,11.2,0,-0.5,0x7a8597); box(G.pt,0.5,0.9,1.6,6.6,0,0.3,0xb08a5e);
+luce(G.pt,-3.3,2.2,2.7,0xffd9a0,0.9); luce(G.pt,2.6,1.7,2.0,0xffe2b0,0.9); luce(G.pt,-3.6,2.2,-2.8,0xffd9a0,0.6); luce(G.pt,9,2.3,2,0xdfe8ff,0.5);
+// piano primo
+[[-3.6,2.5,1],[1.6,2.5,1],[-4.2,-2.6,-1]].forEach(function(q){ cil(G.p1,0.1,0.2,q[0]+1.25,Y1+0.4,q[1]+q[2]*0.85,LUCE,EM); luce(G.p1,q[0]+0.6,Y1+1.6,q[1],0xffd9a0,0.55,6); });
+box(G.p1,0.38,0.42,0.55,0.4,Y1,-3.4,LATTE); box(G.p1,0.9,2.0,0.9,-1.35,Y1,-1.6,0xbfe3f2,0.25); box(G.p1,1.3,0.74,0.6,-4.9,Y1,-0.6,LATTE); box(G.p1,0.45,0.45,0.45,-4.9,Y1,-1.3,ANTR);
+luce(G.cant,-3,YC+2.1,-2.5,0xdfe8ff,0.8,7);
+// fuori: bordo vasca, scaletta, terrazza, luci del vialetto
+[[-2,-9.85,8.6,0.3],[-2,-14.15,8.6,0.3]].forEach(function(q){ box(G.ext,q[2],0.06,q[3],q[0],0.02,q[1],LATTE); }); box(G.ext,0.3,0.06,4.6,-6.15,0.02,-12,LATTE); box(G.ext,0.3,0.06,4.6,2.15,0.02,-12,LATTE);
+cil(G.ext,0.03,0.7,-5.7,0,-13.6,0xc9ced6); cil(G.ext,0.03,0.7,-5.2,0,-13.6,0xc9ced6);
+pav(G.ext,6.4,0.1,3,-2.8,-0.2,6.6,'doghe',3,3); box(G.ext,1.4,0.06,0.8,-3.6,0.4,6.8,ROVERE); box(G.ext,1.2,0.4,0.1,-3.6,-0.1,6.8,ANTR);
+box(G.ext,0.7,0.3,1.8,-1.2,-0.1,6.8,LATTE); box(G.ext,0.7,0.3,1.8,-0.3,-0.1,6.8,LATTE);
+[[5.2,7],[5.2,10],[5.2,13],[9.8,7],[9.8,10],[9.8,13]].forEach(function(q){ cil(G.ext,0.05,0.5,q[0],-0.2,q[1],ANTR); cil(G.ext,0.08,0.1,q[0],0.3,q[1],LUCE,EM); });
+luce(G.ext,7.5,0.8,10,0xffd9a0,0.5,9); luce(G.ext,-2,0.6,-12,0x7fe8ff,0.7,9);
+
+// --- dispositivi: sempre accesi, senza ombre
+var COL={plc:0x22d3ee,io:0x4ade80,hmi:0xfbbf24,sens:0xf472b6,gw:0xa78bfa}, DEV=[];
+function dev(tipo,g,zona,x,y,z){
+  var geo=tipo==='sens'?new THREE.SphereGeometry(0.15,12,10):new THREE.BoxGeometry(tipo==='hmi'?0.55:0.45,tipo==='hmi'?0.36:0.3,0.1);
+  var m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:lin(COL[tipo]),transparent:true})); m.position.set(x,y,z); g.add(m);
+  DEV.push({m:m,g:g,zona:zona,tipo:tipo}); return m;
+}
+dev('plc',G.cant,'cant',-5.0,YC+1.45,-4.2); dev('io',G.cant,'cant',-4.3,YC+1.45,-4.2); dev('io',G.cant,'cant',-3.6,YC+1.45,-4.2); dev('sens',G.cant,'cant',-3,YC+2.2,-2);
+dev('io',G.pt,'garage',6.4,1.0,4.6).rotation.y=Math.PI/2; dev('sens',G.pt,'garage',9,2.3,2); dev('hmi',G.pt,'garage',0.5,1.0,4.84);
+dev('io',G.pt,'pt',-0.84,1.0,-2.2).rotation.y=Math.PI/2; dev('io',G.pt,'pt',-0.84,1.0,-3.0).rotation.y=Math.PI/2; dev('gw',G.pt,'pt',4.6,1.0,-0.84);
+dev('hmi',G.pt,'pt',-5.84,1.0,1.4).rotation.y=Math.PI/2; dev('hmi',G.pt,'pt',0.16,1.0,3.4).rotation.y=Math.PI/2; dev('hmi',G.pt,'pt',-5.84,1.0,-2).rotation.y=Math.PI/2;
+[[-3.2,2.6],[3,2.8],[-3.6,-2.4],[0.5,-2.6]].forEach(function(p){ dev('sens',G.pt,'pt',p[0],2.3,p[1]); });
+dev('io',G.p1,'p1',-1.84,Y1+1.0,-2).rotation.y=Math.PI/2; dev('io',G.p1,'p1',-1.84,Y1+1.0,-2.8).rotation.y=Math.PI/2;
+dev('hmi',G.p1,'p1',-5.84,Y1+1.0,1).rotation.y=Math.PI/2; dev('hmi',G.p1,'p1',3.84,Y1+1.0,1.2).rotation.y=Math.PI/2; dev('hmi',G.p1,'p1',-5.84,Y1+1.0,-1).rotation.y=Math.PI/2;
+[[-3.6,2],[1.6,2],[-4.2,-2],[-0.5,-2.4]].forEach(function(p){ dev('sens',G.p1,'p1',p[0],Y1+2.3,p[1]); });
+dev('io',G.ext,'piscina',4,1.45,-11.75); dev('io',G.ext,'piscina',4,0.95,-11.75); dev('sens',G.ext,'piscina',5.2,0.5,-12.4);
+dev('io',G.ext,'serra',7.75,0.9,-11).rotation.y=Math.PI/2; dev('sens',G.ext,'serra',10,1.35,-11); dev('sens',G.ext,'serra',10,0.5,-11.9);
+
+// --- le tappe del giro: dove guarda la camera, cosa si vede, cosa si evidenzia
+var TAPPE=[
+ {nome:'Esempio · domotica', tit:'Una villa di 200 m², un solo MIAplc', txt:'Un controllore, dieci moduli, un sensore per ambiente e un pannello per stanza. Scorri per entrare.', pt:[],
+  t:[1,1.4,1], d:40, az:32, el:22, vedi:['terra','ext','guscio'], zone:[], et:[]},
+ {nome:'I componenti', tit:'Quattro schede, tutta la casa', txt:'Schede già pronte: ci carichi MIAplc e lavorano insieme.',
+  pt:[['plc','Controllore ESP32-P4 · 50 $'],['io','Modulo 8 ingressi + 8 relè · 50 $'],['sens','Sensore ambiente · 30 $'],['hmi','Pannello touch · 80 $']],
+  t:[0,14.4,-1.4], d:16, az:10, el:50, dm:1.35, vedi:['schede'], zone:[],
+  et:[['Modulo 8 ingressi + 8 relè','io',[-3.4,14.9,-1.9]],['Controllore ESP32-P4','plc',[2.2,14.8,-1.3]],['Sensore ambiente','sens',[5.9,14.8,-1.1]],['Pannello touch','hmi',[-1.3,16.4,-5.3]]]},
+ {nome:'01 · Cantina', tit:"L'armadio e la caldaia", txt:"I cavi di tutta la casa partono da qui. Il collettore manda l'acqua calda alle serpentine dei pavimenti.",
+  pt:[['plc','Controllore'],['io','Modulo 1: caldaia, pompa, valvole'],['io','Modulo analogico: temperature, pressione, flussi'],['sens','Tre sensori di flusso sul collettore']],
+  t:[-3,-2.3,-2.8], d:11.5, az:62, el:34, vedi:['cant'], zone:['cant'],
+  et:[['Controllore ESP32-P4','plc',[-5.0,YC+1.45,-4.2]],['Modulo 1 + analogico','io',[-3.9,YC+1.45,-4.2]],['Caldaia','hmi',[-1.3,YC+1.9,-4.5]],['Sensori di flusso','sens',[-0.25,YC+1.75,-1.7]]]},
+ {nome:'02 · Garage', tit:'Basculante e luci', txt:'Un modulo comanda la basculante e, con lo stesso cavo, il cancello.',
+  pt:[['io','Modulo 6: basculante, luce, cancello'],['sens','Sensore: se sale il gas, apre e avvisa'],['hmi','Pannello da 8" all\'ingresso']],
+  t:[8.5,0.6,2], d:13, az:205, el:38, vedi:['terra','ext','pt'], zone:['garage'],
+  et:[['Modulo 6','io',[6.4,1,4.6]],['Sensore','sens',[9,2.3,2]],['Pannello 8"','hmi',[0.5,1,4.84]]]},
+ {nome:'03 · Piano terra', tit:'Soggiorno, cucina, studio', txt:"Nel pavimento le serpentine del riscaldamento. Nel corridoio la derivazione del piano, che lavora anche da sola.",
+  pt:[['io','Modulo 2: otto circuiti luce'],['io','Modulo 3: quattro tapparelle'],['hmi','Un pannello per stanza'],['sens','Un sensore senza fili per stanza'],['gw','Gateway radio (in arrivo)']],
+  t:[-0.5,0.5,0.3], d:17, az:285, el:50, vedi:['terra','ext','pt'], zone:['pt','garage'],
+  et:[['Derivazione: moduli 2 e 3','io',[-0.84,1,-2.6]],['Pannello 10"','hmi',[-5.84,1,1.4]],['Pannello cucina','hmi',[0.16,1,3.4]],['Sensore','sens',[3,2.3,2.8]],['Gateway radio','gw',[4.6,1,-0.84]],['Serpentina','hmi',[-3,0.1,1.2]]]},
+ {nome:'04 · Piano primo', tit:'Le camere', txt:'Stessa idea al piano di sopra: una derivazione nel corridoio, un pannello da 7" per camera.',
+  pt:[['io','Modulo 4: luci del piano'],['io','Modulo 5: tapparelle del piano'],['hmi','Tre pannelli da 7"']],
+  t:[-1,3.5,0], d:15, az:365, el:52, vedi:['terra','ext','pt','p1'], zone:['p1'],
+  et:[['Derivazione: moduli 4 e 5','io',[-1.84,Y1+1,-2.4]],['Pannello 7"','hmi',[-5.84,Y1+1,1]],['Pannello 7"','hmi',[3.84,Y1+1,1.2]],['Sensore','sens',[1.6,Y1+2.3,2]]]},
+ {nome:'05 · Ingresso', tit:'Cancello e tapparelle', txt:'Il cancello si apre da ogni pannello. Le tapparelle seguono orari e scenari.',
+  pt:[['io','Dal modulo 6: motore, lampeggiante, fotocellula']],
+  t:[1.5,1.2,15], d:17, az:412, el:20, vedi:['terra','ext','guscio'], zone:[], et:[['Cancello: dal modulo 6','io',[5.3,1.0,17.8]]]},
+ {nome:'06 · Piscina', tit:'Pompa, filtro, pH', txt:"L'acqua esce dalla vasca, passa da pompa e filtro, la sonda misura il pH e torna in vasca.",
+  pt:[['io','Modulo 7: pompa, dosaggio, copertura, luci'],['io','Modulo analogico per le sonde'],['sens','Sonda su RS485: temperatura e pH']],
+  t:[1.5,0.3,-11.5], d:14, az:500, el:36, vedi:['terra','ext','guscio'], zone:['piscina'],
+  et:[['Modulo 7 + analogico','io',[4,1.45,-11.75]],['Sonda pH','sens',[5.2,0.4,-12.4]],['Pompa','hmi',[2.9,0.4,-10.6]],['Filtro','hmi',[4.3,1.3,-10.6]]]},
+ {nome:'07 · Serra e giardino', tit:'Irrigazione e aria', txt:'La serra apre quando fa caldo e irriga quando la terra è asciutta. Le stesse valvole servono il giardino.',
+  pt:[['io','Modulo 8: valvole, ventola, finestra'],['sens','Sensore dell\'aria, senza fili'],['sens','Sonda del terreno su RS485']],
+  t:[10,0.8,-10.6], d:12, az:575, el:30, vedi:['terra','ext','guscio'], zone:['serra'],
+  et:[['Modulo 8','io',[7.75,0.9,-11]],['Sensore','sens',[10,1.35,-11]],['Sonda terreno','sens',[10,0.5,-11.9]],['Valvole','hmi',[8.3,0.1,-8.9]]]},
+ {nome:'08 · Tutto insieme', tit:'1 controllore, 10 moduli, 7 pannelli, 16 sensori', txt:'Ogni punto acceso è un dispositivo. Sotto trovi i pannelli e l\'elenco del materiale.', pt:[],
+  t:[1,1.6,-1], d:38, az:675, el:44, vedi:['terra','ext','pt','p1'], zone:['cant','garage','pt','p1','piscina','serra'], et:[]}
+];
+function posa(o,p){ var a=p.az*Math.PI/180, e=p.el*Math.PI/180;
+  o.position.set(p.t[0]+p.d*Math.cos(e)*Math.sin(a), p.t[1]+p.d*Math.sin(e), p.t[2]+p.d*Math.cos(e)*Math.cos(a)); o.lookAt(p.t[0],p.t[1],p.t[2]); }
+function mescola(a,b,k){ return a+(b-a)*k; }
+function liscio(k){ k=Math.min(1,Math.max(0,(k-0.12)/0.76)); return k*k*k*(k*(k*6-15)+10); }
+function mostra(pesi){ for(var k in G){ var a=pesi[k]||0, g=G[k]; g.visible=a>0.01; g.userData.m.forEach(function(m){ var o=a*(m.userData.k===undefined?1:m.userData.k); m.opacity=m.userData.base*o; m.depthWrite=o>0.6; }); } }
+function pesiDi(i,j,k){ var p={}; for(var n in G){ var a=TAPPE[i].vedi.indexOf(n)>=0?1:0, b=TAPPE[j].vedi.indexOf(n)>=0?1:0; p[n]=mescola(a,b,k); } return p; }
+
+// --- etichette
+var etBox=document.getElementById('etichette'), ET=[];
+TAPPE.forEach(function(tp,i){ tp.et.forEach(function(e){ var d=document.createElement('span'); d.className='et'; d.textContent=T(e[0]);
+  d.style.setProperty('--c','var(--'+e[1]+')'); d.style.opacity=0; etBox.appendChild(d); ET.push({el:d,tappa:i,p:new THREE.Vector3(e[2][0],e[2][1],e[2][2])}); }); });
+
+// --- foto delle stanze per i pannelli: le scatta la stessa scena 3D
+var FOTO={soggiorno:{t:[-3.2,0.5,2.6],d:9,az:160,el:42,vedi:['terra','pt']}, cantina:{t:[-3,-2.3,-3],d:9,az:55,el:30,vedi:['cant']},
+  piscina:{t:[-0.5,0.2,-11.5],d:12.5,az:188,el:40,vedi:['terra','ext','guscio']}, serra:{t:[10,0.7,-11],d:8,az:200,el:24,vedi:['terra','ext','guscio']},
+  cancello:{t:[1.5,1,16.5],d:13,az:20,el:20,vedi:['terra','ext','guscio']}};
+function scattaFoto(){
+  R.setSize(720,450,false); cam.aspect=720/450; cam.updateProjectionMatrix(); DEV.forEach(function(d){d.m.visible=false});
+  anima(0); anta.position.x=1.5; portaG.scale.y=1; TAPP.forEach(function(x){x.m.scale.y=0.06}); for(var k in FOTO){ var f=FOTO[k], p={}; f.vedi.forEach(function(n){p[n]=1}); posa(cam,f); muri(true); mostra(p); R.render(S,cam); if(k==='soggiorno'&&SCH) SCH(tela);
+    var el=document.querySelector('.hmi[data-foto="'+k+'"] .hmi-foto'); if(el) el.style.backgroundImage='url('+tela.toDataURL('image/jpeg',0.82)+')'; }
+  DEV.forEach(function(d){d.m.visible=true});
+}
+
+// --- disegno
+var W=0,Hh=0,tmp=new THREE.Vector3(),fermo=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var dN=document.getElementById('did-n'),dT=document.getElementById('did-t'),dP=document.getElementById('did-p'),dU=document.getElementById('did-u'),dS=document.getElementById('did-s');
+TAPPE.forEach(function(){ dS.appendChild(document.createElement('i')); });
+function didascalia(i){ var tp=TAPPE[i]; dN.textContent=T(tp.nome); dT.textContent=T(tp.tit); dP.textContent=T(tp.txt); dU.textContent='';
+  tp.pt.forEach(function(x){ var li=document.createElement('li'), q=document.createElement('i'); li.style.setProperty('--c','var(--'+x[0]+')'); li.appendChild(q); li.appendChild(document.createTextNode(T(x[1]))); dU.appendChild(li); });
+  [].forEach.call(dS.children,function(c,k){ c.className=k<=i?'on':''; }); }
+function onda(ora,f){ return Math.min(1,Math.max(0,0.5+0.85*Math.sin(ora/1900+f))); }
+function anima(ora){ if(fermo) ora=5200; var t=ora/1000;
+  FLUSSI.forEach(function(F){ var tot=F.L[F.L.length-1], n=F.S.length; for(var k=0;k<n;k++){ var d=(t*F.v+k*tot/n)%tot, j=1; while(F.L[j]<d) j++;
+    F.S[k].position.lerpVectors(F.P[j-1],F.P[j],(d-F.L[j-1])/(F.L[j]-F.L[j-1])); } });
+  var ap=onda(ora,0); portaPT.scale.y=portaG.scale.y=1-0.9*ap; anta.position.x=1.5+6.3*onda(ora,2.5);
+  TAPP.forEach(function(x){ x.m.scale.y=0.06+0.94*onda(ora*0.8,x.f); });
+  SPRUZZI.forEach(function(x){ var k=0.75+0.25*Math.sin(t*3+x.f); x.c.scale.set(k,1,k); x.c.rotation.y=t*1.5; });
+  G.schede.position.y=0.12*Math.sin(t*1.2); VASCA.material.map.offset.set(t*0.03,t*0.02); }
+function misura(){ W=scenaEl.clientWidth; Hh=scenaEl.clientHeight; R.setSize(W,Hh,false); cam.aspect=W/Hh; cam.fov=W<700?52:38; cam.updateProjectionMatrix(); }
+var pS=null, attuale=-1, prec=0;
+function disegna(ora){
+  var r=giro.getBoundingClientRect(), corsa=giro.offsetHeight-Hh, pT=Math.min(1,Math.max(0,-r.top/corsa))*(TAPPE.length-1);
+  var dt=Math.min(0.1,Math.max(0.001,(ora-prec)/1000)); prec=ora;
+  pS=(pS===null||fermo)?pT:pS+(pT-pS)*(1-Math.exp(-dt*4.5)); var p=pS;
+  var i=Math.min(TAPPE.length-2,Math.floor(p)), k=liscio(p-i), a=TAPPE[i], b=TAPPE[i+1];
+  var stretto=W<700?1.5:1, sa=a.dm||1, sb=b.dm||1; if(W<700) stretto*=mescola(sa,sb,k);
+  posa(cam,{t:[mescola(a.t[0],b.t[0],k),mescola(a.t[1],b.t[1],k),mescola(a.t[2],b.t[2],k)],d:mescola(a.d,b.d,k)*stretto,az:mescola(a.az,b.az,k),el:mescola(a.el,b.el,k)});
+  muri(false,dt); mostra(pesiDi(i,i+1,k)); anima(ora);
+  var att=k<0.5?i:i+1, zone=TAPPE[att].zone, batte=fermo?1.5:1.35+0.3*Math.sin(ora/260);
+  if(att!==attuale){ attuale=att; didascalia(att); }
+  DEV.forEach(function(d){ var on=zone.indexOf(d.zona)>=0; d.m.scale.setScalar(on?batte:1); d.m.material.opacity=(on?1:0.55)*(d.g.visible?1:0); });
+  var vicino=1-Math.min(1,Math.abs(p-att)/0.3);
+  ET.forEach(function(e){ if(e.tappa!==att||vicino<=0){ e.el.style.opacity=0; return; }
+    tmp.copy(e.p).project(cam); e.el.style.left=Math.min(W-70,Math.max(70,(tmp.x+1)/2*W))+'px'; e.el.style.top=((1-tmp.y)/2*Hh)+'px'; e.el.style.opacity=tmp.z<1?vicino:0; });
+  R.render(S,cam);
+}
+var visibile=true; new IntersectionObserver(function(x){visibile=x[0].isIntersecting}).observe(giro);
+function ciclo(ora){ if(visibile) disegna(ora); requestAnimationFrame(ciclo); }
+scattaFoto(); misura(); window.addEventListener('resize',misura); requestAnimationFrame(ciclo);
+})();
+</script>
+
+<script>
+// I pannelli: orologio e comandi. Lo stato vive nella pagina, come su un pannello di prova.
+(function(){
+function ora(){ var d=new Date(), z=function(n){return (n<10?'0':'')+n};
+  var s=z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());
+  document.querySelectorAll('.hmi-h time').forEach(function(t){t.textContent=s}); }
+ora(); setInterval(ora,20000);
+document.querySelectorAll('.punto,[data-toggle]').forEach(function(b){ b.addEventListener('click',function(){ b.classList.toggle('on'); }); });
+// tapparelle e copertura: su/giù muovono la barra finché non premi stop o arrivano in fondo
+document.querySelectorAll('.box').forEach(function(box){
+  var tasti=box.querySelectorAll('[data-tap]'); if(!tasti.length) return;
+  var barra=box.querySelector('.barra i'), perc=box.querySelector('.perc'), v=parseInt(perc.textContent,10), dir=0, t=null;
+  function passo(){ v=Math.min(100,Math.max(0,v+dir*4)); perc.textContent=v; barra.style.width=v+'%'; if(v===0||v===100) ferma(); }
+  function ferma(){ dir=0; clearInterval(t); t=null; tasti.forEach(function(x){x.classList.remove('on')}); }
+  tasti.forEach(function(b){ b.addEventListener('click',function(){ var d=parseInt(b.dataset.tap,10); ferma(); if(d){ dir=d; b.classList.add('on'); t=setInterval(passo,120); } }); });
+  box.muovi=function(d){ ferma(); dir=d; t=setInterval(passo,120); };
+});
+// scenari del soggiorno
+document.querySelectorAll('[data-scena]').forEach(function(b){ b.addEventListener('click',function(){
+  var hmi=b.closest('.hmi'), luci=hmi.querySelectorAll('.punto'), tap=hmi.querySelector('.box .barra').closest('.box');
+  if(b.dataset.scena==='esco'){ luci.forEach(function(l){l.classList.remove('on')}); tap.muovi(1); }
+  else { luci.forEach(function(l,i){l.classList.toggle('on',i===2)}); tap.muovi(1); }
+  b.classList.add('on'); setTimeout(function(){b.classList.remove('on')},900);
+}); });
+// cancello: apre e chiude passando dallo stato intermedio
+var st=document.getElementById('st-cancello'), tc=null;
+function cancello(a,b){ clearTimeout(tc); st.textContent=T(a); st.className='stato att'; tc=setTimeout(function(){ st.textContent=T(b); st.className='stato'+(b==='APERTO'?' on':''); },2200); }
+document.getElementById('apri-cancello').addEventListener('click',function(){cancello('IN APERTURA','APERTO')});
+document.getElementById('chiudi-cancello').addEventListener('click',function(){cancello('IN CHIUSURA','CHIUSO')});
+// le linguette in basso e il menu portano agli altri pannelli
+document.querySelectorAll('.hmi-tabs button').forEach(function(b){ b.addEventListener('click',function(){
+  b.parentNode.querySelectorAll('button').forEach(function(x){x.removeAttribute('aria-current')}); b.setAttribute('aria-current','page'); }); });
+var righe=[].slice.call(document.querySelectorAll('.riga'));
+document.querySelectorAll('.hmi-menu').forEach(function(b){ b.addEventListener('click',function(){
+  var i=righe.indexOf(b.closest('.riga')); righe[(i+1)%righe.length].scrollIntoView({behavior:'smooth',block:'center'}); }); });
+})();
+</script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

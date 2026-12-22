@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — log-texts.js
 //  Testi del log del PLC (pagina Impostazioni e diagnostica).
@@ -11,7 +13,7 @@
 //  (È un .js e non un .json solo perché così si apre anche da file:// sul PC.)
 // ============================================================
 window.ESPPLC_LOG_TEXTS = {
-  "format": "espplc-log-texts",
+  "format": "mia-log-texts",
   "version": 1,
   "lang": "it",
   "ids": {
@@ -88,6 +90,13 @@ window.ESPPLC_LOG_TEXTS = {
           "text": "Rete e USB ferme per alcuni secondi (il PLC ha continuato): secondi",
           "level": "warn",
           "val": "num"
+        },
+        "20": {
+          "text": "Voce nel buffer diagnostico (Diagnostica)",
+          "level": "warn"
+        },
+        "21": {
+          "text": "Buffer diagnostico cancellato"
         }
       }
     },
@@ -267,6 +276,20 @@ window.ESPPLC_LOG_TEXTS = {
         "20": {
           "text": "pPlc al modulo appena abbinato",
           "val": "ppauto"
+        },
+        "21": {
+          "text": "uLink: due moduli con lo stesso preabbinamento, tutti e due in conflitto (PLC e altri moduli continuano)",
+          "level": "warn",
+          "val": "mod"
+        },
+        "22": {
+          "text": "uLink: modulo abbinato da solo (preabbinamento)",
+          "val": "mod"
+        },
+        "23": {
+          "text": "uLink: modulo bloccato dalla sicurezza (risponde ma non scambia, il PLC continua)",
+          "level": "warn",
+          "val": "mod"
         }
       }
     },
@@ -338,7 +361,8 @@ window.ESPPLC_LOG_TEXTS = {
             "diagnostica avanzata (0 spenta, 1 accesa)", "protezione reset USB: GPIO", "protezione reset USB: livello (0 basso, 1 alto)",
             "rete usata dal programma (0 nessuna, 1 Ethernet, 2 WiFi, 3 Ethernet o WiFi)", "tempo concesso alla rete all'avvio",
             "ingressi", "uscite", "mancanza tensione: GPIO", "mancanza tensione: attivo a (0 uno, 1 zero)",
-            "VM + IRAM (0 spenta, 1 accesa)", "RAM libera in STOP (0 spenta, 1 accesa)", "VM accu (0 spenta, 1 accesa)", "VM codice macchina (0 spenta, 1 accesa)"],
+            "VM + IRAM (0 spenta, 1 accesa)", "RAM libera in STOP (0 spenta, 1 accesa)", "VM accu (0 spenta, 1 accesa)", "VM codice macchina (0 spenta, 1 accesa)",
+            "picoPlc dei moduli (0 spento, 1 acceso)", "uLink, moduli senza chiave (0 rigido, 1 normale, 2 automatico)"],
     "net": ["WiFi (0 spento, 1 acceso)", "nome del PLC", "access point: SSID", "access point: password", "access point: IP", "access point: canale",
             "access point spento con il router collegato (0 no, 1 sì)", "router: SSID", "router: password", "WiFi verso il router (0 spento, 1 acceso)",
             "router: DHCP (0 IP fisso, 1 DHCP)", "router: IP, maschera, gateway, DNS", "Ethernet (0 spenta, 1 accesa)",
@@ -348,7 +372,8 @@ window.ESPPLC_LOG_TEXTS = {
     "clk": {
       "1": "dall'orologio DS3231",
       "2": "dal PC (editor)",
-      "3": "dalla rete (NTP)"
+      "3": "dalla rete (NTP)",
+      "4": "dall'orologio di un modulo µLink"
     },
     "reset": {
       "0": "motivo sconosciuto",
@@ -392,7 +417,9 @@ window.ESPPLC_LOG_TEXTS = {
       "6": "per il Download",
       "7": "per il riavvio del PLC",
       "8": "nel PLC, senza richiesta",
-      "9": "modulo I/O non raggiungibile"
+      "9": "modulo I/O non raggiungibile",
+      "10": "per l'aggiornamento (firmware o file)",
+      "11": "modulo I/O in aggiornamento"
     },
     "bootchk": {
       "1": "impostazioni del PLC non valide: valori di default",
@@ -427,7 +454,8 @@ window.ESPPLC_LOG_TEXTS = {
       "13": "ingressi non riletti in tempo (controllo del ciclo)",
       "14": "uLink fault: modulo I/O perso o con la configurazione cambiata",
       "15": "indice di un array fuori dai limiti",
-      "16": "tabelle I/O fatte per un'altra scheda"
+      "16": "tabelle I/O fatte per un'altra scheda",
+      "17": "interrupt su pin oltre il suo limite di frequenza (impostazione «STOP» in MiaConfig)"
     },
     "patch": {
       "1": "il programma sul PLC è cambiato: serve il download completo",

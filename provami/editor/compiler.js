@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — compiler.js
 //  IR v2 (ir.js) → bytecode per la VM EspPlc.
@@ -46,6 +48,9 @@
 //  v4.8: in fondo i DB (tipo 3, per numero, nessun testo: la definizione è nella testata del progetto):
 //  u8 1, u8 flag (bit 0 ritentivo), u16 base, u16 size, u16 nf, nf × { u32 crc32(nome), u8 tipo (0 BOOL), u8 bit,
 //  u16 offset }, size byte di valori iniziali. Al Download i campi con stesso nome e tipo tengono il valore.
+//  Array (05-11-2026): dopo le voci dei campi una voce in più per ogni array, nome «<nome>[]» e offset dell'ultimo
+//  elemento: il firmware ne ricava la lunghezza e tiene tutti gli elementi (prima solo il primo). Un firmware di prima
+//  la prende per un campo come gli altri.
 //  Ogni rung lascia lo stack com'era, quindi una funzione non tocca i valori del chiamante.
 //
 //  Ogni rung lascia lo stack vuoto (POP finale): lo stack non cresce con
@@ -72,9 +77,10 @@
     CALL: 0x60, RET: 0x61, FRAME: 0x62, ENO: 0x65, CALLP: 0x63,
     CMP: 0x70, MOVE: 0x71, ADD: 0x72, SUB: 0x73, MUL: 0x74, DIV: 0x75, MOD: 0x76, NEG: 0x77, ABS: 0x78, CONV: 0x79,
     NOT: 0x1C, RETC: 0x64, MATH: 0x7A, MIN: 0x7B, MAX: 0x7C, LIMIT: 0x7D, SCALE: 0x7E,                      // v4.6
-    AND_W: 0x80, OR_W: 0x81, XOR_W: 0x82, INV: 0x83, SHL: 0x84, SHR: 0x85, ROL: 0x86, ROR: 0x87, SWAP: 0x88,
+    AND_W: 0x80, OR_W: 0x81, XOR_W: 0x82, INV: 0x83, SHL: 0x84, SHR: 0x85, ROL: 0x86, ROR: 0x87, SWAP: 0x88, RDT: 0x59,
     ST: 0x20, STN: 0x21, S: 0x22, R: 0x23,
     JMP: 0x66, JMPC: 0x67, JMPCN: 0x68,                                                                         // v5.1
+    NET: 0x69, IRQTAB: 0x6A,                                                                                    // v5.4 (L44): punto sicuro degli interrupt, tabella
   };
   // I = ingressi, Q = uscite (area 0x02 del firmware; O = Q nei progetti di prima), M = merker.
   const NS = { I: 0x01, Q: 0x02, O: 0x02, M: 0x03, T: 0x06, SM: 0x08 };   // T = Q dei timer, SM = bit di sistema (sola lettura)
@@ -92,13 +98,22 @@
   const GONE = "area MB/MW/MI/MD/MDI/MR non più nel PLC, usa un campo di DB";
   const NUM = { MB: { od: 0x15, T: 6, max: 256 }, MW: { od: 0x10, T: 2, max: 256 }, MI: { od: 0x11, T: 1, max: 256 }, MD: { od: 0x12, T: 4, max: 128 },
                 MDI: { od: 0x13, T: 3, max: 128 }, MR: { od: 0x14, T: 5, max: 128 } };
-  const T_NAME = { 1: "INT", 2: "WORD", 3: "DINT", 4: "UDINT", 5: "REAL", 6: "BYTE", 7: "SINT" };
-  const T_RANGE = { 1: [-32768, 32767], 2: [0, 65535], 3: [-2147483648, 2147483647], 4: [0, 4294967295], 6: [0, 255], 7: [-128, 127] };
+  // VM version of the PLC at least maj.min, part by part («5.10» > «5.2»; parseFloat said 5.1)
+  const vmAtLeast = (maj, min) => { const [a, b] = String(LIM.vm || "").split(".").map(x => parseInt(x, 10) || 0); return a > maj || (a === maj && b >= min); };
+  const T_NAME = { 1: "INT", 2: "WORD", 3: "DINT", 4: "UDINT", 5: "REAL", 6: "BYTE", 7: "SINT", 8: "LINT", 9: "ULINT", 10: "LREAL" };
+  // LINT, ULINT: le costanti nel programma fino a ±2^53 (numeri esatti dell'editor); il PLC lavora su tutti i 64 bit
+  const T_RANGE = { 1: [-32768, 32767], 2: [0, 65535], 3: [-2147483648, 2147483647], 4: [0, 4294967295], 6: [0, 255], 7: [-128, 127],
+                    8: [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], 9: [0, Number.MAX_SAFE_INTEGER] };
+  const FL = T => T === 5 || T === 10;                  // REAL, LREAL
+  const WIDE = T => T >= 8 && T <= 10;                  // v5.3: 8 byte
   const CMP_CODE = { "==": 0, "<>": 1, "<": 2, ">": 3, "<=": 4, ">=": 5 };
   const BOX_OPS = { MOVE: 1, ADD: 2, SUB: 2, MUL: 2, DIV: 2, MOD: 2, NEG: 1, ABS: 1, CONV: 1,   // numero di ingressi
                     MIN: 2, MAX: 2, LIMIT: 3, SQRT: 1, SQR: 1, SCALE: 5,                         // v4.6
+                    SIN: 1, COS: 1, LN: 1, EXP: 1, CEIL: 1, FLOOR: 1, INC: 0, DEC: 0,            // v5.5 (P07)
                     AND: 2, OR: 2, XOR: 2, INV: 1, SHL: 2, SHR: 2, ROL: 2, ROR: 2, SWAP: 1 };
   const BOX_CODE = { AND: OP.AND_W, OR: OP.OR_W, XOR: OP.XOR_W };      // gli altri: OP[nome]
+  // OP.MATH: la funzione nel byte dopo il tipo (solo REAL e LREAL); dalla 2 in poi serve la VM 5.5 (P07)
+  const MATH_FUN = { SQRT: 0, SQR: 1, SIN: 2, COS: 3, LN: 4, EXP: 5, CEIL: 6, FLOOR: 7 };
   const BOX_INT = { AND: 1, OR: 1, XOR: 1, INV: 1, SHL: 1, SHR: 1, ROL: 1, ROR: 1, SWAP: 1 };   // solo interi
   const BOX_FIELDS = ["a", "b", "c", "d", "e"];
   const EDGE_BITS = 512;
@@ -146,6 +161,18 @@
   function odBytes(o, T, ctx, what) {
     if (isConst(o)) {
       const k = o.k;
+      if (WIDE(T)) {                                    // v5.3: [0x81][8 byte]
+        const b = new Uint8Array(8), dv = new DataView(b.buffer);
+        if (T === 10) {
+          if (!isFinite(k)) { ctx.errors.push(`${ctx.tag}: ${what}: costante ${k} non valida per un LREAL`); return null; }
+          dv.setFloat64(0, k, true);
+        } else {
+          if (!Number.isInteger(k) || k < T_RANGE[T][0] || k > T_RANGE[T][1]) {
+            ctx.errors.push(`${ctx.tag}: ${what}: ${k}: le costanti ${T_NAME[T]} vanno da ${T_RANGE[T][0]} a ${T_RANGE[T][1]} (per valori più grandi usa una variabile)`); return null; }
+          dv.setBigInt64(0, BigInt(k), true);
+        }
+        return [0x81, ...b];
+      }
       if (T === 5) {
         if (!isFinite(Math.fround(k))) { ctx.errors.push(`${ctx.tag}: ${what}: costante ${k} fuori dal campo di un REAL (±3.4e38)`); return null; }
         f32.setFloat32(0, k, true);
@@ -242,7 +269,7 @@
       if (!isNumVar(b.a) && !isConst(b.a)) { ctx.errors.push(`${ctx.tag}: ${op}: manca il valore di preimpostazione (PV)`); return; }
       const T = commonType([b.a, b.out], ctx, op);
       if (T == null) return;
-      if (T === 5) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (INT, DINT, WORD, UDINT, BYTE)`); return; }
+      if (FL(T) || WIDE(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi fino a 32 bit (SINT, USINT, BYTE, INT, UINT, WORD, DINT, UDINT)`); return; }
       const bit = (o, w) => {
         if (!o) return [0, 0, 0];
         if (!opOk(o)) { ctx.errors.push(`${ctx.tag}: ${op} ${w}: ${key(o)} non valido`); return null; }
@@ -259,15 +286,25 @@
     function emitBox(b) {
       const op = b.box;
       if (op === "CTU" || op === "CTD" || op === "CTUD") return emitCounter(b);
+      if (op === "RD_LOC_T" || op === "RD_SYS_T") {             // v5.3: data e ora nella variabile DTL (OP_RDT)
+        const dv = b.out && (b.out.ns in MEM_OD) ? memVar(b.out, true) : null;
+        if (!dv || dv.type !== "DTL") { ctx.errors.push(`${ctx.tag}: ${op}: OUT deve essere una variabile DTL`); return; }
+        if (LIM.vm && !(vmAtLeast(5, 3))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.3 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
+        out.push(OP.RDT, op === "RD_SYS_T" ? 1 : 0, ...numEnc(dv.od, dv.off));
+        return;
+      }
       if (!(op in BOX_OPS)) { ctx.errors.push(`${ctx.tag}: istruzione ${op} sconosciuta`); return; }
       if (!isNumVar(b.out)) { ctx.errors.push(`${ctx.tag}: ${op}: manca l'uscita (OUT) o non è un'area numerica`); return; }
       if (op === "CONV") {
         if (!isNumVar(b.a) && !isConst(b.a)) { ctx.errors.push(`${ctx.tag}: CONV: manca l'ingresso`); return; }
         const k = b.a.k;
+        const To = numT(b.out);
+        // 21-11-2026: a constant going to LINT / ULINT / LREAL is written with that type (as REAL it lost digits)
         const Ti = isNumVar(b.a) ? numT(b.a)
+                 : To === 10 ? 10
+                 : (To === 8 || To === 9) && Number.isInteger(k) && (To === 8 || k >= 0) ? To
                  : !Number.isInteger(k) ? 5
                  : (k >= -2147483648 && k <= 2147483647) ? 3 : (k >= 0 && k <= 4294967295) ? 4 : 5;
-        const To = numT(b.out);
         const a = odBytes(b.a, Ti, ctx, "CONV IN"), o = odBytes(b.out, To, ctx, "CONV OUT");
         if (a && o) out.push(OP.CONV, Ti, To, b.trunc ? 1 : 0, ...a, ...o);
         return;
@@ -277,22 +314,31 @@
         if (Ti == null || To == null) return;
         const bs = [[b.a, Ti, "IN"], [b.b, Ti, "IN_MIN"], [b.c, Ti, "IN_MAX"], [b.d, To, "OUT_MIN"], [b.e, To, "OUT_MAX"], [b.out, To, "OUT"]]
           .map(([o, T, w]) => odBytes(o, T, ctx, "SCALE " + w));
-        if (bs.every(Boolean)) out.push(OP.SCALE, Ti, To, ...bs.flat());
+        if (bs.every(Boolean)) out.push(OP.SCALE, Ti, To, ...bs.flat());   // v5.3: anche LINT, ULINT, LREAL
         if (isConst(b.b) && isConst(b.c) && b.b.k === b.c.k) ctx.errors.push(`${ctx.tag}: SCALE: IN_MIN e IN_MAX uguali`);
+        return;
+      }
+      if (op === "INC" || op === "DEC") {                     // v5.5 (P07): OUT = OUT ± 1, come ADD / SUB (stesso giro e ENO)
+        const T = numT(b.out);
+        if (FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (per REAL: ADD / SUB)`); return; }
+        if (LIM.vm && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
+        const a = odBytes(b.out, T, ctx, `${op} OUT`), one = odBytes({ k: 1 }, T, ctx, `${op} 1`), o = odBytes(b.out, T, ctx, `${op} OUT`);
+        if (a && one && o) out.push(op === "INC" ? OP.ADD : OP.SUB, T, ...a, ...one, ...o);
         return;
       }
       const ins = BOX_FIELDS.slice(0, BOX_OPS[op]).map(f => b[f]);
       const T = commonType([...ins, b.out], ctx, op);
       if (T == null) return;
-      if ((op === "SQRT" || op === "SQR") && T !== 5) { ctx.errors.push(`${ctx.tag}: ${op} solo con REAL (usa CONV)`); return; }
-      if (BOX_INT[op] && T === 5) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (BYTE, WORD, INT, DINT, UDINT)`); return; }
+      if (op in MATH_FUN && !FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con REAL o LREAL (usa CONV)`); return; }
+      if (MATH_FUN[op] >= 2 && LIM.vm && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
+      if (BOX_INT[op] && FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (SINT, USINT, BYTE, INT, UINT, WORD, DINT, UDINT, LINT, ULINT)`); return; }
       if (op === "SWAP" && T === 6) { ctx.errors.push(`${ctx.tag}: SWAP su un BYTE non cambia niente`); return; }
-      if (op === "MOD" && T === 5) { ctx.errors.push(`${ctx.tag}: MOD solo con numeri interi`); return; }
-      if ((op === "NEG" || op === "ABS") && (T === 2 || T === 4 || T === 6)) { ctx.errors.push(`${ctx.tag}: ${op} non ha senso su ${T_NAME[T]} (senza segno)`); return; }
+      if (op === "MOD" && FL(T)) { ctx.errors.push(`${ctx.tag}: MOD solo con numeri interi`); return; }
+      if ((op === "NEG" || op === "ABS") && (T === 2 || T === 4 || T === 6 || T === 9)) { ctx.errors.push(`${ctx.tag}: ${op} non ha senso su ${T_NAME[T]} (senza segno)`); return; }
       const bs = ins.map((x, i) => odBytes(x, T, ctx, `${op} IN${i + 1}`));
       const o = odBytes(b.out, T, ctx, `${op} OUT`);
       if (bs.every(Boolean) && o) {
-        if (op === "SQRT" || op === "SQR") out.push(OP.MATH, T, op === "SQRT" ? 0 : 1, ...bs.flat(), ...o);
+        if (op in MATH_FUN) out.push(OP.MATH, T, MATH_FUN[op], ...bs.flat(), ...o);
         else out.push(BOX_CODE[op] || OP[op], T, ...bs.flat(), ...o);
       }
       if (op === "LIMIT" && isConst(b.a) && isConst(b.c) && b.a.k > b.c.k) ctx.errors.push(`${ctx.tag}: LIMIT: MN maggiore di MX`);
@@ -302,7 +348,7 @@
       const tv = t.op && (t.op.ns in MEM_OD) ? memVar(t.op, true) : null;   // v5.2: variabile TIMER (DB o interfaccia)
       if (t.op && (t.op.ns in MEM_OD)) {
         if (!(t.kind in TIMER_KINDS) || !tv || tv.type !== "TIMER") { ctx.errors.push(`${ctx.tag}: ${memKey(t.op)} non è una variabile TIMER`); return false; }
-        if (LIM.vm && !(parseFloat(LIM.vm) >= 5.2)) { ctx.errors.push(`${ctx.tag}: timer in un DB: serve la VM 5.2 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return false; }
+        if (LIM.vm && !(vmAtLeast(5, 2))) { ctx.errors.push(`${ctx.tag}: timer in un DB: serve la VM 5.2 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return false; }
         if (t.op.ns === "L" && CUR && (CUR.vars.get(t.op.v) || {}).dir === "temp") ctx.warnings.push(`${ctx.tag}: #${t.op.v} è TEMP: il timer riparte da zero a ogni chiamata (mettilo in STATIC o in un DB)`);
         if (t.ptOp && !isNumVar(t.ptOp)) { ctx.errors.push(`${ctx.tag}: PT del timer ${memKey(t.op)}: serve una variabile TIME o DINT`); return false; }
       } else if (!(t.kind in TIMER_KINDS) || !t.op || t.op.ns !== "T" || !opOk(t.op)) {
@@ -377,6 +423,17 @@
           if (s && d) out.push(OP.MOVE, p.T, ...s, ...d);
         }
       }
+      // FB (Denys 20-11-2026): il DB d'istanza tiene anche IN e OUT. Prima della chiamata gli OUT ripartono dal loro ultimo
+      // valore (una FB che non li scrive li lascia com'erano), dopo IN e OUT si copiano nel DB d'istanza
+      const instOp = p => ({ ns: "DB", db: inst, f: p.name });
+      const toInst = (p, into) => {                       // into: DB d'istanza → dati locali; altrimenti al contrario
+        if (p.struct) { structCopy(instOp(p), ln(p), p, into); return; }
+        if (p.type === "BOOL") { emit3(OP.LD, into ? instOp(p) : ln(p)); push(); emit3(OP.ST, into ? ln(p) : instOp(p)); out.push(OP.POP); pop(); return; }
+        const s = odBytes(into ? instOp(p) : ln(p), p.T, ctx, what(p)), d = odBytes(into ? ln(p) : instOp(p), p.T, ctx, what(p));
+        if (s && d) out.push(OP.MOVE, p.T, ...s, ...d);
+      };
+      const fbInst = inst != null && DBL.dbs.has(inst) && lay.params.some(p => p.dir === "static");
+      if (fbInst) for (const p of lay.params) if (p.dir === "out" && DBL.dbs.get(inst).vars.has(p.name)) toInst(p, true);
       // EN resta sotto l'ENO per copiare fuori gli OUT anche con ENO = 0: DUP CALL OVER … POP ANB (→ EN ∧ ENO = ENO)
       out.push(OP.DUP); push();
       call();
@@ -384,7 +441,9 @@
       for (const p of lay.params) {
         if (p.dir === "in") continue;
         const a = argOf(p);
-        if (a == null) continue;                                          // OUT non collegato: si scarta
+        // Denys 20-11-2026: l'OUT di una FC va collegato; quello di una FB resta nel DB d'istanza («fc_1.out1»)
+        if (a == null && p.dir === "out" && !lay.params.some(q => q.dir === "static")) { ctx.errors.push(`${ctx.tag}: ${what(p)} (OUT) va collegato a una variabile`); continue; }
+        if (a == null) continue;
         if (isConst(a)) { ctx.errors.push(`${ctx.tag}: ${what(p)}: un'uscita non può essere una costante`); continue; }
         if (p.struct) { structCopy(a, ln(p), p, false); continue; }
         if (p.type === "BOOL") {
@@ -397,6 +456,7 @@
           if (s && d) out.push(OP.MOVE, p.T, ...s, ...d);
         }
       }
+      if (fbInst) for (const p of lay.params) if ((p.dir === "in" || p.dir === "out") && DBL.dbs.get(inst).vars.has(p.name)) toInst(p, false);
       out.push(OP.POP); pop(); out.push(OP.ANB); pop();
     }
 
@@ -525,7 +585,7 @@
 
   // Lunghezza dell'istruzione in code[i] (anche quelle a lunghezza variabile)
   function opLenAt(code, i) {
-    const op = code[i], odz = p => code[p] === 0x80 ? 5 : code[p] === 0x19 ? 8 + (code[p + 8] === 0x80 ? 5 : 3) : 3;   // 0x19: elemento di array
+    const op = code[i], odz = p => code[p] === 0x80 ? 5 : code[p] === 0x81 ? 9 : code[p] === 0x19 ? 8 + (code[p + 8] === 0x80 ? 5 : 3) : 3;   // 0x19: elemento di array; 0x81: costante di 8 byte
     const walk = (head, n) => { let p = i + head; for (let k = 0; k < n; k++) p += odz(p); return p - i; };
     if (op === OP.CMP) return walk(4, 2);
     if (op === OP.MOVE || op === OP.NEG || op === OP.ABS) return walk(2, 2);
@@ -542,6 +602,8 @@
     if (op === OP.CTU || op === OP.CTD) return walk(8, 2);
     if (op === OP.CTUD) return walk(17, 2);
     if (op === OP.TMR) return walk(2, 2);
+    if (op === OP.RDT) return walk(2, 1);
+    if (op === OP.IRQTAB) return 2 + 5 * code[i + 1];
     return (op >= 0x10 && op <= 0x15) || (op >= 0x20 && op <= 0x23) || op === OP.CALL || op === OP.FRAME || (op >= OP.JMP && op <= OP.JMPCN) ? 3
          : op === OP.LDC || op === OP.ENO ? 2 : (op >= 0x50 && op <= 0x52) ? 6 : 1;
   }
@@ -579,14 +641,16 @@
   // ── v5.1: FC scritte in testo (ST, C): l'albero di testo.js → istruzioni (salti, elementi di array) ─────────────
   // Variabili di lavoro dei calcoli dopo l'interfaccia, nei dati locali della FC (frame più grande: lay.size cresce).
   // A ogni istruzione lo stack dei bit torna com'era all'ingresso; i box hanno EN = 1 (LDC 1 … POP).
-  const T_ORDER = { 6: 1, 7: 1, 1: 2, 2: 2, 3: 3, 4: 3, 5: 4 };     // BYTE, SINT < INT, WORD < DINT, UDINT < REAL (allargamenti senza perdite)
-  const WIDEN_OK = (from, to) => from === to || to === 5 || (T_ORDER[from] < T_ORDER[to] && !((from === 1 || from === 7) && (to === 4 || to === 2 || to === 6)));
+  // BYTE, SINT < INT, WORD < DINT, UDINT < LINT, ULINT < REAL < LREAL (allargamenti senza perdite); da con segno a senza segno no
+  const T_ORDER = { 6: 1, 7: 1, 1: 2, 2: 2, 3: 3, 4: 3, 8: 4, 9: 4, 5: 5, 10: 6 };
+  const T_SIGNED = { 1: 1, 3: 1, 7: 1, 8: 1 }, T_UNSIGNED = { 2: 1, 4: 1, 6: 1, 9: 1 };
+  const WIDEN_OK = (from, to) => from === to || to === 10 || (to === 5 && from !== 10) || (T_ORDER[from] < T_ORDER[to] && !(T_SIGNED[from] && T_UNSIGNED[to]));
   function compileText(block, ctx, lay) {
     const out = ctx.out, label = EspIR.blockLabel(block);
     const ast = EspText.parse(block.text || "", { lang: block.language });
     if (!ast.ok) { for (const e of ast.errors) ctx.errors.push(`${label} riga ${e.line}, col. ${e.col}: ${e.msg}`); return; }
-    if (LIM.vm && !(parseFloat(LIM.vm) >= 5.1)) ctx.errors.push(`${label}: le FC in testo servono la VM 5.1 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`);
-    const W = { 1: 2, 2: 2, 3: 4, 4: 4, 5: 4, 6: 1, 7: 1 };
+    if (LIM.vm && !(vmAtLeast(5, 1))) ctx.errors.push(`${label}: le FC in testo servono la VM 5.1 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`);
+    const W = { 1: 2, 2: 2, 3: 4, 4: 4, 5: 4, 6: 1, 7: 1, 8: 8, 9: 8, 10: 8 };
     let pos = { line: 1, col: 1 };
     const err = (msg, p) => { const q = p || pos; ctx.errors.push(`${label} riga ${q.line}, col. ${q.col}: ${msg}`); throw new Error("testo"); };
     // variabili di lavoro: dopo l'interfaccia, riusate a ogni istruzione
@@ -644,7 +708,7 @@
       // indice calcolato: (indice - lo) in una variabile di lavoro DINT (o la variabile stessa se è già intera e lo = 0)
       let ib, iT;
       const ie = r.index;
-      const simple = ie.k === "ref" && !ie.r.index && a.lo === 0 && (() => { const x = operand(ie.r); return x.kind === "num" && x.T !== 5 ? x : null; })();
+      const simple = ie.k === "ref" && !ie.r.index && a.lo === 0 && (() => { const x = operand(ie.r); return x.kind === "num" && !FL(x.T) && !WIDE(x.T) ? x : null; })();
       if (simple) { ib = simple.bytes; iT = simple.T; }
       else {
         const t = tAlloc(3);
@@ -678,14 +742,20 @@
           if (b == null) return a;
           return T_ORDER[a] >= T_ORDER[b] ? a : b;
         }
+        case "call": {                                    // il tipo comune degli ingressi (SCALE: di OUT_MIN e OUT_MAX)
+          const ts = e.args.map(typeOf);
+          if (ts.includes("BOOL")) err(`${e.f}: serve un numero, non una condizione`, e.pos);
+          return common(e.f === "SCALE" ? ts.slice(3) : ts);
+        }
       }
       return null;
     }
+    const common = ts => ts.reduce((a, b) => a == null ? b : b == null ? a : T_ORDER[a] >= T_ORDER[b] ? a : b, null);
     // ── valori numerici ──
     // operando di tipo T per e: costante, variabile (convertita se più stretta) o calcolato in una variabile di lavoro
     function numOd(e, T) {
       if (e.k === "num") {
-        if (e.real && T !== 5) err(`${e.v}: un REAL dove serve un ${T_NAME[T]}`, e.pos);
+        if (e.real && !FL(T)) err(`${e.v}: un REAL dove serve un ${T_NAME[T]}`, e.pos);
         return k32(T, e.v, e.pos);
       }
       if (e.k === "ref") {
@@ -711,19 +781,48 @@
       if (t != null && t !== T && !WIDEN_OK(t, T)) err(`il calcolo è ${T_NAME[t]}, qui serve ${T_NAME[T]}: perderebbe valori`, e.pos);
       const CT = t == null ? T : t;                       // calcolo nel tipo degli operandi, poi CONV se serve
       const into = CT === T ? dst : (() => { const x = tAlloc(CT); return [x.od, x.off & 0xFF, x.off >> 8]; })();
-      if (e.k === "un") {
+      if (e.k === "call") callInto(e, CT, into);
+      else if (e.k === "un") {
         if (e.op === "NEG") { if (CT === 4 || CT === 2 || CT === 6) err("meno davanti a un numero senza segno", e.pos); box([OP.NEG, CT, ...numOd(e.e, CT), ...into]); }
         else box([OP.INV, CT, ...numOd(e.e, CT), ...into]);   // NOT / ~ su un intero: bit a bit
       } else {
         const opc = { "+": OP.ADD, "-": OP.SUB, "*": OP.MUL, "/": OP.DIV, MOD: OP.MOD, AND: OP.AND_W, OR: OP.OR_W, XOR: OP.XOR_W, BAND: OP.AND_W, BOR: OP.OR_W }[e.op];
         if (!opc) err(`«${e.op}» non dà un numero`, e.pos);
-        if (CT === 5 && (opc === OP.MOD || opc >= OP.AND_W)) err(`«${e.op}» solo sugli interi`, e.pos);
+        if (FL(CT) && (opc === OP.MOD || opc >= OP.AND_W)) err(`«${e.op}» solo sugli interi`, e.pos);
         const save = tmp;
         const a = numOd(e.a, CT), b = numOd(e.b, CT);
         box([opc, CT, ...a, ...b, ...into]);
         tmp = Math.max(save, tmp);
       }
       if (into !== dst) box([OP.CONV, CT, T, 0, ...into, ...dst]);
+    }
+    // funzione (4.9.73) nel tipo CT → into: la stessa istruzione e gli stessi controlli del box (emitBox).
+    // Errore di dominio (SQRT o LN di un negativo, IN non finito, LIMIT con MN > MX): come la divisione per zero
+    // nel testo, l'istruzione lascia la sua uscita com'era e l'ENO = 0 si perde (box() fa POP). Se la funzione è tutto
+    // il lato destro (#y := SQRT(#x)) l'uscita è #y: resta invariata, come OUT del box; dentro un calcolo l'uscita è
+    // una variabile di lavoro, che tiene il valore di prima: il controllo va fatto prima (IF #x >= 0.0 THEN …).
+    function callInto(e, CT, into) {
+      const f = e.f;
+      if (f in MATH_FUN && !FL(CT)) err(`${f} solo con REAL o LREAL (qui ${T_NAME[CT]})`, e.pos);
+      if (MATH_FUN[f] >= 2 && LIM.vm && !(vmAtLeast(5, 5))) err(`${f}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`, e.pos);
+      if (BOX_INT[f] && FL(CT)) err(`${f} solo con numeri interi (qui ${T_NAME[CT]})`, e.pos);
+      if (f === "SWAP" && CT === 6) err("SWAP su un BYTE non cambia niente", e.pos);
+      if (f === "ABS" && (CT === 2 || CT === 4 || CT === 6 || CT === 9)) err(`ABS non ha senso su ${T_NAME[CT]} (senza segno)`, e.pos);
+      const kv = x => x.k === "num" ? x.v : null;
+      if (f === "LIMIT" && kv(e.args[0]) != null && kv(e.args[2]) != null && kv(e.args[0]) > kv(e.args[2])) err("LIMIT: MN maggiore di MX", e.pos);
+      const save = tmp;
+      if (f === "SCALE") {                                // IN, IN_MIN, IN_MAX nel loro tipo; OUT_MIN, OUT_MAX e il risultato in CT
+        if (kv(e.args[1]) != null && kv(e.args[1]) === kv(e.args[2])) err("SCALE: IN_MIN e IN_MAX uguali", e.pos);
+        const ti = e.args.slice(0, 3).map(typeOf);
+        const Ti = common(ti) == null ? 3 : common(ti);
+        const bs = e.args.map((x, i) => numOd(x, i < 3 ? Ti : CT));
+        box([OP.SCALE, Ti, CT, ...bs.flat(), ...into]);
+      } else {
+        const bs = e.args.map(x => numOd(x, CT));
+        if (f in MATH_FUN) box([OP.MATH, CT, MATH_FUN[f], ...bs.flat(), ...into]);
+        else box([OP[f], CT, ...bs.flat(), ...into]);
+      }
+      tmp = Math.max(save, tmp);
     }
     // ── condizioni: un valore sullo stack dei bit ──
     const bitOp = (op, o) => { if (o.ix > 255 || o.ns >= 0x16) out.push(op + 0x20, o.ns, o.ix & 0xFF, (o.ix >> 8) & 0xFF); else out.push(op, o.ns, o.ix); };
@@ -795,7 +894,7 @@
         }
         case "case": {
           const T = typeOf(s.e);
-          if (T === "BOOL" || T === 5) err("CASE: su un numero intero", s.e.pos);
+          if (T === "BOOL" || FL(T)) err("CASE: su un numero intero", s.e.pos);
           const CT = T == null ? 3 : T;
           const sel = s.e.k === "ref" && !s.e.r.index ? numOd(s.e, CT) : (() => { const t = tAlloc(CT); const b = [t.od, t.off & 0xFF, t.off >> 8]; numInto(s.e, CT, b); return b; })();
           const keep = tmp, ends = [], save = lay.size;
@@ -823,7 +922,7 @@
         }
         case "for": {
           const v = operand(s.v);
-          if (v.kind !== "num" || v.T === 5) err("FOR: la variabile del ciclo è un intero", s.v.pos);
+          if (v.kind !== "num" || FL(v.T)) err("FOR: la variabile del ciclo è un intero", s.v.pos);
           let by = 1;
           if (s.by) { if (s.by.k !== "num" || s.by.real || s.by.v === 0) err("FOR … BY: un numero intero diverso da 0", s.by.pos); by = s.by.v; }
           numInto(s.from, v.T, v.bytes);
@@ -839,6 +938,7 @@
           lay.size = save;
           const L = loops.pop();
           L.cont.forEach(c => fix(c, out.length));
+          if (ctx.irqNet) out.push(OP.NET);               // L44: punto sicuro prima di tornare all'inizio del ciclo
           tmp = keep;
           // ENO of the step: 0 = past the range of the type (FOR #i := 32760 TO 32767): the loop is over, no wrap-around
           out.push(OP.LDC, 1); push(); out.push(by > 0 ? OP.ADD : OP.SUB, v.T, ...v.bytes, ...k32(v.T, Math.abs(by), s.pos), ...v.bytes);
@@ -853,6 +953,7 @@
           stmts(s.body);
           const L = loops.pop();
           L.cont.forEach(c => fix(c, top));
+          if (ctx.irqNet) out.push(OP.NET);               // L44
           jmpTo(OP.JMP, top);
           L.brk.forEach(b => fix(b, out.length));
           return;
@@ -863,6 +964,7 @@
           stmts(s.body);
           const L = loops.pop();
           L.cont.forEach(c => fix(c, out.length));
+          if (ctx.irqNet) out.push(OP.NET);               // L44
           tmp = lay.size;
           cond(s.c); jmpTo(OP.JMPCN, top); pop();
           L.brk.forEach(b => fix(b, out.length));
@@ -878,12 +980,40 @@
       }
       err(`istruzione non gestita: ${s.k}`, s.pos);
     }
-    try { stmts(ast.stmts); } catch (e) { if (e.message !== "testo") throw e; }
+    try { for (const s of ast.stmts) { stmt(s); if (ctx.irqNet) out.push(OP.NET); } }   // L44: OP_NET dopo ogni istruzione di primo livello
+    catch (e) { if (e.message !== "testo") throw e; }
     lay.size = Math.ceil(tmpMax / 4) * 4;                  // frame con le variabili di lavoro
     if (lay.size > EspIR.FRAME_MAX) ctx.errors.push(`${label}: dati locali ${lay.size} byte con le variabili di lavoro (max ${EspIR.FRAME_MAX})`);
   }
   const CMP_ALIAS = { "=": "==", "<>": "<>", "<": "<", ">": ">", "<=": "<=", ">=": ">=" };
 
+  // Voce del pannello o dell'esposizione dati (specifica-tipi-sistema.md, punto 1): I, Q, M (bit) o un campo di un DB.
+  // Il codice viene dal tipo dichiarato (EspIR.VIEW_T, non TYPE_T: TIME resta TIME); un DTL intero è una voce (16).
+  // → { type, T, area, bit, idx } o una stringa con l'errore
+  function viewEntry(o, far, wide) {
+    if (o && (o.ns === "I" || o.ns === "Q" || o.ns === "M") && o.bit == null && Number.isInteger(o.idx) && o.idx >= 0 && o.idx <= 1023)
+      return { type: 0, T: "BOOL", area: o.ns === "I" ? 0 : o.ns === "Q" ? 1 : 2, bit: 0, idx: o.idx };
+    if (!o || o.ns !== "DB") return "operando non valido (I, Q, M o un campo di un DB)";
+    const d = DBL.dbs.get(o.db), v = d && d.vars.get(o.f);
+    if (v && v.arr) return `${memKey(o)}: un array intero non va, solo campi semplici`;
+    const m = memVar(o, true);
+    if (!m) return "operando non valido (I, Q, M o un campo di un DB)";
+    if (m.off > 0xFFFF && !wide) return `${memKey(o)} oltre i primi 64 KB dei DB${far}`;
+    if (m.struct && m.type !== "DTL") {
+      const f0 = (EspIR.structFields(m.type) || []).find(f => f.name[0] !== "_");
+      return `${memKey(o)}: ${m.type === "TIMER" ? "un TIMER intero" : `una struttura intera (${EspIR.structLabel(m.type)})`} non va, scegli un suo campo${f0 ? ` (per esempio ${memKey(o)}.${f0.name})` : ""}`;
+    }
+    if (m.type === "BOOL") return { type: 0, T: "BOOL", area: 3, bit: m.bit, idx: m.off };
+    const t = EspIR.VIEW_T[m.type];
+    if (t == null) return `${memKey(o)}: tipo ${m.type} non previsto`;
+    return { type: t, T: m.type, area: 3, bit: 0, idx: m.off };
+  }
+  // HMI lite (hmi-lite-formato.md part 8): the same entry for a project outside the Compile, DB offsets up to 32 bit
+  function viewAddr(programIn, op) {
+    const keep = DBL;
+    try { DBL = EspIR.layoutDbs(EspIR.migrate(JSON.parse(EspIR.toJSON(programIn)))); return viewEntry(op, "", true); }
+    finally { DBL = keep; }
+  }
   // opts.limits = { instrMax, callDepth, vmStack, ops: [codici], vm: "2.5" } dal PLC (facoltativo)
   async function compileIR(programIn, opts) {
     const L = (opts && opts.limits) || {};
@@ -913,13 +1043,24 @@
     const kb = n => n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} byte`;
     if (DBL.size > dbArea) ctx.errors.push(`DB: ${DBL.size} byte, oltre l'area dei DB (${kb(dbArea)})`);
     for (const l of DBL.dbs.values()) if (l.size > dbOne) ctx.errors.push(`DB${l.db.number} ${l.db.name || ""}: ${l.size} byte, al più ${kb(dbOne)} per un DB`);
-    { const r = [...DBL.dbs.values()].filter(l => l.db.retain).reduce((a, l) => a + l.size, 0);
+    // 20-11-2026: un DB con campi ritentivi si salva intero come uno ritentivo (il PLC rimette solo quei campi)
+    const partRet = l => !l.db.retain && (l.db.fields || []).some(f => f.retain);
+    { const r = [...DBL.dbs.values()].filter(l => l.db.retain || partRet(l)).reduce((a, l) => a + l.size, 0);
       if (r > dbRet) ctx.errors.push(`DB ritentivi: ${r} byte in tutto, al più ${kb(dbRet)}`); }
+    if (L.vm && !L.retainFields && [...DBL.dbs.values()].some(partRet))
+      ctx.errors.push("campi ritentivi (STATIC o campi di un DB): serve il firmware 0.3.159 del PLC (aggiorna il firmware)");
     // v5.2: SINT e strutture con tipi che il PLC non conosce
-    if (LIM.vm && !(parseFloat(LIM.vm) >= 5.2)) {
+    if (LIM.vm && !(vmAtLeast(5, 2))) {
       const sint = [...DBL.dbs.values()].some(l => [...l.vars.values()].some(v => v.type === "SINT")) ||
                    [...fcs.values()].some(f => [...EspIR.layoutIface(f).vars.values()].some(v => v.type === "SINT"));
       if (sint) ctx.errors.push(`tipo SINT: serve la VM 5.2 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`);
+    }
+    // 21-11-2026: LINT, ULINT, LREAL (anche DATE e TOD nei DTL) solo dalla VM 5.3
+    if (LIM.vm && !vmAtLeast(5, 3)) {
+      const W64 = new Set(["LINT", "ULINT", "LREAL"]);
+      const wide = [...DBL.dbs.values()].some(l => [...l.vars.values()].some(v => W64.has(v.type))) ||
+                   [...fcs.values()].some(f => [...EspIR.layoutIface(f).vars.values()].some(v => W64.has(v.type)));
+      if (wide) ctx.errors.push(`tipi LINT, ULINT, LREAL: serve la VM 5.3 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`);
     }
     for (const [n, l] of DBL.dbs) for (const v of l.vars.values()) if (v.struct && !EspIR.structFields(v.type)) ctx.errors.push(`DB${n}.${v.name}: la struttura ${v.type} non c'è più`);
     for (const f of fcs.values()) {
@@ -929,6 +1070,30 @@
     }
     const code = new Map();                     // block id → { out, maxDepth, sites }
     let mainRungs = 0, totalNets = 0;
+    // L44: FC degli interrupt (generate dal catalogo I/O: FC 800 + slot, interfaccia fissa). Con almeno una il programma ha
+    // OP_NET alla fine di ogni network e la tabella OP_IRQTAB all'inizio del Main (VM 5.4)
+    // 20-11-2026 (Denys): niente più FC degli interrupt, una struttura nella DB del dispositivo (modulo 6). Una FC 800+ di un
+    // progetto di prima (non ancora riletto dal PLC) resta una FC qualunque: non parte più da sola
+    const irqFcs = [];
+    for (const b of project.blocks) if (EspIR.isIrqFc(b))
+      ctx.warnings.push(`${EspIR.blockLabel(b)}: FC di un interrupt di prima, non parte più da sola: gli interrupt sono una struttura nella DB del dispositivo (il Compile con il PLC collegato la toglie)`);
+    ctx.irqNet = irqFcs.length > 0;
+    let irqTab = null;
+    if (ctx.irqNet) {
+      if (LIM.vm && !(vmAtLeast(5, 4))) ctx.errors.push(`interrupt: serve la VM 5.4 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`);
+      for (const f of irqFcs) {
+        const lab = EspIR.blockLabel(f), l = ctx.ifaces.get(f.number), v = n => l && l.vars.get(n);
+        if (f.number !== EspIR.IRQ_FC_FIRST + f.irq.slot) ctx.errors.push(`${lab}: la FC di un interrupt è la ${EspIR.IRQ_FC_FIRST + f.irq.slot} (slot ${f.irq.slot})`);
+        const ok = v("tempo_us") && v("tempo_us").off === 0 && v("tempo_us").type === "UDINT" && v("eventi") && v("eventi").off === 4 &&
+                   v("eventi").type === "UINT" && v("livello") && v("livello").off === 6 && v("livello").bit === 0;
+        if (!ok) ctx.errors.push(`${lab}: interfaccia dell'interrupt cambiata (tempo_us, eventi, livello): rileggi i punti della scheda`);
+      }
+      irqTab = () => {                                         // [IRQTAB][n] + n × [slot][FC][dati locali]: le dimensioni finali
+        const t = [OP.IRQTAB, irqFcs.length];
+        for (const f of irqFcs) { const z = Math.max(8, (ctx.ifaces.get(f.number) || {}).size || 8); t.push(f.irq.slot, f.number & 0xFF, f.number >> 8, z & 0xFF, z >> 8); }
+        return t;
+      };
+    }
     // v5.1: FC in testo per prime: le loro variabili di lavoro ingrandiscono i dati locali (FRAME di chi le chiama)
     for (const block of project.blocks) {
       if (block.type !== "fc" || !EspIR.TEXT_LANGS.includes(block.language)) continue;
@@ -942,7 +1107,7 @@
 
     for (const block of project.blocks) {
       if (code.has(block.id)) continue;
-      ctx.out = []; ctx.maxDepth = 0; ctx.callSites = [];
+      ctx.out = block.type === "main" && irqTab ? irqTab() : []; ctx.maxDepth = 0; ctx.callSites = [];
       CUR = block.type === "fc" ? ctx.ifaces.get(block.number) : null;
       const label = EspIR.blockLabel(block);
       const nets = [];                            // offset d'inizio di ogni network (diagnostica: offset → network)
@@ -963,6 +1128,7 @@
           if (open) { ctx.errors.push(`${ctx.tag}: ramo parallelo aperto: chiudilo (trascina la freccia sulla linea) o finiscilo con una bobina`); slot = true; }
           if (!slot) compileRung(r, ctx);
         });
+        if (ctx.irqNet) ctx.out.push(OP.NET);                     // L44: fine del network, punto sicuro degli interrupt
       });
       ctx.out.push(block.type === "fc" ? OP.RET : OP.END);          // Main e StartUp finiscono con END
       code.set(block.id, { out: ctx.out, maxDepth: ctx.maxDepth, sites: ctx.callSites, block, nets });
@@ -971,7 +1137,10 @@
 
     // chiamate: funzione esistente, niente ricorsione, stack sommato
     for (const { sites } of code.values())
-      for (const s of sites) if (!fcs.has(s.fc)) ctx.errors.push(`${s.tag}: la funzione FC${s.fc} non esiste`);
+      for (const s of sites) {
+        if (!fcs.has(s.fc)) ctx.errors.push(`${s.tag}: la funzione FC${s.fc} non esiste`);
+        else if (fcs.get(s.fc).irq) ctx.errors.push(`${s.tag}: FC${s.fc} è di un interrupt: la chiama il PLC, non il programma`);
+      }
     const eff = new Map(), visiting = new Set();
     function effDepth(id, path) {
       if (eff.has(id)) return eff.get(id);
@@ -1052,7 +1221,10 @@
       ctx.warnings.push(`fino a ${instrWorst} istruzioni per scansione: vicino al limite del firmware (${LIM.instrMax})`);
     // Istruzioni che il firmware del PLC non conosce → errore qui, non fault sul PLC
     if (!ctx.errors.length && Array.isArray(L.ops) && L.ops.length) {
-      const known = new Set(L.ops), names = Object.fromEntries(Object.entries(OP).map(([k, v]) => [v, k])), miss = new Set();
+      const known = new Set(L.ops);
+      // firmware fino a 0.3.154: VM 5.4/5.5 esegue NET e IRQTAB ma non li metteva nell'elenco ops
+      if (typeof L.vm === "string" && L.vm.split(".").map(Number).reduce((a, b, i) => a + (i ? b / 100 : b * 1), 0) >= 5.04) { known.add(OP.NET); known.add(OP.IRQTAB); }
+      const names = Object.fromEntries(Object.entries(OP).map(([k, v]) => [v, k])), miss = new Set();
       for (const cb of code.values()) for (let i = 0; i < cb.out.length; i += (opLenAt(cb.out, i) || 1)) if (!known.has(cb.out[i])) miss.add(cb.out[i]);
       if (miss.size) ctx.errors.push(`il firmware del PLC${L.vm ? " (VM " + L.vm + ")" : ""} non conosce: ${[...miss].map(o => names[o] || "0x" + o.toString(16)).join(", ")} — aggiorna il firmware`);
     }
@@ -1065,7 +1237,7 @@
       if (tm.size) ctx.warnings.push(`StartUp: ${[...tm].join(", ")} — StartUp gira una volta sola (all'avvio e a ogni STOP→RUN): il timer non arriva mai a fine tempo. Mettilo nel Main.`);
     }
     const called = new Set(); for (const { sites } of code.values()) sites.forEach(s => called.add(s.fc));
-    for (const f of fcs.values()) if (!called.has(f.number)) ctx.warnings.push(`${EspIR.blockLabel(f)} non è chiamata da nessuna parte`);
+    for (const f of fcs.values()) if (!called.has(f.number) && !EspIR.isIrqFc(f)) ctx.warnings.push(`${EspIR.blockLabel(f)} non è chiamata da nessuna parte`);
     if ((project.modules || []).some(m => m.type === "pplc") && project.blocks.some(b => b.type === "fc"))
       ctx.errors.push("picoPlc: niente FC (solo contatti, bobine, confronti, matematica e timer)");
     if (ctx.errors.length) return { bytecode: null, errors: ctx.errors, warnings: ctx.warnings };
@@ -1122,7 +1294,8 @@
     const projSrc = await gzipBytes(JSON.stringify(head));
     const blocks = [];
     const enc = new TextEncoder();
-    // v4.8: modulo 1 «esposizione dati» dopo i DB: { u8 2, u8 flag (bit0 accesso disattivato), u16 n, u32 versione, n × { u8 verso, u8 tipo, u8 area, u8 bit, u16 indice, u8 lung, nome } }
+    // v4.8: modulo 1 «esposizione dati» dopo i DB, versione 3 (codici dei tipi di EspIR.VIEW_T):
+    //   { u8 3, u8 flag (bit0 accesso disattivato), u16 n, u32 versione, n × { u8 verso, u8 codice, u8 area, u8 bit, u16 indice, u8 lung, nome } }
     const xchg = { tx: [], rx: [] };
     let modBlk = null;
     const dm = (project.modules || []).find(m => m.type === "data");
@@ -1138,16 +1311,8 @@
           if (!EspIR.DATA_NAME_RE.test(r.name)) { ctx.errors.push(`${tag}: nome non valido (lettere, cifre, _ . -, max 32)`); continue; }
           if (seen.has(r.name)) { ctx.errors.push(`${tag}: nome ripetuto`); continue; }
           seen.add(r.name);
-          const o = r.op;
-          let e = null;
-          if (o && (o.ns === "I" || o.ns === "Q" || o.ns === "M") && o.bit == null && Number.isInteger(o.idx) && o.idx >= 0 && o.idx <= 1023)
-            e = { type: 0, T: "BOOL", area: o.ns === "I" ? 0 : o.ns === "Q" ? 1 : 2, bit: 0, idx: o.idx };
-          else if (o && o.ns === "DB") {
-            const m = memVar(o);
-            if (m && m.off > 0xFFFF) { ctx.errors.push(`${tag}: ${memKey(o)} oltre i primi 64 KB dei DB (si espongono solo quelli)`); continue; }
-            if (m) e = m.type === "BOOL" ? { type: 0, T: "BOOL", area: 3, bit: m.bit, idx: m.off } : { type: EspIR.TYPE_T[m.type], T: m.type, area: 3, bit: 0, idx: m.off };
-          }
-          if (!e) { ctx.errors.push(`${tag}: operando non valido (I, Q, M o un campo di un DB)`); continue; }
+          const e = viewEntry(r.op, " (si espongono solo quelli)");
+          if (typeof e === "string") { ctx.errors.push(`${tag}: ${e}`); continue; }
           if (dir === "rx" && (e.area === 0 || e.area === 1)) { ctx.errors.push(`${tag}: da fuori si scrivono solo M e campi dei DB`); continue; }
           const nb = new TextEncoder().encode(r.name);
           ents.push([dir === "tx" ? 0 : 1, e.type, e.area, e.bit, e.idx & 0xFF, e.idx >> 8, nb.length, ...nb]);
@@ -1156,56 +1321,68 @@
       }
       if (ents.length) {
         // versione 2: data della conferma (secondi dal 1970); tx.json e rx.json nel sorgente (solo flash, testo)
+        // versione 3 (12-11-2026): i codici dei tipi del pannello (EspIR.VIEW_T), anche 64 bit, TIME, DATE, TOD, DTL
         const st = Math.floor(Date.parse(dm.stamp || 0) / 1000) >>> 0;
-        const u8 = new Uint8Array([2, dm.off ? 1 : 0, ents.length & 0xFF, ents.length >> 8, st & 0xFF, (st >> 8) & 0xFF, (st >> 16) & 0xFF, st >>> 24, ...ents.flat()]);
+        const u8 = new Uint8Array([3, dm.off ? 1 : 0, ents.length & 0xFF, ents.length >> 8, st & 0xFF, (st >> 8) & 0xFF, (st >> 16) & 0xFF, st >>> 24, ...ents.flat()]);
         modBlk = { id: "mod1", type: "mod", number: 1, _mod: u8 };
-        const RANGE = { BOOL: [false, true], BYTE: [0, 255], WORD: [0, 65535], INT: [-32768, 32767], DINT: [-2147483648, 2147483647], UDINT: [0, 4294967295], REAL: [-3.4e38, 3.4e38] };
+        // campo di ogni tipo come lo dà /api/data/exposure: LINT e ULINT in testo (esatti a 64 bit), TIME e TOD in ms,
+        // DATE in giorni dal 1990-01-01, DTL in testo "2026-11-12T08:30:15.250"
+        const RANGE = { BOOL: [false, true], SINT: [-128, 127], USINT: [0, 255], BYTE: [0, 255], INT: [-32768, 32767], UINT: [0, 65535], WORD: [0, 65535],
+                        DINT: [-2147483648, 2147483647], UDINT: [0, 4294967295], LINT: ["-9223372036854775808", "9223372036854775807"],
+                        ULINT: ["0", "18446744073709551615"], TIME: [-2147483648, 2147483647], DATE: [0, 65535], TOD: [0, 86399999],
+                        REAL: [-3.4e38, 3.4e38], LREAL: [-1.7976931348623157e308, 1.7976931348623157e308],
+                        DTL: ["1970-01-01T00:00:00.000", "2262-04-11T23:47:16.854"] };
+        const UNIT = { TIME: "ms", TOD: "ms", DATE: "giorni dal 1990-01-01" };
         ["tx", "rx"].forEach((dir, n) => {
-          const doc = { format: "espplc-data", version: 1, dir: "plc" + dir, project: project.name || "", confirmed: dm.stamp || "", stamp: st,
+          const doc = { format: "mia-data", version: 1, dir: "plc" + dir, project: project.name || "", confirmed: dm.stamp || "", stamp: st,
                         method: dir === "tx" ? "GET" : "POST", path: "/api/data/exposure",
-                        fields: xchg[dir].map(f => Object.assign({ name: f.name, type: f.type, range: RANGE[f.type] }, f.comment ? { comment: f.comment } : {})) };
+                        fields: xchg[dir].map(f => Object.assign({ name: f.name, type: f.type, range: RANGE[f.type] }, UNIT[f.type] ? { unit: UNIT[f.type] } : {},
+                                                                 f.comment ? { comment: f.comment } : {})) };
           docs.push({ type: 0xFE, number: n, data: new TextEncoder().encode(JSON.stringify(doc, null, 1)) });
         });
       }
     }
-    // Dati HMI (modulo 2): { u8 2, u8 flag (bit0 accesso disattivato), u16 n, u32 versione, u16 tempo di aggiornamento (ms), u32 versione, n × { u8 flag, u8 tipo, u8 area, u8 bit, u16 indice, [f32 min, f32 max] } }
-    // e il file di configurazione del pannello (config.bin, sorgente 0xFE numero 2)
+    // Dati HMI (modulo 2), versione 3 (specifica-tipi-sistema.md, punto 3; codici dei tipi di EspIR.VIEW_T):
+    //   { u8 3, u8 flag (bit0 accesso disattivato), u16 n, u32 versione, u16 tempo di aggiornamento (ms),
+    //     n × { u8 flag (bit0 scrivibile, bit1 limiti), u8 codice, u8 area, u8 bit, u16 indice, [f64 min, f64 max] se bit1 } }
+    // e il file di configurazione del pannello (config.bin «HMI1» formato 2, sorgente 0xFE numero 2): testata di 20 byte, poi
+    //   n × { u8 codice, u8 area, u8 bit, u8 flag, u16 indirizzo, f64 min, f64 max, u8 decimali, u8 lung + nome, u8 lung + unità }
     let hmiBlk = null;
     const hm = (project.modules || []).find(m => m.type === "hmi");
     if (hm && hm.editing) ctx.errors.push("Dati HMI in modifica: «✓ Conferma» o «Annulla» prima del Compile");
     else if (hm && !hm.stamp && (hm.rows || []).length) ctx.errors.push("Dati HMI: tabella mai confermata (✎ Modifica e poi ✓ Conferma)");
     else if (hm && (hm.rows || []).length) {
       const mod = [], cfg = [];
-      const f32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, v, true); return [...b]; };
+      const f64 = v => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v, true); return [...b]; };
+      if (hm.rows.length > 256) ctx.errors.push(`Dati HMI: ${hm.rows.length} voci, al massimo 256`);   // PLC_DATA_MAX
+      const seen = new Set();
       hm.rows.forEach((r, i) => {
         const tag = `Dati HMI ${i} «${r.name}»`;
-        const o = r.op;
-        let e = null;
-        if (o && (o.ns === "I" || o.ns === "Q" || o.ns === "M") && o.bit == null && Number.isInteger(o.idx) && o.idx >= 0 && o.idx <= 1023)
-          e = { type: 0, area: o.ns === "I" ? 0 : o.ns === "Q" ? 1 : 2, bit: 0, idx: o.idx };
-        else if (o && o.ns === "DB") {
-          const m = memVar(o);
-          if (m && m.off > 0xFFFF) { ctx.errors.push(`${tag}: ${memKey(o)} oltre i primi 64 KB dei DB`); return; }
-          if (m) e = m.type === "BOOL" ? { type: 0, area: 3, bit: m.bit, idx: m.off } : { type: EspIR.TYPE_T[m.type], area: 3, bit: 0, idx: m.off };
-        }
+        const e = viewEntry(r.op, "");
         if (!r.name.trim()) { ctx.errors.push(`${tag}: nome vuoto`); return; }
-        if (!e) { ctx.errors.push(`${tag}: operando non valido (I, Q, M o un campo di un DB)`); return; }
+        if (enc.encode(r.name).length > 40) { ctx.errors.push(`${tag}: nome troppo lungo (al massimo 40 byte, le lettere accentate contano 2)`); return; }
+        if (seen.has(r.name)) { ctx.errors.push(`${tag}: c'è già una voce con questo nome`); return; }
+        seen.add(r.name);
+        if (typeof e === "string") { ctx.errors.push(`${tag}: ${e}`); return; }
         if (r.w && e.area < 2) { ctx.errors.push(`${tag}: si scrivono solo M e campi dei DB`); return; }
         const lim = r.min !== undefined && r.max !== undefined;
+        if (lim && (e.type === 0 || e.type === 16)) { ctx.errors.push(`${tag}: un ${e.T} non ha minimo e massimo`); return; }
+        if (lim && !(isFinite(r.min) && isFinite(r.max))) { ctx.errors.push(`${tag}: minimo o massimo non valido`); return; }
         if (lim && r.min > r.max) { ctx.errors.push(`${tag}: minimo più grande del massimo`); return; }
         const fl = (r.w ? 1 : 0) | (lim ? 2 : 0);
-        mod.push(fl, e.type, e.area, e.bit, e.idx & 0xFF, e.idx >> 8, ...(r.w && lim ? f32(r.min) : []), ...(r.w && lim ? f32(r.max) : []));
+        // min e max ogni volta che c'è il bit1 (prima solo se la voce era anche scrivibile, e la tabella si spostava: 12-11-2026)
+        mod.push(fl, e.type, e.area, e.bit, e.idx & 0xFF, e.idx >> 8, ...(lim ? [...f64(r.min), ...f64(r.max)] : []));
         const nb = enc.encode(r.name).slice(0, 40), ub = enc.encode(r.unit || "").slice(0, 12);
-        cfg.push(e.type, e.area, e.bit, fl, e.idx & 0xFF, e.idx >> 8, ...f32(lim ? r.min : 0), ...f32(lim ? r.max : 0), r.dec || 0,
+        cfg.push(e.type, e.area, e.bit, fl, e.idx & 0xFF, e.idx >> 8, ...f64(lim ? r.min : 0), ...f64(lim ? r.max : 0), r.dec || 0,
                  nb.length, ...nb, ub.length, ...ub);
       });
       if (!ctx.errors.length) {
         const n = hm.rows.length, st = Math.floor(Date.parse(hm.stamp || 0) / 1000) >>> 0;
         const le32 = v => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, v >>> 24];
         const per = Math.min(1000, Math.max(250, hm.period || 500));
-        hmiBlk = { id: "mod2", type: "mod", number: 2, _mod: new Uint8Array([2, hm.off ? 1 : 0, n & 0xFF, n >> 8, ...le32(st), per & 0xFF, per >> 8, ...mod]) };
+        hmiBlk = { id: "mod2", type: "mod", number: 2, _mod: new Uint8Array([3, hm.off ? 1 : 0, n & 0xFF, n >> 8, ...le32(st), per & 0xFF, per >> 8, ...mod]) };
         const body = new Uint8Array(cfg), c = crc32(body) >>> 0;
-        docs.push({ type: 0xFE, number: 2, data: new Uint8Array([0x48, 0x4D, 0x49, 0x31, 1, 0, n & 0xFF, n >> 8, ...le32(st), ...le32(c), per & 0xFF, per >> 8, 0, 0, ...body]) });
+        docs.push({ type: 0xFE, number: 2, data: new Uint8Array([0x48, 0x4D, 0x49, 0x31, 2, 0, n & 0xFF, n >> 8, ...le32(st), ...le32(c), per & 0xFF, per >> 8, 0, 0, ...body]) });
       }
     }
     // Tabelle I/O (modulo 3, io_hw.cpp), versione 2: un descrittore per dispositivo, i punti a blocchi nella sua DB.
@@ -1216,6 +1393,10 @@
     //       restano al programma, es. Q64+ dei moduli), u8 opzioni, opzioni: { u8 blocco (0 bi, 1 bo, 2 ri, 3 ro), u8 indice, u8 flag (bit0
     //       invertito, bit1-2 segnale), u8 media, u16 filtro ms, solo real: f32 grezzo min, max, ingegneria min, max } } }
     //   Nomi e id dei punti restano qui nel progetto: nel PLC solo indirizzi (in RAM pochi byte per dispositivo).
+    //   Versione 4 (12-11-2026), solo se un modulo uLink ha valori con tipo (specifica-tipi-sistema.md, parte 2): come la 3
+    //   (impronta sempre, zeri = nessuna), ma real in e real out contano byte (fino a 32, i valori del frame), le uscite real
+    //   usate sono un bit per byte, e dopo le opzioni: u8 n, n × { u8 blocco (2 ri, 3 ro), u8 codice del tipo, u8 posizione
+    //   in byte } per ogni punto analogico. I punti con tipo vanno così come sono: niente opzioni (segnale, scala, media).
     let ioBlk = null;
     const iom = (project.modules || []).find(m => m.type === "io");
     const ioRows = iom ? EspIR.IO_LISTS.reduce((t, k) => t + (iom[k] || []).length, 0) : 0;
@@ -1230,44 +1411,75 @@
         if (!devs.has(dev)) devs.set(dev, []);
         devs.get(dev).push({ k, r });
       }
+      // tipo del campo di una riga: dal punto del catalogo (valore con tipo di un modulo), REAL o BOOL come prima
+      const catOf = new Map((iom.catalog || []).map(p => [(p.dev || "") + "\u0000" + p.id, p]));
+      const ptOf = r => catOf.get((r.dev || "") + "\u0000" + r.res);
+      const want = (k, r) => k[0] === "r" ? EspIR.ioValType(ptOf(r)) : "BOOL";
+      // P57 (19-11-2026): soglia sugli ingressi real o valore in STOP delle uscite → versione 5 (come la 4, e 12 byte in più per
+      // opzione: f32 x, f32 y, u8 aux, 3 liberi; flag bit3-4 in STOP, bit5 soglia). Serve il firmware 0.3.154 (tab_max 5)
+      const v5 = EspIR.IO_LISTS.some(k => (iom[k] || []).some(r => (k === "ri" && EspIR.ioThr(r)) || r.safe));
+      if (v5 && !(iom.tabmax >= 5)) ctx.errors.push("Tabelle I/O: soglia o valore in STOP chiedono il firmware 0.3.154 del PLC (aggiorna il firmware, poi Compile con il PLC collegato)");
+      const v4 = v5 || [...devs.keys()].some(dev => { const L = DBL.dbs.get(dev ? (iom.devdb || {})[dev] : EspIR.HWDB_NUMBER); return !!(L && L.blk && L.blk.typed); });
       const out = [];
       for (const [dev, rows] of devs) {
         const num = dev ? (iom.devdb || {})[dev] : EspIR.HWDB_NUMBER, L = DBL.dbs.get(num), db = dev || "HWDB";
         const nores = rows.find(x => !x.r.res);
         if (nores) { ctx.errors.push(`Tabelle I/O «${nores.r.name}»: scegli il punto della scheda`); continue; }
-        if (L && !L.blk && rows.some(({ k, r }) => !L.db.fields.some(f => f.name === r.name && f.type === (k[0] === "r" ? "REAL" : "BOOL")))) {
-          const x = rows.find(({ k, r }) => !L.db.fields.some(f => f.name === r.name && f.type === (k[0] === "r" ? "REAL" : "BOOL")));
+        if (L && !L.blk && rows.some(({ k, r }) => !L.db.fields.some(f => f.name === r.name && f.type === want(k, r)))) {
+          const x = rows.find(({ k, r }) => !L.db.fields.some(f => f.name === r.name && f.type === want(k, r)));
           ctx.errors.push(`Tabelle I/O «${x.r.name}»: manca nella DB ${db} (apri le tabelle I/O e conferma)`); continue;
         }
         if (!L) { ctx.errors.push(`Tabelle I/O, ${db}: manca la DB del dispositivo (apri le tabelle I/O e conferma)`); continue; }
         if (!L.blk) { ctx.errors.push(`Tabelle I/O, ${db}: punti senza posizione (apri le tabelle I/O, «Leggi i punti» e conferma)`); continue; }
-        const b = L.blk, opts = [], ubo = new Array((b.nbo + 7) >> 3).fill(0), uro = new Array((b.nro + 7) >> 3).fill(0);
+        const b = L.blk, opts = [], vals = [], ubo = new Array((b.nbo + 7) >> 3).fill(0);
+        const lri = b.typed ? b.lri : 4 * b.nri, lro = b.typed ? b.lro : 4 * b.nro;   // versione 4: real in byte
+        const uro = new Array(((v4 ? lro : b.nro) + 7) >> 3).fill(0);
+        // limiti del firmware (io_hw.cpp parse_block): oltre, il PLC smette di leggere le tabelle da questo dispositivo in poi
+        const nrMax = EspIR.IO_VAL_BYTES / 4;
+        if (b.nbi > 64) { ctx.errors.push(`Tabelle I/O, ${db}: ${b.nbi} punti bit in ingresso, al massimo 64 per dispositivo`); continue; }
+        if (b.nbo > 64) { ctx.errors.push(`Tabelle I/O, ${db}: ${b.nbo} punti bit in uscita, al massimo 64 per dispositivo`); continue; }
+        if (!v4 && b.nri > nrMax) { ctx.errors.push(`Tabelle I/O, ${db}: ${b.nri} valori REAL in ingresso, al massimo ${nrMax} per dispositivo (i ${EspIR.IO_VAL_BYTES} byte del frame µLink)`); continue; }
+        if (!v4 && b.nro > nrMax) { ctx.errors.push(`Tabelle I/O, ${db}: ${b.nro} valori REAL in uscita, al massimo ${nrMax} per dispositivo (i ${EspIR.IO_VAL_BYTES} byte del frame µLink)`); continue; }
         let fail = 0;
         for (const { k, r } of rows) {
           const tag = `Tabelle I/O «${r.name}»`, v = L.vars.get(r.name);
-          if (!v || v.v.type !== (k[0] === "r" ? "REAL" : "BOOL")) { ctx.errors.push(`${tag}: manca nella DB ${db} (apri le tabelle I/O e conferma)`); continue; }
+          if (!v || v.v.type !== want(k, r)) { ctx.errors.push(`${tag}: manca nella DB ${db} (apri le tabelle I/O e conferma)`); continue; }
           if (r.fail === "sf") fail = 2; else if (r.fail === "hold" && fail === 0) fail = 1;
-          const real = k[0] === "r", kind = EspIR.IO_LISTS.indexOf(k);
-          const idx = real ? (v.off - (k === "ri" ? b.ori : b.oro)) / 4 : (v.off - (k === "bi" ? b.obi : b.obo)) * 8 + v.bit;
-          if (k === "bo") ubo[idx >> 3] |= 1 << (idx & 7); else if (k === "ro") uro[idx >> 3] |= 1 << (idx & 7);
+          const real = k[0] === "r", kind = EspIR.IO_LISTS.indexOf(k), pt = real ? ptOf(r) : null, typed = EspIR.ioTyped(pt);
+          const pos = real ? v.off - (k === "ri" ? b.ori : b.oro) : 0;             // byte nel blocco dei real
+          const idx = real ? pos / 4 : (v.off - (k === "bi" ? b.obi : b.obo)) * 8 + v.bit;
+          const size = typed ? EspIR.IO_VAL_W[pt.c] : 4;
+          if (k === "bo") ubo[idx >> 3] |= 1 << (idx & 7);
+          else if (k === "ro" && v4) for (let j = pos; j < pos + size; j++) uro[j >> 3] |= 1 << (j & 7);
+          else if (k === "ro") uro[idx >> 3] |= 1 << (idx & 7);
+          if (real && v4) vals.push(kind, typed ? pt.c : 5, pos);
+          if (typed) { if (k === "ri" && EspIR.ioThr(r)) ctx.errors.push(`${tag}: la soglia vale solo per i valori REAL`); continue; }   // valore con tipo: così com'è
+          const thr = k === "ri" && EspIR.ioThr(r), safe = k[1] === "o" && !dev ? (r.safe === "last" ? 2 : r.safe ? 1 : 0) : 0;
           const mode = Math.max(0, EspIR.IO_MODES.indexOf(r.mode || "") + 1);
           const raw = r.raw || [0, 0], eng = r.eng || [0, 0];
           const scaled = real && raw[0] !== raw[1] && eng[0] !== eng[1] && !(raw[0] === eng[0] && raw[1] === eng[1]);
-          if (!(r.inv || r.filt || mode || (r.avg || 0) > 1 || scaled)) continue;      // punto senza opzioni: solo il blocco
-          opts.push(kind, idx, (r.inv ? 1 : 0) | (mode << 1), r.avg || 0, ...u16(r.filt || 0));
+          if (!(r.inv || r.filt || mode || (r.avg || 0) > 1 || scaled || thr || safe)) continue;   // punto senza opzioni: solo il blocco
+          opts.push(kind, idx, (r.inv ? 1 : 0) | (mode << 1) | (safe << 3) | (thr ? 0x20 : 0), r.avg || 0, ...u16(r.filt || 0));
           if (real) opts.push(...f32(scaled ? raw[0] : 0), ...f32(scaled ? raw[1] : 0), ...f32(scaled ? eng[0] : 0), ...f32(scaled ? eng[1] : 0));
+          if (v5) {
+            const tv = thr ? L.vars.get(EspIR.ioThrName(r)) : null;
+            if (thr && !(tv && Number.isInteger(tv.thr))) { ctx.errors.push(`${tag}: manca il bit della soglia nella DB ${db} (apri le tabelle I/O e conferma)`); continue; }
+            opts.push(...f32(thr ? r.thr : r.safe === "val" ? r.sv : 0), ...f32(thr ? r.hys || 0 : 0), thr ? tv.thr : 0, 0, 0, 0);
+          }
         }
         const nm = enc.encode(dev).slice(0, 16), base = L.base;
-        let cnt = 0; for (let p = 0; p < opts.length; ) { cnt++; p += 6 + (opts[p] >= 2 ? 16 : 0); }
+        let cnt = 0; for (let p = 0; p < opts.length; ) { cnt++; p += 6 + (opts[p] >= 2 ? 16 : 0) + (v5 ? 12 : 0); }
         if (cnt > 255) { ctx.errors.push(`Tabelle I/O, ${db}: troppi punti con opzioni (al massimo 255)`); continue; }
+        if (v4 && (lri > EspIR.IO_VAL_BYTES || lro > EspIR.IO_VAL_BYTES)) { ctx.errors.push(`Tabelle I/O, ${db}: valori oltre i ${EspIR.IO_VAL_BYTES} byte del frame µLink`); continue; }
         out.push(dev ? 1 : 0, nm.length, ...nm, ...u16(base + b.obi), ...u16(base + b.obo), ...u16(base + b.ori), ...u16(base + b.oro),
-                 b.nbi, b.nbo, b.nri, b.nro, fail, ...ubo, ...uro, cnt, ...opts);
+                 b.nbi, b.nbo, v4 ? lri : b.nri, v4 ? lro : b.nro, fail, ...ubo, ...uro, cnt, ...opts, ...(v4 ? [vals.length / 3, ...vals] : []));
       }
       if (!ctx.errors.length) {
         const st = Math.floor(Date.parse(iom.stamp || 0) / 1000) >>> 0;
         // versione 3: dopo la data l'impronta della scheda (10 caratteri): sul PLC di un'altra scheda le tabelle non valgono
-        const hw = typeof iom.hw === "string" && /^[0-9A-F]{1,10}$/.test(iom.hw) ? [...iom.hw.padEnd(10, "\0")].map(c => c.charCodeAt(0)) : null;
-        ioBlk = { id: "mod3", type: "mod", number: 3, _mod: new Uint8Array([hw ? 3 : 2, iom.off ? 1 : 0, ...u16(devs.size), st & 0xFF, (st >> 8) & 0xFF, (st >> 16) & 0xFF, st >>> 24,
+        let hw = typeof iom.hw === "string" && /^[0-9A-F]{1,10}$/.test(iom.hw) ? [...iom.hw.padEnd(10, "\0")].map(c => c.charCodeAt(0)) : null;
+        if (v4 && !hw) hw = new Array(10).fill(0);                // versione 4: l'impronta c'è sempre (zeri = nessuna)
+        ioBlk = { id: "mod3", type: "mod", number: 3, _mod: new Uint8Array([v5 ? 5 : v4 ? 4 : hw ? 3 : 2, iom.off ? 1 : 0, ...u16(devs.size), st & 0xFF, (st >> 8) & 0xFF, (st >> 16) & 0xFF, st >>> 24,
                                                                           ...(hw || []), ...out]) };
       }
     }
@@ -1312,26 +1524,53 @@
         mbBlk = { id: "mod5", type: "mod", number: 5, _mod: new Uint8Array([2, mbm.off ? 1 : 0, ...u16(nets.length), ...u16((mbm.reqs || []).length),
                                                                              ...u16((mbm.maps || []).length), ...u16(stb == null ? 0xFFFF : stb), ...out]) };
     }
+    let objBlk = null;
+    // 20-11-2026: strutture di interrupt e Counter (modulo 6, io_hw.cpp parse_objects): { u8 1, u8 n, n × { u8 tipo (1 IRQ,
+    //   2 CNT, 3 LCNT), u32 posizione nell'area dei DB, u8 lunghezza, id } }. Il firmware le aggiorna a ogni giro
+    if (iom && (iom.objects || []).length) {
+      const enc = new TextEncoder(), out = [];
+      let n = 0;
+      if (!iom.obj) ctx.errors.push("Interrupt e Counter come strutture: serve il firmware 0.3.156 del PLC (aggiorna il firmware, poi Compile con il PLC collegato)");
+      for (const o of iom.objects) {
+        const T = EspIR.OBJ_T[o.k], num = o.dev ? (iom.devdb || {})[o.dev] : EspIR.HWDB_NUMBER, L = num && DBL.dbs.get(num);
+        const v = L && L.vars.get(EspIR.objName(o));
+        if (!v || !v.struct || v.type !== T) { ctx.warnings.push(`${EspIR.OBJ_LABEL[o.k] || o.k} «${o.name}»: manca la sua struttura nella DB ${o.dev || "HWDB"} (Compile con il PLC collegato)`); continue; }
+        const id = enc.encode(o.id).slice(0, 47), at = L.base + v.off;
+        out.push(EspIR.OBJ_KIND[o.k], at & 0xFF, (at >> 8) & 0xFF, (at >> 16) & 0xFF, at >>> 24, id.length, ...id);
+        n++;
+      }
+      if (n) objBlk = { id: "mod6", type: "mod", number: 6, _mod: new Uint8Array([1, n, ...out]) };
+    }
     if (ctx.errors.length) return { bytecode: null, errors: ctx.errors, warnings: ctx.warnings };
     // v4.8: DB in fondo, in ordine di numero. Area oltre i 64 KB (P4): intestazione 2 con la base a 32 bit
     const far = DBL.size > 0x10000;
     for (const [num, l] of far ? [...DBL.dbs].sort((a, b) => a[0] - b[0]) : DBL.dbs) {
       const vars = [...l.vars.values()].filter(v => !v.struct), H = far ? 10 : 8;   // strutture: i loro campi
-      const u8 = new Uint8Array(H + 8 * vars.length + l.size), dv = new DataView(u8.buffer);
-      u8[0] = far ? 2 : 1; u8[1] = l.db.retain ? 1 : 0;
-      if (far) { dv.setUint32(2, l.base, true); dv.setUint16(6, l.size, true); dv.setUint16(8, vars.length, true); }
-      else { dv.setUint16(2, l.base, true); dv.setUint16(4, l.size, true); dv.setUint16(6, vars.length, true); }
-      const init = H + 8 * vars.length;
+      // array: the «<name>[]» entry on the last element tells the firmware how long it is
+      const ends = vars.filter(v => v.type !== "BOOL" && v.arr && v.arr.n > 1), nf = vars.length + ends.length;
+      const u8 = new Uint8Array(H + 8 * nf + l.size), dv = new DataView(u8.buffer);
+      u8[0] = far ? 2 : 1; u8[1] = l.db.retain ? 1 : partRet(l) ? 2 : 0;   // bit 1: solo alcuni campi ritentivi (plc_db.cpp)
+      const retOf = name => !l.db.retain && !!((l.db.fields || []).find(f => f.name === String(name).split(".")[0]) || {}).retain;
+      if (far) { dv.setUint32(2, l.base, true); dv.setUint16(6, l.size, true); dv.setUint16(8, nf, true); }
+      else { dv.setUint16(2, l.base, true); dv.setUint16(4, l.size, true); dv.setUint16(6, nf, true); }
+      const init = H + 8 * nf;
+      ends.forEach((v, k) => {
+        const a = H + 8 * (vars.length + k);
+        dv.setUint32(a, crc32(enc.encode(v.name + "[]")) >>> 0, true);
+        u8[a + 4] = v.T; u8[a + 5] = retOf(v.name) ? 0x80 : 0; dv.setUint16(a + 6, v.off + (v.arr.n - 1) * EspIR.TYPE_W[v.type], true);
+      });
       vars.forEach((v, k) => {
         const a = H + 8 * k;
         dv.setUint32(a, crc32(enc.encode(v.name)) >>> 0, true);
-        u8[a + 4] = v.type === "BOOL" ? 0 : v.T; u8[a + 5] = v.bit || 0; dv.setUint16(a + 6, v.off, true);
+        u8[a + 4] = v.type === "BOOL" ? 0 : v.T; u8[a + 5] = (v.bit || 0) | (retOf(v.name) ? 0x80 : 0); dv.setUint16(a + 6, v.off, true);
         const x = EspIR.cleanVal(v.type, v.v.init);
         if (v.type === "BOOL") { if (x) u8[init + v.off] |= 1 << v.bit; }
         else for (let e = 0, w = EspIR.TYPE_W[v.type]; e < (v.arr ? v.arr.n : 1); e++) {   // array: ogni elemento con il valore iniziale
           const o = init + v.off + e * w;
           ({ 1: () => dv.setInt16(o, x, true), 2: () => dv.setUint16(o, x, true), 3: () => dv.setInt32(o, x, true),
-             4: () => dv.setUint32(o, x, true), 5: () => dv.setFloat32(o, x, true), 6: () => dv.setUint8(o, x), 7: () => dv.setInt8(o, x) })[v.T]();
+             4: () => dv.setUint32(o, x, true), 5: () => dv.setFloat32(o, x, true), 6: () => dv.setUint8(o, x), 7: () => dv.setInt8(o, x),
+             8: () => dv.setBigInt64(o, BigInt(Math.trunc(x)), true), 9: () => dv.setBigUint64(o, BigInt(Math.max(0, Math.trunc(x))), true),
+             10: () => dv.setFloat64(o, x, true) })[v.T]();
         }
       });
       order.push({ id: "db" + num, type: "db", number: num, _db: u8, _label: l.db.name });
@@ -1340,6 +1579,7 @@
     if (hmiBlk) order.push(hmiBlk);
     if (ioBlk) order.push(ioBlk);
     if (mbBlk) order.push(mbBlk);
+    if (objBlk) order.push(objBlk);
     // picoPlc del modulo I/O (modulo 4, bus_slave.cpp): { u8 1, u8 flag (bit0 uscite spente nel passaggio), u16 ms senza PLC, u16 ms di ritorno }
     const ppm = (project.modules || []).find(m => m.type === "pplc");
     if (ppm) {
@@ -1348,14 +1588,15 @@
     }
     for (const b of order) {
       if (b.type === "mod") {
-        blocks.push({ id: b.id, label: b.number === 2 ? "Dati HMI" : "Esposizione dati", type: 4, number: b.number, db: true,
+        blocks.push({ id: b.id, label: b.number === 2 ? "Dati HMI" : b.number === 6 ? "Interrupt e Counter" : "Esposizione dati", type: 4, number: b.number, db: true,
                       size: b._mod.length, crc: crc32(b._mod) >>> 0, code: b._mod, src: null, scrc: 0, nets: [] });
         continue;
       }
       if (b.type === "db") {
         // struttura (come db_layout_crc nel firmware: dimensione, numero di campi, campi; non i valori iniziali)
-        const nf = b._db[6] | b._db[7] << 8, lay = new Uint8Array(4 + 8 * nf);
-        lay.set(b._db.subarray(4, 8), 0); lay.set(b._db.subarray(8, 8 + 8 * nf), 4);
+        const far = b._db[0] === 2, so = far ? 6 : 4, fo = far ? 10 : 8;   // header far (P4, area oltre 64 KB): come db_parse
+        const nf = b._db[so + 2] | b._db[so + 3] << 8, lay = new Uint8Array(4 + 8 * nf);
+        lay.set(b._db.subarray(so, so + 4), 0); lay.set(b._db.subarray(fo, fo + 8 * nf), 4);
         blocks.push({ id: b.id, label: "DB" + b.number + " " + b._label, type: 3, number: b.number, db: true,
                       size: b._db.length, crc: crc32(b._db) >>> 0, lcrc: crc32(lay) >>> 0, base: b._db[0] === 2 ? (b._db[2] | b._db[3] << 8 | b._db[4] << 16 | b._db[5] << 24) >>> 0 : b._db[2] | b._db[3] << 8, code: b._db, src: null, scrc: 0, nets: [] });
         continue;
@@ -1503,6 +1744,7 @@
   window.buildPatchBlob = buildPatchBlob;
   window.EspBlocks = { buildSection, parseSection, sourceToProject, gunzipText, plcBlockMap, blkKey };
   window.compileIR = compileIR;
+  window.EspViewAddr = viewAddr;
   window.buildWireBlob = buildWireBlob;
   window.crc32 = crc32;
   window.ESPPLC_OP = OP;

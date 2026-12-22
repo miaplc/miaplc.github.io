@@ -1,10 +1,10 @@
 {
- "format": "espplc-project",
+ "format": "mia-program",
  "version": 2,
  "saved": "2026-11-04T10:00:00.000Z",
  "origin": "editor",
  "project": {
-  "format": "espplc-ir",
+  "format": "mia-ir",
   "version": 3,
   "uid": "e5a0motorstst001",
   "name": "Motor start / stop",

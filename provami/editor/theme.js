@@ -1,8 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — theme.js
 //  Tema chiaro / scuro e colori scelti in Grafica → Colori. Si carica in <head> (editor e Diagnostica),
 //  prima che la pagina si disegni. Un cambio in una finestra vale subito anche nelle altre.
 // ============================================================
+// revisione 12-11: qui anche i due script che stavano dentro index.html e diag.html (in un file .js la pagina funziona
+// con «Content-Security-Policy: script-src 'self'», che non fa partire gli script scritti nella pagina). Stesso momento:
+// questo file è il primo script di <head> nelle due pagine.
+(function () {
+  // diag.html (<html data-page="diag">): la Diagnostica è dentro l'editor, questo indirizzo apre l'editor con la Diagnostica aperta
+  if (document.documentElement.getAttribute("data-page") === "diag") {
+    location.replace("index.html" + (location.search ? location.search + "&diag" : "?diag") + location.hash);
+    return;
+  }
+  // L'editor non si apre mai dentro la finestra della Diagnostica (un link rimasto in una pagina vecchia
+  // ne apriva uno, poi un altro dentro quello): chiede all'editor di sopra di chiudere la finestra e si ferma.
+  var p = window.parent; if (p === window) return; var ed = false;
+  try { ed = !!p.document.getElementById("btn-diag"); } catch (e) { ed = true; }
+  if (!ed) return; try { window.stop(); } catch (e) {}
+  p.postMessage({ espplc: "close" }, "*");
+})();
 (function () {
   "use strict";
   var KEY = "espplc.view.current";

@@ -15,12 +15,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="it" href="https://www.miaplc.it/esempi.html">
 <link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/esempi.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/esempi.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/esempi.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/esempi.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/esempi.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/esempi.html">
 <link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/esempi.html">
 <link rel="canonical" href="https://www.miaplc.it/esempi.html">
 <meta name="theme-color" content="#050c1c">
-<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase()});var it=L.some(function(x){return x.slice(0,2)==="it"}),first=L[0].slice(0,2)==="it";if(!it){location.replace("en/esempi.html"+location.search+location.hash)}}catch(e){}})();</script>
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L.indexOf("it")>=0)return;var A=["en", "es", "de", "fr", "pl", "uk"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}location.replace(t+"/esempi.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=7a657c50">
+<link rel="stylesheet" href="assets/css/style.css?v=1dc010aa">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -29,7 +34,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html" class="on">Esempi</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><a class="lang" href="en/esempi.html" hreflang="en" title="English" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">EN</a></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html" class="on">Esempi</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/esempi.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/esempi.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/esempi.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/esempi.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/esempi.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/esempi.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
 </div></header>
 <main>
 <section><div class="wrap">
@@ -47,6 +52,15 @@
         e fa andare le pompe piano quando basta, per risparmiare energia. Il pannello è in stile industriale, con una pagina per vasca.</p>
       <p class="small mut">Esempio di progettazione, non ancora provato su un impianto reale. Pompe a inverter, 146 allarmi; progetti, programma, pannello, schemi e manuale da scaricare.</p>
       <p style="margin-top:14px"><span class="btn pri">Scopri Belacqua ▶</span></p></div>
+  </a>
+  <a class="card feature" href="esempi/villa/index.html">
+    <img src="esempi/villa/anteprima.jpg" alt="Villa in 3D con i piani aperti: stanze, piscina e serra" loading="lazy">
+    <div><div class="meta">Esempio di domotica · 1 controllore + 10 moduli + 7 pannelli</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Villa: una casa di 200 m² con un solo MIAplc</h3>
+      <p>Una villa in 3D: scorri e sali dalla cantina al tetto, con caldaia, luci, tapparelle, cancello, piscina e serra.
+        Ogni scheda si accende dove lavora, e in fondo provi le pagine dei pannelli.</p>
+      <p class="small mut">È una rappresentazione per far capire l'idea, non un progetto da scaricare. Prezzi indicativi.</p>
+      <p style="margin-top:14px"><span class="btn pri">Apri la villa in 3D ▶</span></p></div>
   </a>
   <p class="note" style="margin-bottom:28px">📘 Vuoi rifarli da zero? <a href="guida-esempi.html">Manuale: crea i progetti di esempio passo per passo</a>.
     🔧 Sulla scheda vera: <a href="guida-hardware.html">manuale dell'hardware con MiaConfig</a>.</p>
@@ -94,7 +108,7 @@
       <h3>Altri esempi</h3>
       <p>Un contapezzi (contatore CTU). Un serbatoio con sensore di livello analogico (SCALE).
         Una ricetta salvata in un blocco dati che resta anche a scheda spenta (DB ritentivo).
-        Una funzione scritta in Structured Text. Un modulo I/O µLink fatto con Arduino.</p>
+        Una funzione scritta in Structured Text.</p>
       <p class="mut" style="margin-top:10px">Hai un esempio da proporre? <a href="mailto:info@miaplc.it">Scrivimi</a>.</p>
     </div>
   </div>
@@ -126,7 +140,7 @@
   <div class="legal">© 2026 Denys Momotenko · MIAplc™ è un <a href="marchio.html">marchio depositato</a> · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 30 novembre 2026.</div>
+    Ultimo aggiornamento del sito: 22 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

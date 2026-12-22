@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — usb.js
 //  Collegamento dell'editor con il PLC:
@@ -140,7 +142,7 @@
   }
   function emit() {
     for (const f of U.listeners) { try { f(U.state, U); } catch (e) {} }
-    window.dispatchEvent(new CustomEvent("espplc-usb", { detail: { state: U.state } }));
+    window.dispatchEvent(new CustomEvent("mia-usb", { detail: { state: U.state } }));
   }
   function setState(s, msg, why) { U.state = s; U.why = why || ""; if (msg !== undefined) U.msg = msg; emit(); }   // why: porta aperta ma senza risposta, porta al firmware, cavo
 
@@ -507,8 +509,10 @@
     if (info) lastInfo = info;
     const get = mode === "usb" ? getGz : getText;
     let html = await inlinePage("index.html", get);       // la Diagnostica è dentro (diag.js)
-    const pre = `<head>\n  <script>window.ESPPLC_SINGLE = 1;\n  window.ESPPLC_GUI_ID = ${JSON.stringify(info && info.gui_id || "")};` +
-      ` window.ESPPLC_FW_VER = ${JSON.stringify(info && info.version || "")};</script>`;
+    // revisione 12-11: testi dati dal PLC dentro lo script della pagina: il segno di minore va come codice Unicode, così non possono chiuderlo
+    const lit = v => JSON.stringify(v || "").replace(/</g, "\\u003c");
+    const pre = `<head>\n  <script>window.ESPPLC_SINGLE = 1;\n  window.ESPPLC_GUI_ID = ${lit(info && info.gui_id)};` +
+      ` window.ESPPLC_FW_VER = ${lit(info && info.version)};</script>`;
     html = html.replace(/<head>/, () => pre);
     lastBuildVer = info && info.version || "";
     return html;
@@ -519,7 +523,7 @@
   // Dove il browser non la offre (pagina servita dal PLC in rete: non è «sicura») → download.
   // → { name, n } oppure null se annullato
   let lastInfo = null;
-  const fileName = v => "espplc-editor" + (v ? "-" + v.replace(/[^0-9A-Za-z._-]/g, "") : "") + ".html";
+  const fileName = v => "mia-editor" + (v ? "-" + v.replace(/[^0-9A-Za-z._-]/g, "") : "") + ".html";
   // Il file dell'editor scelto con «Salva con nome» si ricorda (IndexedDB): le volte dopo si riscrive con un clic
   // e la pagina si ricarica da sola con l'editor nuovo, senza scegliere cartelle né riaprire file.
   const myFile = () => { try { return decodeURIComponent(location.pathname.split("/").pop() || ""); } catch (e) { return ""; } };
@@ -552,7 +556,7 @@
       if (full) { try { await navigator.clipboard.writeText(full); if (onNote) onNote(`percorso copiato: nella finestra incollalo nel nome del file (Ctrl+V) → ${full}`); } catch (e) {} }
       try {
         handle = await window.showSaveFilePicker({ suggestedName: myFile() || fileName(lastInfo && lastInfo.version), startIn: known || "downloads",
-          types: [{ description: "Editor MiaPLC", accept: { "text/html": [".html"] } }] });
+          types: [{ description: "Editor MIAplc", accept: { "text/html": [".html"] } }] });
       } catch (e) { if (e.name === "AbortError") return null; handle = null; }
     }
     const html = await buildSingleFile();

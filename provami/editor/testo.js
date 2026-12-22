@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — testo.js
 //  FC scritte in testo: dal testo all'albero (AST) che compiler.js traduce nelle istruzioni della VM (5.1: salti, array).
@@ -12,12 +14,15 @@
 //  ladder; anche %I5), T5 (bit del timer), SM0..SM5, elementi di array nome[indice]; "Nome" (in C anche Nome senza
 //  virgolette, se non è dell'interfaccia) = un simbolo della tabella dei simboli. Costanti: 12, -3, 16#FF / 0xFF, 2#1010, 1.5, TRUE/FALSE.
 //  Espressioni: OR XOR AND NOT (|| ^ && !), = <> < > <= >= (== !=), + - * / MOD (%), parentesi.
+//  Funzioni (4.9.73, le stesse dei box, una istruzione della VM ciascuna): SQRT(#x), SIN(#x) * 2.0 + MAX(#a, #b), LIMIT(mn, in, mx)
+//  (elenco e ingressi in FUN; maiuscole o minuscole, anche in C)
 //
 //  Albero (ogni nodo ha .pos = { line, col } per gli errori):
 //    Stmt = { k: "assign", to: Ref, e: Expr } | { k: "if", arms: [{ c: Expr, body }], els: body|null }
 //         | { k: "case", e, arms: [{ labels: [{ lo, hi }], body }], els } | { k: "for", v: Ref, from, to, by, body }
 //         | { k: "while", c, body } | { k: "repeat", body, c } | { k: "exit" } | { k: "continue" } | { k: "return" }
 //    Expr = { k: "num", v, real } | { k: "bool", v } | { k: "ref", r: Ref } | { k: "un", op, e } | { k: "bin", op, a, b }
+//         | { k: "call", f: "SIN", args: [Expr] }
 //    Ref  = { ns: "L", v } | { ns: "DB", db, f } (db: numero o nome) | { ns: "I"|"Q"|"M"|"T"|"SM", idx } | { ns: "SYM", name },
 //           con .index = Expr per un elemento di array
 //  Errori: EspText.parse ritorna { ok, stmts, errors: [{ line, col, msg }] } (l'errore fra i primi, il resto del testo non si legge)
@@ -31,6 +36,11 @@
   const KW_C = new Set(["if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "return", "true", "false"]);
   const SYM = [":=", "<>", "<=", ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "..",
                "(", ")", "[", "]", "{", "}", ";", ":", ",", ".", "+", "-", "*", "/", "%", "=", "<", ">", "!", "^", "&", "|"];
+
+  // funzioni nelle espressioni: nome → ingressi (come i piedini dei box)
+  const FUN = { ABS: ["IN"], SQRT: ["IN"], SQR: ["IN"], SIN: ["IN"], COS: ["IN"], LN: ["IN"], EXP: ["IN"], CEIL: ["IN"], FLOOR: ["IN"],
+                MIN: ["IN1", "IN2"], MAX: ["IN1", "IN2"], LIMIT: ["MN", "IN", "MX"], SCALE: ["IN", "IN_MIN", "IN_MAX", "OUT_MIN", "OUT_MAX"],
+                SHL: ["IN", "N"], SHR: ["IN", "N"], ROL: ["IN", "N"], ROR: ["IN", "N"], SWAP: ["IN"] };
 
   class SclError extends Error { constructor(msg, pos) { super(msg); this.pos = pos || { line: 1, col: 1 }; } }
 
@@ -135,8 +145,22 @@
       if (t.t === "num") { next(); return { k: "num", v: t.v, real: t.real, pos: t.pos }; }
       if (isKw(ard ? "true" : "TRUE") || isKw(ard ? "false" : "FALSE")) { next(); return { k: "bool", v: /^t/i.test(t.v), pos: t.pos }; }
       if (isSym("(")) { next(); const e = expr(); sym(")"); return e; }
+      if (t.t === "id" && !t.hash && isSym("(", 1)) return call();
       if (t.t === "id" || t.t === "qname" || t.t === "adr") return { k: "ref", r: ref(), pos: t.pos };
       fail(`atteso un valore, trovato ${what(t)}`);
+    }
+    // nome(ingressi): funzione di FUN, controllati nome e numero di ingressi (i tipi li controlla compiler.js)
+    function call() {
+      const t = next(), f = t.v.toUpperCase();
+      if (!(f in FUN)) fail(`${t.v}: funzione sconosciuta (ci sono ${Object.keys(FUN).join(", ")})`, t);
+      next();
+      const args = [];
+      if (!isSym(")")) for (;;) { args.push(expr()); if (!isSym(",")) break; next(); }
+      sym(")");
+      const pins = FUN[f], how = `${f}(${pins.join(", ")})`;
+      if (args.length !== pins.length) fail(pins.length === 1 ? `${f}: serve 1 valore (${how}), trovati ${args.length}`
+                                                              : `${f}: servono ${pins.length} valori (${how}), trovati ${args.length}`, t);
+      return { k: "call", f, args, pos: t.pos };
     }
     const expr = () => binary(0);
     // operando (anche a sinistra di :=)
@@ -324,7 +348,7 @@
     }
   }
 
-  const api = { parse, lex };
+  const api = { parse, lex, FUN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EspText = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — ir.js
 //  Formato del programma dell'editor (IR v2) e conversione dal v1.
 //
 //  PROGETTO (v3)
-//  project = { format: "espplc-ir", version: 3,
+//  project = { format: "mia-ir", version: 3,
 //              uid: "a1b2c3d4e5f60718",            // identità del progetto: nasce con "Nuovo progetto"
 //              name: "Nastro linea 2",             // e non cambia più (serve a riconoscerlo sul PLC)
 //              blocks: [ Block, ... ] }            // blocks[0] = Main, poi le funzioni
@@ -68,10 +70,18 @@
                                                         iface ? { iface } : {});
   // ── v4.8: tipi, interfaccia delle FC, DB ──
   // v5.2 (P01, Denys 03-11-2026): SINT, USINT, UINT, TIME. Nella VM USINT = BYTE, UINT = WORD, TIME = DINT (ms); SINT ha il suo codice
-  const TYPES = ["BOOL", "SINT", "USINT", "BYTE", "INT", "UINT", "WORD", "DINT", "UDINT", "TIME", "REAL"];
-  const TYPE_W = { BOOL: 0, SINT: 1, USINT: 1, BYTE: 1, WORD: 2, UINT: 2, INT: 2, DINT: 4, UDINT: 4, TIME: 4, REAL: 4 };
-  const TYPE_T = { INT: 1, WORD: 2, UINT: 2, DINT: 3, TIME: 3, UDINT: 4, REAL: 5, BYTE: 6, USINT: 6, SINT: 7 };   // codice del tipo nel bytecode (BOOL: bit)
-  const BASE_T = { USINT: "BYTE", UINT: "WORD", TIME: "DINT" };
+  // v5.3 (Denys 12-11-2026): DATE = giorni dal 1990-01-01 (UINT), TOD = TIME_OF_DAY, ms da mezzanotte (UDINT), come Siemens
+  // v5.3: LINT, ULINT (64 bit; nell'editor esatti fino a ±2^53) e LREAL (double)
+  const TYPES = ["BOOL", "SINT", "USINT", "BYTE", "INT", "UINT", "WORD", "DINT", "UDINT", "LINT", "ULINT", "TIME", "DATE", "TOD", "REAL", "LREAL"];
+  const TYPE_W = { BOOL: 0, SINT: 1, USINT: 1, BYTE: 1, WORD: 2, UINT: 2, INT: 2, DINT: 4, UDINT: 4, TIME: 4, DATE: 2, TOD: 4, REAL: 4, LINT: 8, ULINT: 8, LREAL: 8 };
+  const TYPE_T = { INT: 1, WORD: 2, UINT: 2, DATE: 2, DINT: 3, TIME: 3, UDINT: 4, TOD: 4, REAL: 5, BYTE: 6, USINT: 6, SINT: 7, LINT: 8, ULINT: 9, LREAL: 10 };   // codice del tipo nel bytecode (BOOL: bit)
+  const BASE_T = { USINT: "BYTE", UINT: "WORD", TIME: "DINT", DATE: "WORD", TOD: "UDINT" };
+  // Codici dei tipi per il pannello e l'esposizione dati (specifica-tipi-sistema.md, punto 1, 12-11-2026): fino al 10 come la VM,
+  // dall'11 i tipi che la VM tiene come un altro tipo base; DTL intero = 16. Un tipo nuovo prende il codice libero successivo.
+  const VIEW_T = { BOOL: 0, INT: 1, WORD: 2, DINT: 3, UDINT: 4, REAL: 5, BYTE: 6, SINT: 7, LINT: 8, ULINT: 9, LREAL: 10,
+                   UINT: 11, USINT: 12, TIME: 13, DATE: 14, TOD: 15, DTL: 16 };
+  const VIEW_NAME = Object.fromEntries(Object.entries(VIEW_T).map(([k, v]) => [v, k]));
+  const VIEW_W = [1, 2, 2, 4, 4, 4, 1, 1, 8, 8, 8, 2, 1, 4, 2, 4, 12];   // byte del valore per codice (BOOL: 1 nel valore)
   const baseType = t => BASE_T[t] || t;                 // tipo della VM: per i controlli fra tipi (USINT e BYTE vanno insieme)
   // Strutture (v5.2): project.structs = [{ id: "S1", name?, fields }]; il tipo di una variabile è l'id (il nome si mostra).
   // TIMER: struttura fissa del timer con lo stato in una variabile (OP_TMR, 16 byte come PLC_TMRV_* del firmware); _campi nascosti
@@ -79,12 +89,74 @@
   const TIMER_FIELDS = [{ name: "PT", type: "TIME", comment: "tempo impostato" }, { name: "ET", type: "TIME", comment: "tempo trascorso" },
     { name: "_start", type: "UDINT" }, { name: "IN", type: "BOOL", comment: "ingresso" }, { name: "_run", type: "BOOL" },
     { name: "Q", type: "BOOL", comment: "uscita" }, { name: "_kind", type: "BYTE" }];
-  const isStruct = t => t === "TIMER" || STRUCT_RE.test(t || "");
+  // DTL (v5.3): data e ora, 12 byte come il DTL Siemens e PLC_DTL_SIZE del firmware; la scrive RD_LOC_T / RD_SYS_T (OP_RDT)
+  const DTL_FIELDS = [{ name: "YEAR", type: "UINT", comment: "anno" }, { name: "MONTH", type: "USINT", comment: "mese 1-12" },
+    { name: "DAY", type: "USINT", comment: "giorno 1-31" }, { name: "WEEKDAY", type: "USINT", comment: "giorno della settimana: 1 domenica, 2 lunedì … 7 sabato" },
+    { name: "HOUR", type: "USINT", comment: "ora 0-23" }, { name: "MINUTE", type: "USINT", comment: "minuti" },
+    { name: "SECOND", type: "USINT", comment: "secondi" }, { name: "NANOSECOND", type: "UDINT", comment: "nanosecondi" }];
+  // Interrupt su pin e Counter (Denys 20-11-2026): una struttura nella DB del dispositivo (HWDB o SDB del modulo), scritta dal
+  // firmware a ogni giro (io_hw.cpp obj_in, stesse posizioni). IRQ: evento 1 per una scansione, conteggio, reset dal programma.
+  // CNT / LCNT: conteggio a 32 o 64 bit; reset, preset con carica, confronto con raggiunto (conteggio ≥ confronto)
+  const IRQ_FIELDS = [{ name: "conteggio", type: "UDINT", comment: "fronti contati" },
+    { name: "evento", type: "BOOL", comment: "1 per una scansione quando sono arrivati fronti (torna a 0 a fine Main)" },
+    { name: "reset", type: "BOOL", comment: "dal programma: conteggio a 0 finché è 1 (l'evento arriva lo stesso)" }];
+  const cntFields = L => [{ name: "conteggio", type: L ? "LINT" : "DINT", comment: "posizione" }].concat(
+    L ? [] : [{ name: "velocita", type: "REAL", comment: "velocità nell'unità di MiaConfig" }],
+    [{ name: "preset", type: L ? "LINT" : "DINT", comment: "valore che prende il conteggio con «carica»" },
+     { name: "confronto", type: L ? "LINT" : "DINT", comment: "valore di confronto" }],
+    L ? [{ name: "velocita", type: "REAL", comment: "velocità nell'unità di MiaConfig" }] : [],
+    [{ name: "reset", type: "BOOL", comment: "dal programma: conteggio a 0 finché è 1" },
+     { name: "carica", type: "BOOL", comment: "dal programma: sul fronte di salita il conteggio prende il preset" },
+     { name: "direzione", type: "BOOL", comment: "1 = conta all'indietro" },
+     { name: "raggiunto", type: "BOOL", comment: "1 = conteggio ≥ confronto" }]);
+  const CNT_FIELDS = cntFields(false), LCNT_FIELDS = cntFields(true);
+  // L58 (22-11-2026): oggetti di comunicazione e di memoria (uplc_com del firmware, com.cpp: stesse posizioni). I bit
+  // «ricevuto», «inviato», «fatto» valgono 1 per una scansione; «invia», «scrivi», «leggi» partono sul fronte di salita.
+  // Gli array (tx_dati, rx_dati, dati) si usano con l'indice nelle FC in testo (ST o C)
+  const BYTES = (name, n, comment) => ({ name, type: "BYTE", lo: 0, hi: n - 1, comment });
+  const SER_FIELDS = [BYTES("tx_dati", 64, "byte da mandare"), BYTES("rx_dati", 64, "ultimo frame ricevuto"),
+    { name: "tx_len", type: "INT", comment: "quanti byte mandare (1-64)" }, { name: "rx_len", type: "INT", comment: "byte dell'ultimo frame ricevuto" },
+    { name: "rx_conta", type: "UDINT", comment: "frame ricevuti" }, { name: "tx_conta", type: "UDINT", comment: "frame mandati" },
+    { name: "invia", type: "BOOL", comment: "fronte di salita: manda tx_len byte" },
+    { name: "ricevuto", type: "BOOL", comment: "1 per una scansione: frame nuovo in rx_dati" },
+    { name: "inviato", type: "BOOL", comment: "1 per una scansione: invio finito" },
+    { name: "errore", type: "BOOL", comment: "invio rifiutato o non riuscito, o frame perso (il programma non aveva preso il precedente)" }];
+  const CANM_FIELDS = [{ name: "tx_id", type: "UDINT", comment: "identificatore da mandare" }, { name: "rx_id", type: "UDINT", comment: "identificatore ricevuto" },
+    BYTES("tx_dati", 8, "dati da mandare"), BYTES("rx_dati", 8, "dati ricevuti"),
+    { name: "tx_len", type: "INT", comment: "byte da mandare (0-8)" }, { name: "rx_len", type: "INT", comment: "byte ricevuti" },
+    { name: "rx_conta", type: "UDINT", comment: "frame ricevuti" },
+    { name: "invia", type: "BOOL", comment: "fronte di salita: manda il frame" }, { name: "ricevuto", type: "BOOL", comment: "1 per una scansione: frame nuovo" },
+    { name: "inviato", type: "BOOL", comment: "1 per una scansione: frame mandato" }, { name: "errore", type: "BOOL", comment: "invio non riuscito o frame perso" },
+    { name: "esteso", type: "BOOL", comment: "invio con identificatore a 29 bit" }, { name: "rx_esteso", type: "BOOL", comment: "frame ricevuto con identificatore a 29 bit" }];
+  const IR_FIELDS = [{ name: "tx_codice", type: "UDINT", comment: "codice NEC da mandare (indirizzo, ~indirizzo, comando, ~comando)" },
+    { name: "rx_codice", type: "UDINT", comment: "ultimo codice NEC ricevuto" }, { name: "rx_conta", type: "UDINT", comment: "codici ricevuti" },
+    { name: "invia", type: "BOOL", comment: "fronte di salita: manda tx_codice" }, { name: "ricevuto", type: "BOOL", comment: "1 per una scansione: codice nuovo" },
+    { name: "inviato", type: "BOOL", comment: "1 per una scansione: invio finito" }, { name: "ripetuto", type: "BOOL", comment: "l'ultimo era il codice di ripetizione (tasto tenuto)" }];
+  const SDLOG_FIELDS = [BYTES("dati", 128, "riga da scrivere (senza a capo)"), { name: "len", type: "INT", comment: "byte della riga (0-128)" },
+    { name: "file", type: "INT", comment: "numero del file: /sd/LOGnnnn.TXT" }, { name: "kb_liberi", type: "UDINT", comment: "spazio libero sulla scheda, kB" },
+    { name: "righe", type: "UDINT", comment: "righe scritte dall'avvio" }, { name: "scrivi", type: "BOOL", comment: "fronte di salita: aggiunge la riga in fondo al file" },
+    { name: "fatto", type: "BOOL", comment: "1 per una scansione: riga scritta" }, { name: "errore", type: "BOOL", comment: "riga non scritta (scheda assente, piena, lunghezza sbagliata)" },
+    { name: "montata", type: "BOOL", comment: "scheda presente e leggibile (FAT)" }];
+  const FRAM_FIELDS = [BYTES("dati", 64, "byte letti o da scrivere"), { name: "indirizzo", type: "UDINT", comment: "primo indirizzo nella FRAM" },
+    { name: "len", type: "INT", comment: "quanti byte (1-64)" }, { name: "leggi", type: "BOOL", comment: "fronte di salita: legge len byte in dati" },
+    { name: "scrivi", type: "BOOL", comment: "fronte di salita: scrive len byte di dati" }, { name: "fatto", type: "BOOL", comment: "1 per una scansione: finito" },
+    { name: "errore", type: "BOOL", comment: "non riuscito (chip assente, fuori dalla memoria, lunghezza sbagliata)" }];
+  // I2C EEPROM 24Cxx (24-11-2026): same structure as the FRAM; the firmware writes by pages and waits for the chip (~5 ms a page)
+  const EEPROM_FIELDS = FRAM_FIELDS.map(f => f.name === "indirizzo" ? { ...f, comment: "primo indirizzo nella EEPROM" }
+    : f.name === "scrivi" ? { ...f, comment: "fronte di salita: scrive len byte di dati (circa 5 ms per pagina; circa un milione di scritture per cella)" } : f);
+  const OBJ_T = { irq: "IRQ", cnt: "CNT", lcnt: "LCNT", ser: "SER", can: "CANM", ir: "IR", sd: "SDLOG", fram: "FRAM", eep: "EEPROM" };   // oggetto del catalogo → tipo della struttura
+  const FIXED_STRUCTS = { TIMER: 16, DTL: 12, IRQ: 8, CNT: 20, LCNT: 32, SER: 144, CANM: 36, IR: 16, SDLOG: 144, FRAM: 72, EEPROM: 72 };   // strutture fisse del firmware: dimensione in byte
+  const OBJ_FIELDS = { IRQ: IRQ_FIELDS, CNT: CNT_FIELDS, LCNT: LCNT_FIELDS, SER: SER_FIELDS, CANM: CANM_FIELDS, IR: IR_FIELDS, SDLOG: SDLOG_FIELDS, FRAM: FRAM_FIELDS, EEPROM: EEPROM_FIELDS };
+  const OBJ_STRUCT = t => !!OBJ_FIELDS[t];
+  // code of the kind in module 6 (io_hw.cpp parse_objects: 1-3; com.cpp: 4-8; the EEPROM is object 8 like the FRAM) and name for messages
+  const OBJ_KIND = { irq: 1, cnt: 2, lcnt: 3, ser: 4, can: 5, ir: 6, sd: 7, fram: 8, eep: 8 };
+  const OBJ_LABEL = { irq: "interrupt", cnt: "Counter", lcnt: "Counter", ser: "seriale", can: "CAN", ir: "IR", sd: "scheda SD", fram: "FRAM", eep: "EEPROM" };
+  const isStruct = t => t === "TIMER" || t === "DTL" || OBJ_STRUCT(t) || STRUCT_RE.test(t || "");
   let STRUCTS = new Map();                              // id → struttura del progetto in uso (useStructs, layoutDbs)
   function useStructs(project) { STRUCTS = new Map(((project && project.structs) || []).map(s => [s.id, s])); }
-  const structFields = t => t === "TIMER" ? TIMER_FIELDS : ((STRUCTS.get(t) || {}).fields || null);
+  const structFields = t => t === "TIMER" ? TIMER_FIELDS : t === "DTL" ? DTL_FIELDS : OBJ_FIELDS[t] || ((STRUCTS.get(t) || {}).fields || null);
   // local: struttura fatta sul momento per una sola variabile di un DB (Denys 04-11-2026), non nella palette
-  const structLabel = t => t === "TIMER" ? "TIMER" : (s => s && s.name ? s.name : s && s.local ? "Struttura" : t)(STRUCTS.get(t));
+  const structLabel = t => t === "TIMER" || t === "DTL" || OBJ_STRUCT(t) ? t : (s => s && s.name ? s.name : s && s.local ? "Struttura" : t)(STRUCTS.get(t));
   // variabile di una lista, anche un campo di una struttura ("mot.vel", "t_pompa.Q") → la sua definizione, o null
   function memberOf(list, path) {
     const parts = String(path || "").split(".");
@@ -99,12 +171,15 @@
   const NAME_RE = /^[A-Za-z_][A-Za-z0-9_]{0,23}$/;
   const DB_SIZE = 8192, LS_SIZE = 4096, FRAME_MAX = 1024;     // come il firmware: DB, stack L, dati locali di una FC
   const typeRange = { BYTE: [0, 255], WORD: [0, 65535], INT: [-32768, 32767], DINT: [-2147483648, 2147483647], UDINT: [0, 4294967295],
-                      SINT: [-128, 127], USINT: [0, 255], UINT: [0, 65535], TIME: [-2147483648, 2147483647] };
+                      SINT: [-128, 127], USINT: [0, 255], UINT: [0, 65535], TIME: [-2147483648, 2147483647],
+                      // v5.3: DATE in giorni, TOD in ms da mezzanotte; LINT e ULINT esatti nell'editor fino a ±2^53 (come le costanti)
+                      DATE: [0, 65535], TOD: [0, 86399999], LINT: [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], ULINT: [0, Number.MAX_SAFE_INTEGER] };
   function cleanVal(type, v) {
     if (type === "BOOL") return v === true || v === 1 || v === "1" || v === "TRUE" || v === "true";
     const x = Number(v);
     if (!isFinite(x)) return 0;
     if (type === "REAL") return Math.fround(x);
+    if (type === "LREAL") return x;
     const r = typeRange[type];
     if (!r) return 0;                                   // struttura: niente valore
     return Math.min(r[1], Math.max(r[0], Math.trunc(x)));
@@ -115,11 +190,12 @@
     const out = [];
     for (const v of Array.isArray(list) ? list : []) {
       if (!v || typeof v.name !== "string" || !NAME_RE.test(v.name) || seen.has(v.name.toLowerCase())) continue;
-      if (!TYPES.includes(v.type) && !(isStruct(v.type) && !(inStruct && v.type !== "TIMER"))) continue;
+      if (!TYPES.includes(v.type) && !(isStruct(v.type) && !(inStruct && !FIXED_STRUCTS[v.type]))) continue;
       seen.add(v.name.toLowerCase());
       const o = { name: v.name, type: v.type }, st = isStruct(v.type);
       if (!st && withDef && v[withDef] !== undefined && v[withDef] !== null && v[withDef] !== "") o[withDef] = cleanVal(v.type, v[withDef]);
       if (typeof v.comment === "string" && v.comment.trim()) o.comment = v.comment.trim().slice(0, 120);
+      if (v.retain === true) o.retain = true;            // 20-11-2026: campo ritentivo (STATIC di una FB, campo di un DB)
       // v5.1: array [lo..hi] (indici liberi), non di BOOL né di strutture
       if (!st && v.type !== "BOOL" && Number.isInteger(v.lo) && Number.isInteger(v.hi) && v.hi >= v.lo && v.hi - v.lo < 4096) { o.lo = v.lo; o.hi = v.hi; }
       out.push(o);
@@ -137,7 +213,7 @@
     for (const s of Array.isArray(list) ? list : []) {
       if (!s || !STRUCT_RE.test(s.id) || ids.has(s.id)) continue;
       ids.add(s.id);
-      const nm = typeof s.name === "string" ? s.name.trim() : "", name = NAME_RE.test(nm) && !names.has(nm.toLowerCase()) && nm !== "TIMER" ? nm : "";
+      const nm = typeof s.name === "string" ? s.name.trim() : "", name = NAME_RE.test(nm) && !names.has(nm.toLowerCase()) && !FIXED_STRUCTS[nm] ? nm : "";
       if (name) names.add(name.toLowerCase());
       out.push(Object.assign({ id: s.id }, name ? { name } : {}, s.local ? { local: true } : {}, { fields: cleanVars(s.fields, new Set(), "init", true) }));
     }
@@ -150,7 +226,8 @@
       nums.add(d.number);
       const name = typeof d.name === "string" ? d.name.trim().slice(0, 40) : "";
       out.push(Object.assign({ number: d.number, name: name || ("DB" + d.number), retain: !!d.retain, fields: cleanVars(d.fields, new Set(), "init") },
-                             d.hw ? { hw: true } : {}, d.sys ? { sys: true } : {}, Number.isInteger(d.inst) ? { inst: d.inst } : {}));   // HWDB: generata dalle tabelle I/O; sys: SDB «Sistema»; inst: DB d'istanza di una FB
+                             d.hw ? { hw: true } : {}, d.sys ? { sys: true } : {}, Number.isInteger(d.inst) ? { inst: d.inst } : {},
+                             Number.isInteger(d.inst) && d.nameSet ? { nameSet: true } : {}));   // nameSet: nome del DB d'istanza scelto dall'utente   // HWDB: generata dalle tabelle I/O; sys: SDB «Sistema»; inst: DB d'istanza di una FB
     }
     return out.sort((a, b) => a.number - b.number);
   }
@@ -167,11 +244,24 @@
         continue;
       }
       if (m && m.type === "modbus" && !out.some(x => x.number === 5)) {   // Modbus: reti, richieste, mappe (controlli nel compilatore)
-        const arr = l => (Array.isArray(l) ? l : []).filter(r => r && typeof r === "object").slice(0, 64).map(r => Object.assign({}, r));
+        // revisione 12-11: i campi numerici restano numeri (un testo al loro posto finiva nella pagina come HTML): un testo
+        // che è un numero diventa quel numero, il resto si toglie (vale il valore di serie); numeri e null come sono
+        const MB_NUM = ["port", "id", "timeout", "baud", "fc", "addr", "qty", "period", "table", "start"];
+        const mbNum = r => {
+          for (const k of MB_NUM) {
+            const v = r[k];
+            if (v == null || typeof v === "number") continue;
+            const n = typeof v === "string" || typeof v === "boolean" ? Number(v) : NaN;
+            if (isFinite(n)) r[k] = n; else delete r[k];
+          }
+          return r;
+        };
+        const arr = l => (Array.isArray(l) ? l : []).filter(r => r && typeof r === "object").slice(0, 64).map(r => mbNum(Object.assign({}, r)));
         const o = { number: 5, type: "modbus", nets: arr(m.nets), reqs: arr(m.reqs), maps: arr(m.maps) };
         // dispositivi con i loro registri e parti del progetto MiaConfig (4.9.12): restano nel file
         if (Array.isArray(m.devs)) o.devs = arr(m.devs).map(d => Object.assign(d, { regs: arr(d.regs) }));
-        if (m.caps && typeof m.caps === "object") o.caps = { master: !!m.caps.master, slave: !!m.caps.slave, port: +m.caps.port || 502, id: +m.caps.id || 1 };
+        if (m.caps && typeof m.caps === "object") o.caps = { master: !!m.caps.master, slave: !!m.caps.slave, port: +m.caps.port || 502, id: +m.caps.id || 1,
+          ...(m.caps.rtu ? { rtu: true, rtu_master: !!m.caps.rtu_master } : {}) };
         if (m.off) o.off = true;
         if (typeof m.stamp === "string" && !isNaN(Date.parse(m.stamp))) o.stamp = m.stamp;
         if (m.editing) o.editing = true;
@@ -204,6 +294,29 @@
   // Dati HMI (modulo 2): tabella unica, Riga = { name, op, w?: scrivibile, unit?, min?, max?, dec? }
   // v5: tabelle I/O (modulo 3): bit e real, ingressi e uscite; ogni riga = un campo della HWDB e un punto del catalogo
   const IO_LISTS = ["bi", "bo", "ri", "ro"], IO_MODES = ["0-10V", "0-20mA", "4-20mA"], HWDB_NUMBER = 1000;
+  // Valori con tipo dei moduli uLink (specifica-tipi-sistema.md, parte 2): 32 byte per verso nel frame, divisi come dice il
+  // catalogo. Punto di prima: REAL 0,0–1,0 a 4 × indice (i / o). Punto con tipo: c = codice (1–15), b = posizione in byte,
+  // allineata alla dimensione; il campo della DB ha quel tipo e il valore va così com'è
+  // IO_VAL_BYTES: byte di valori per verso che il PLC abbina per modulo (µLink 0.4.5, frame µLink variabili; prima 32)
+  const IO_VAL_BYTES = 128, IO_VAL_W = { 1: 2, 2: 2, 3: 4, 4: 4, 5: 4, 6: 1, 7: 1, 8: 8, 9: 8, 10: 8, 11: 2, 12: 1, 13: 4, 14: 2, 15: 4 };
+  const ioTyped = p => !!(p && p.t === "real" && IO_VAL_W[p.c] && Number.isInteger(p.b));
+  const ioThr = r => typeof r.thr === "number" && isFinite(r.thr);          // P57: ingresso real con la soglia
+  const ioThrName = r => r.name + "_sopra";                               // il suo bit nella DB del dispositivo
+  const ioValType = p => ioTyped(p) ? VIEW_NAME[p.c] : "REAL";       // tipo del campo della DB
+  // byte del punto nei valori del suo verso (fino a IO_VAL_BYTES): [inizio, dimensione], null = senza posizione
+  const ioValSpan = (p, out) => ioTyped(p) ? [p.b, IO_VAL_W[p.c]] : Number.isInteger(out ? p.o : p.i) ? [4 * (out ? p.o : p.i), 4] : null;
+  // valore con tipo dai byte dei valori (Diagnostica): testo come nei DB
+  function ioValText(bytes, pos, code) {
+    if (!bytes || !IO_VAL_W[code] || pos + IO_VAL_W[code] > bytes.length) return "";
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    switch (code) {
+      case 1: return String(dv.getInt16(pos, true)); case 2: case 11: case 14: return String(dv.getUint16(pos, true));
+      case 3: case 13: return String(dv.getInt32(pos, true)); case 4: case 15: return String(dv.getUint32(pos, true));
+      case 5: return String(+dv.getFloat32(pos, true).toPrecision(7)); case 6: case 12: return String(dv.getUint8(pos));
+      case 7: return String(dv.getInt8(pos)); case 8: return String(dv.getBigInt64(pos, true)); case 9: return String(dv.getBigUint64(pos, true));
+      default: return String(dv.getFloat64(pos, true));
+    }
+  }
   function cleanIo(m) {
     const num = v => typeof v === "number" && isFinite(v) ? v : undefined;
     const rows = (l, real) => (Array.isArray(l) ? l : []).filter(r => r && typeof r.name === "string").slice(0, 128).map(r => {
@@ -215,6 +328,9 @@
       if (real && Array.isArray(r.eng) && r.eng.length === 2 && r.eng.every(x => num(x) !== undefined)) o.eng = r.eng.slice();
       if (real && typeof r.unit === "string" && r.unit.trim()) o.unit = r.unit.trim().slice(0, 12);
       if (real && Number.isInteger(r.avg) && r.avg > 1 && r.avg <= 100) o.avg = r.avg;
+      // P57 (19-11-2026): soglia con isteresi su un ingresso real (bit «<nome>_sopra»); uscita in STOP: on/val (con sv)/last
+      if (real && num(r.thr) !== undefined) { o.thr = r.thr; if (num(r.hys) !== undefined && r.hys > 0) o.hys = r.hys; }
+      if (["on", "val", "last"].includes(r.safe)) { o.safe = r.safe; if (r.safe === "val" && num(r.sv) !== undefined) o.sv = r.sv; }
       if (r.fail === "hold" || r.fail === "sf") o.fail = r.fail;
       if (typeof r.comment === "string" && r.comment.trim()) o.comment = r.comment.trim().slice(0, 120);
       if (typeof r.dev === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,15}$/.test(r.dev)) o.dev = r.dev;   // modulo I/O (nome = nome della sua DB)
@@ -228,8 +344,15 @@
     if (Array.isArray(m.catalog)) o.catalog = m.catalog.filter(p => p && typeof p.id === "string").slice(0, 512)
       .map(p => Object.assign({ id: p.id.slice(0, 40), t: p.t === "real" ? "real" : "bit", dir: ["in", "out", "io"].includes(p.dir) ? p.dir : "in" }, p.modes ? { modes: true } : {},
                               Number.isInteger(p.i) && p.i >= 0 && p.i < 256 ? { i: p.i } : {}, Number.isInteger(p.o) && p.o >= 0 && p.o < 256 ? { o: p.o } : {},
+                              // valore con tipo di un modulo uLink (12-11-2026): codice del tipo e posizione in byte nei valori del frame
+                              p.t === "real" && IO_VAL_W[p.c] && Number.isInteger(p.b) && p.b >= 0 && p.b < IO_VAL_BYTES ? { c: p.c, b: p.b } : {},
                               typeof p.dev === "string" ? { dev: p.dev.slice(0, 16) } : {}, typeof p.name === "string" && p.name ? { name: p.name.slice(0, 16) } : {}));
     if (typeof m.board === "string") o.board = m.board.slice(0, 60);
+    // 20-11-2026: interrupt e Counter della scheda e dei moduli (strutture nelle DB), dal catalogo del PLC o da MiaConfig
+    if (Array.isArray(m.objects)) o.objects = m.objects.filter(x => x && typeof x.id === "string" && OBJ_T[x.k]).slice(0, 64)
+      .map(x => Object.assign({ id: x.id.slice(0, 47), k: x.k, name: String(x.name || x.id).slice(0, 24) }, typeof x.dev === "string" && x.dev ? { dev: x.dev.slice(0, 16) } : {}));
+    if (m.obj) o.obj = true;                             // il firmware conosce le strutture (modulo 6)
+    if (Number.isInteger(m.tabmax)) o.tabmax = m.tabmax;   // P57: versione delle tabelle che il PLC sa leggere
     // impronta hardware (Denys 04-11-2026): hw = scheda per cui sono fatte le tabelle, cathw = quella dei punti letti
     for (const k of ["hw", "cathw"]) if (typeof m[k] === "string" && /^[0-9A-F]{1,10}$/.test(m[k])) o[k] = m[k];
     if (m.devdb && typeof m.devdb === "object") {        // DB di ogni modulo: numero
@@ -273,7 +396,9 @@
     ["hmi", "BOOL", "pannello HMI collegato"], ["sf", "BOOL", "errore di sistema (SF) acceso"],
     ["first_scan", "BOOL", "primo giro dopo l'avvio o un programma nuovo"],
     ["reqMalloc", "UDINT", "prova della RAM (solo firmware experimental_malloc): byte da tenere occupati, scritto dal programma, solo in RUN"],
-    ["actMalloc", "UDINT", "prova della RAM: byte presi davvero (0 negli altri firmware)"]];
+    ["actMalloc", "UDINT", "prova della RAM: byte presi davvero (0 negli altri firmware)"],
+    // 20-11-2026 (Denys): scritto dal programma, sul fronte di salita il PLC salva subito la memoria ritentiva (firmware 0.3.160)
+    ["salva_ritentiva", "BOOL", "dal programma: sul fronte di salita il PLC salva subito la memoria ritentiva (DB e campi ritentivi)"]];
   function withSysDb(dbs) {
     const fields = SYS_FIELDS.map(([name, type, comment]) => ({ name, type, comment }));
     const out = (dbs || []).filter(d => d.number !== SYS_DB_NUMBER);
@@ -290,8 +415,9 @@
     for (const v of list) {
       if (isStruct(v.type)) {                           // struttura: allineata a 4, i suoi campi come «nome.campo»
         bit = 8; if (align) off = Math.ceil(off / 4) * 4;
-        const fs = structFields(v.type), sub = fs ? layoutVars(fs, undefined, align || v.type === "TIMER", true) : { size: 0, vars: new Map() };
-        if (v.type === "TIMER") sub.size = 16;          // come PLC_TMRV_SIZE del firmware
+        const fx = FIXED_STRUCTS[v.type];
+        const fs = structFields(v.type), sub = fs ? layoutVars(fs, undefined, align || !!fx, true) : { size: 0, vars: new Map() };
+        if (fx) sub.size = fx;                          // come PLC_TMRV_SIZE e PLC_DTL_SIZE del firmware
         vars.set(v.name, { name: v.name, type: v.type, struct: true, off, size: sub.size, dir: v._dir || dir, v });
         for (const [k, x] of sub.vars) vars.set(v.name + "." + k, Object.assign({}, x, { name: v.name + "." + k, off: off + x.off, member: true, dir: v._dir || dir }));
         off += sub.size;
@@ -329,23 +455,59 @@
     const dev = d.number === HWDB_NUMBER ? "" : (Object.entries(m.devdb || {}).find(([, n]) => n === d.number) || [""])[0];
     if (d.number !== HWDB_NUMBER && !dev) return null;
     const cat = m.catalog.filter(p => (p.dev || "") === dev), byId = new Map(cat.map(p => [p.id, p]));
-    const n = { bi: 0, bo: 0, ri: 0, ro: 0 };
+    const n = { bi: 0, bo: 0, ri: 0, ro: 0 }, lr = { i: 0, o: 0 };
+    let typed = false;
     for (const p of cat) {
+      if (ioTyped(p)) { typed = true; const k = p.dir === "out" ? "o" : "i"; lr[k] = Math.max(lr[k], p.b + IO_VAL_W[p.c]); continue; }
       const r = p.t === "real" ? "r" : "b";
       if (Number.isInteger(p.i)) n[r + "i"] = Math.max(n[r + "i"], p.i + 1);
       if (Number.isInteger(p.o)) n[r + "o"] = Math.max(n[r + "o"], p.o + 1);
     }
+    // P57: un bit per ogni ingresso real con la soglia, dopo i bit del catalogo (nell'ordine delle righe)
+    const thrRows = (m.ri || []).filter(r => (r.dev || "") === dev && ioThr(r));
+    const thrAt = n.bi;
+    n.bi += thrRows.length;
     const blk = { nbi: n.bi, nbo: n.bo, nri: n.ri, nro: n.ro, obi: 0, obo: Math.ceil(n.bi / 8) };
     blk.ori = Math.ceil((blk.obo + Math.ceil(n.bo / 8)) / 4) * 4; blk.oro = blk.ori + 4 * n.ri;
+    // valori con tipo: i blocchi dei real sono i byte del frame (lri, lro: quanti), ognuno al suo posto
+    if (typed) {
+      blk.typed = true; blk.lri = Math.max(lr.i, 4 * n.ri); blk.lro = Math.max(lr.o, 4 * n.ro);
+      blk.oro = blk.ori + Math.ceil(blk.lri / 4) * 4;
+    }
     const vars = new Map();
     for (const k of IO_LISTS) for (const r of m[k] || []) {
       if ((r.dev || "") !== dev) continue;
-      const p = byId.get(r.res), idx = p && (k[1] === "i" ? p.i : p.o), f = d.fields.find(x => x.name === r.name);
+      const p = byId.get(r.res), idx = ioTyped(p) ? p.b : p && (k[1] === "i" ? p.i : p.o), f = d.fields.find(x => x.name === r.name);
       if (!f || !Number.isInteger(idx)) return null;
       if (k[0] === "b") vars.set(f.name, { name: f.name, type: "BOOL", off: (k === "bi" ? blk.obi : blk.obo) + (idx >> 3), bit: idx & 7, dir: "db", v: f });
+      else if (ioTyped(p)) {
+        const type = ioValType(p);
+        vars.set(f.name, { name: f.name, type, T: TYPE_T[type], off: (k === "ri" ? blk.ori : blk.oro) + p.b, dir: "db", v: f });
+      }
       else vars.set(f.name, { name: f.name, type: "REAL", T: TYPE_T.REAL, off: (k === "ri" ? blk.ori : blk.oro) + 4 * idx, dir: "db", v: f });
     }
-    return { size: blk.oro + 4 * n.ro, vars, blk };
+    thrRows.forEach((r, j) => {
+      const f = d.fields.find(x => x.name === ioThrName(r));
+      if (f) vars.set(f.name, { name: f.name, type: "BOOL", off: blk.obi + ((thrAt + j) >> 3), bit: (thrAt + j) & 7, dir: "db", v: f, thr: thrAt + j });
+    });
+    // 20-11-2026: strutture degli interrupt e dei Counter dopo i blocchi, allineate a 8, nell'ordine del catalogo
+    let size = blk.oro + (blk.typed ? Math.ceil(blk.lro / 4) * 4 : 4 * n.ro);
+    for (const o of objsOf(m, dev)) {
+      const T = OBJ_T[o.k], f = d.fields.find(x => x.name === objName(o) && x.type === T);
+      if (!f) continue;
+      size = Math.ceil(size / 8) * 8;
+      const sub = layoutVars(structFields(T), undefined, true, true);
+      vars.set(f.name, { name: f.name, type: T, struct: true, off: size, size: FIXED_STRUCTS[T], dir: "db", v: f });
+      for (const [k, x] of sub.vars) vars.set(f.name + "." + k, Object.assign({}, x, { name: f.name + "." + k, off: size + x.off, member: true, dir: "db" }));
+      size += FIXED_STRUCTS[T];
+    }
+    return { size, vars, blk };
+  }
+  // oggetti (interrupt, Counter) di un dispositivo ("" = scheda del PLC) e nome della loro struttura nella DB
+  const objsOf = (m, dev) => ((m && m.objects) || []).filter(o => (o.dev || "") === dev && OBJ_T[o.k]);
+  function objName(o) {
+    const n = String(o.name || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24);
+    return NAME_RE.test(n) ? n : String(o.id).replace(/[^A-Za-z0-9_]/g, "_").slice(0, 24);
   }
   // Tutti i DB nell'area da 8 KB, in ordine di numero → { size, dbs: Map(numero → { base, size, vars, db }) }
   // DB in fila nell'area dei DB. Oltre i 64 KB (P4, area fino a 2 MB): prima i DB del sistema (I/O, Modbus, Sistema),
@@ -377,7 +539,7 @@
   }
   const TITLE_MAX = 80, COMMENT_MAX = 500;
   function emptyProgram(name) {
-    return { format: "espplc-ir", version: 3, uid: newUid(), name: name || "Progetto", blocks: [mainBlock()] };
+    return { format: "mia-ir", version: 3, uid: newUid(), name: name || "Progetto", blocks: [mainBlock()] };
   }
 
   // ── Conversione IR v1 (espressioni And/Or/Contact/True) → v2 ──
@@ -484,11 +646,13 @@
       const fcs = p.blocks.filter(b => b.type === "fc" && Number.isInteger(b.number) && b.number > 0)
                           .sort((a, b) => a.number - b.number)
                           .filter((b, i, arr) => i === 0 || arr[i - 1].number !== b.number);
-      const out = { format: "espplc-ir", version: 3, uid: id.uid, name: id.name,
+      const out = { format: "mia-ir", version: 3, uid: id.uid, name: id.name,
                blocks: [mainBlock(migrateSegments(main.segments)),
                         ...(su ? [startupBlock(migrateSegments(su.segments))] : []),
-                        ...fcs.map(b => Object.assign(fcBlock(b.number, b.name, migrateSegments(b.segments), cleanIface(b.iface)),
-                                                      TEXT_LANGS.includes(b.language) ? { language: b.language, text: String(b.text || "") } : {}))] };
+                        // revisione 12-11: nome della FC sempre un testo, lungo al più come gli altri nomi dell'albero (finiva nella pagina com'era)
+                        ...fcs.map(b => Object.assign(fcBlock(b.number, typeof b.name === "string" ? b.name.slice(0, FOLDER_NAME_MAX) : "", migrateSegments(b.segments), cleanIface(b.iface)),
+                                                      TEXT_LANGS.includes(b.language) ? { language: b.language, text: String(b.text || "") } : {},
+                                                      cleanIrq(b)))] };
       const st = cleanStructs(p.structs);
       if (st.length) out.structs = st;
       useStructs(out);
@@ -502,7 +666,7 @@
       return out;
     }
     if (!Array.isArray(p.segments)) return emptyProgram();
-    return { format: "espplc-ir", version: 3, uid: id.uid, name: id.name, blocks: [mainBlock(migrateSegments(p.segments))] };
+    return { format: "mia-ir", version: 3, uid: id.uid, name: id.name, blocks: [mainBlock(migrateSegments(p.segments))] };
   }
 
   // ── Pulizia della struttura dopo una modifica ─────────
@@ -540,6 +704,9 @@
     n.series = tidySeries(n.series || series());
     if (n.outputs) {
       n.outputs = n.outputs.map(tidyNode).filter(c => c.coil || (c.outputs && c.outputs.length));
+      // diramazione senza elementi davanti dentro un'altra: le sue uscite vanno allo stesso punto (stesso circuito; Denys
+      // 21-11-2026, niente più «ragno» di diramazioni una dentro l'altra)
+      n.outputs = n.outputs.flatMap(c => !c.coil && c.outputs && !c.series.items.length ? c.outputs : [c]);
       if (n.outputs.length === 1) {
         const c = n.outputs[0];
         n.series.items.push(...c.series.items);
@@ -684,6 +851,28 @@
   // richiesta (MB_<nome>: REQ → DONE, BUSY, ERR, STATUS), per registri dello slave (MBS_<nome>: ACK → DR) e per rete
   // (MBC_<nome>: ON). Leggono e scrivono i campi della DB Modbus; si trascinano da «Funzioni di sistema» e si chiamano
   // con una rung senza contatti (sempre). Rigenerate a ogni conferma della tabella Modbus.
+  // ── L44: FC 800-899 degli interrupt dei progetti di prima (fino al 19-11-2026): dal 20-11 gli interrupt sono strutture
+  // nella DB del dispositivo (IRQ_FIELDS), le FC si tolgono all'apertura (irqSync)
+  const IRQ_FC_FIRST = 800, IRQ_FC_LAST = 899;
+  const isIrqFc = b => !!(b && b.type === "fc" && b.irq && Number.isInteger(b.irq.slot));
+  function cleanIrq(b) {
+    const q = b && b.irq;
+    if (!q || !Number.isInteger(q.slot) || q.slot < 0 || q.slot > IRQ_FC_LAST - IRQ_FC_FIRST) return {};
+    const o = { slot: q.slot };
+    if (["rise", "fall", "both"].includes(q.edge)) o.edge = q.edge;
+    if (Number.isFinite(q.hz)) o.hz = q.hz;
+    if (typeof q.pin === "string") o.pin = q.pin.slice(0, 32);
+    if (q.gone) o.gone = true;
+    return { irq: o };
+  }
+  // catalogo letto dal PLC → FC degli interrupt create o aggiornate. true = progetto cambiato
+  // 20-11-2026 (Denys): niente più FC degli interrupt: una struttura nella DB del dispositivo. Le FC 800+ di prima si tolgono
+  function irqSync(project) {
+    if (!project || !Array.isArray(project.blocks)) return false;
+    const n = project.blocks.length;
+    project.blocks = project.blocks.filter(b => !isIrqFc(b));
+    return project.blocks.length !== n;
+  }
   const MB_FC_FIRST = 900, MB_FC_LAST = 999;
   const isMbFc = b => b && b.type === "fc" && b.number >= MB_FC_FIRST && b.number <= MB_FC_LAST && /^MB[SC]?_/.test(b.name || "");
   function mbFcs(m) {
@@ -739,7 +928,7 @@
     return { table, addr: n - 1 };
   }
   const mbRegText = (table, addr) => {
-    const b = MB_BASE[table] || 0, n = (addr || 0) + 1;
+    const b = MB_BASE[table] || 0, n = (+addr || 0) + 1;   // revisione 12-11: sempre cifre, anche con un indirizzo che non è un numero
     return n <= 9999 ? (b ? String(b * 10000 + n) : String(n).padStart(5, "0")) : String(b * 100000 + n).padStart(6, "0");
   };
   // funzione Modbus da tabella e verso: ingressi discreti e input si leggono soltanto
@@ -769,7 +958,7 @@
     const caps = m.caps || {}, nets = [], reqs = [];
     for (const d of m.devs) {
       let n = nets.find(x => x.port === (d.port || 502) && x.timeout === (d.timeout || 500));
-      if (!n) { n = { name: nets.length ? `Master${nets.length + 1}` : "Master", type: "tcp", role: "master", port: d.port || 502, id: 1, timeout: d.timeout || 500 }; nets.push(n); }
+      if (!n) { n = { name: nets.length ? `Master${nets.length + 1}` : "Master", type: caps.rtu_master ? "rtu" : "tcp", role: "master", port: d.port || 502, id: 1, timeout: d.timeout || 500 }; nets.push(n); }
       for (const g of d.regs || []) {
         const p = mbParseReg(g.reg), t = p.err ? 2 : p.table;
         reqs.push({ name: `${d.name}_${g.name}`, net: n.name, ip: d.ip, id: d.id, fc: mbFcOf(t, !!g.w, g.qty || 1) || 3, addr: p.err ? 0 : p.addr,
@@ -777,7 +966,7 @@
       }
     }
     if ((m.maps || []).length) {
-      nets.push({ name: "Slave", type: "tcp", role: "slave", port: caps.port || 502, id: caps.id || 1, timeout: 500 });
+      nets.push({ name: "Slave", type: caps.rtu && !caps.rtu_master ? "rtu" : "tcp", role: "slave", port: caps.port || 502, id: caps.id || 1, timeout: 500 });
       for (const x of m.maps) x.net = "Slave";
     }
     m.nets = nets; m.reqs = reqs;
@@ -803,10 +992,14 @@
       const fb = fbs.get(c.fc), n = (k.get(c.fc) || 0) + 1;
       k.set(c.fc, n);
       const base = (fb.name && fb.name !== "FC" + fb.number ? fb.name : "FB" + fb.number).slice(0, 18);
-      const fields = fb.iface.static.map(v => Object.assign({ name: v.name, type: v.type }, Number.isInteger(v.lo) ? { lo: v.lo, hi: v.hi } : {},
-                                                            v.def !== undefined ? { init: v.def } : {}, v.comment ? { comment: v.comment } : {}));
+      // DB d'istanza (Denys 20-11-2026): IN, OUT e STATIC della FB (IN_OUT no: sono di chi chiama)
+      const fields = ["in", "out", "static"].flatMap(dir => (fb.iface[dir] || []).map(v => Object.assign({ name: v.name, type: v.type },
+        Number.isInteger(v.lo) ? { lo: v.lo, hi: v.hi } : {}, v.def !== undefined && dir !== "out" ? { init: v.def } : {}, v.comment ? { comment: v.comment } : {},
+        dir === "static" && v.retain ? { retain: true } : {})));   // STATIC ritentiva: il suo campo del DB d'istanza
       const o = old.get(c.inst);
-      dbs.push({ number: c.inst, name: `${base}_${n}`, retain: !!(o && o.retain), inst: fb.number, fields });
+      // nome scelto dall'utente (Denys 20-11-2026): resta; altrimenti «<nome della FB>_<n>»
+      const keep = o && o.nameSet && o.inst === fb.number;
+      dbs.push(Object.assign({ number: c.inst, name: keep ? o.name : `${base}_${n}`, retain: !!(o && o.retain), inst: fb.number, fields }, keep ? { nameSet: true } : {}));
     }
     project.dbs = dbs.sort((a, b) => a.number - b.number);
   }
@@ -822,7 +1015,145 @@
     }
   }
 
-  window.EspIR = { baseType, STRUCT_RE, TIMER_FIELDS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
+  // ── L36 (17-11-2026): verifica web/PLC di un blocco (note/specifica-verifica-web-plc.md) ──
+  // Firma logica di un network: elementi, operandi, collegamenti, parametri delle chiamate. Senza posizione, id interni,
+  // titoli, commenti, memoria dei fronti (mem) e DB d'istanza (inst): li dà l'editor, non sono la logica.
+  const SIG_SKIP = new Set(["id", "order", "title", "comment", "mem", "inst"]);
+  function sigClean(x) {
+    if (Array.isArray(x)) return x.map(sigClean);
+    if (!x || typeof x !== "object") return x;
+    const o = {};
+    for (const k of Object.keys(x).sort()) if (!SIG_SKIP.has(k) && k[0] !== "_") o[k] = sigClean(x[k]);
+    return o;
+  }
+  const netSig = seg => JSON.stringify(sigClean({ language: (seg && seg.language) || "LD", rungs: (seg && seg.rungs) || [] }));
+  const ifaceSig = b => JSON.stringify(sigClean(cleanIface(b && b.iface) || {}));
+  // elementi di un network (contatti, box, bobine, chiamate…; dei paralleli solo i rami) con la loro firma
+  function netElements(seg) {
+    const out = [];
+    const ser = s => ((s && s.items) || []).forEach(it => {
+      if (it.type === "Parallel") (it.branches || []).forEach(ser); else out.push({ obj: it, sig: JSON.stringify(sigClean(it)) });
+    });
+    const node = n => { ser(n.series); if (n.coil) out.push({ obj: n.coil, sig: JSON.stringify(sigClean(n.coil)) }); (n.outputs || []).forEach(node); };
+    ((seg && seg.rungs) || []).forEach(node);
+    return out;
+  }
+  // elementi diversi fra due network: quelli di un lato che l'altro non ha (stesso elemento contato una volta per volta)
+  function netElementDiff(a, b) {
+    const ea = netElements(a), eb = netElements(b), cnt = new Map();
+    for (const e of eb) cnt.set(e.sig, (cnt.get(e.sig) || 0) + 1);
+    const onlyA = [];
+    for (const e of ea) { const c = cnt.get(e.sig) || 0; if (c) cnt.set(e.sig, c - 1); else onlyA.push(e.obj); }
+    const left = new Map();
+    for (const e of ea) left.set(e.sig, (left.get(e.sig) || 0) + 1);
+    const onlyB = [];
+    for (const e of eb) { const c = left.get(e.sig) || 0; if (c) left.set(e.sig, c - 1); else onlyB.push(e.obj); }
+    return { a: onlyA, b: onlyB };
+  }
+  // web e PLC: network uguali (allineati con la sottosequenza comune più lunga: un network inserito o tolto non rende
+  // diversi quelli dopo), spostati (uguali ma in un altro posto) e gruppi diversi { web: [i], plc: [j], after: i prima }
+  function verifyPlan(webSegs, plcSegs) {
+    const a = (webSegs || []).map(netSig), b = (plcSegs || []).map(netSig), n = a.length, m = b.length;
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const same = [], groups = [];
+    let g = null, last = -1;
+    for (let i = 0, j = 0; i < n || j < m; ) {
+      if (i < n && j < m && a[i] === b[j]) { same.push([i, j]); g = null; last = i; i++; j++; continue; }
+      if (!g) { g = { web: [], plc: [], after: last }; groups.push(g); }
+      if (j < m && (i === n || L[i][j + 1] >= L[i + 1][j])) { g.plc.push(j); j++; }
+      else { g.web.push(i); last = i; i++; }
+    }
+    const moved = [];
+    for (const gw of groups) for (const wi of [...gw.web]) {
+      for (const gp of groups) {
+        const k = gp.plc.findIndex(pj => b[pj] === a[wi]);
+        if (k < 0) continue;
+        moved.push({ web: wi, plc: gp.plc[k] });
+        gp.plc.splice(k, 1); gw.web.splice(gw.web.indexOf(wi), 1);
+        break;
+      }
+    }
+    return { same, moved, groups: groups.filter(x => x.web.length || x.plc.length),
+             key: x => x.web.map(i => a[i]).join("\n") + "\n|\n" + x.plc.map(j => b[j]).join("\n") };
+  }
+
+  // Impostazioni del bus µLink in binario (/bus.bin, bus_master.cpp apply_cfg; Denys 13-11-2026): le fa l'editor, il PLC le
+  // tiene e le usa come sono. Little-endian. Intestazione 16 B: "MIAB", versione 1, flag 0, periodo, tenuta (u16 ms), cicli
+  // buoni, moduli (u8), gap_us (u16), 0. Per modulo 32 B: stazione, flag (bit0 dispositivo abbinato, bit1 «auto», bit2 «Accetta
+  // senza chiave», L3), MAC[6],
+  // nome[16], CRC del catalogo (u32), byte del catalogo (u16), 0; poi il catalogo come nel frame CATALOG. In fondo CRC-32.
+  const BUS_BIN_VER = 1;
+  let crcTab = null;
+  function busCrc(u8) {
+    if (!crcTab) { crcTab = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTab[n] = c >>> 0; } }
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = crcTab[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  const busTxt = (s, max) => { const b = new TextEncoder().encode(String(s || "")); return b.length > max ? b.slice(0, max) : b; };
+  // un punto del catalogo { id, name, t, dir, i | c, b } → byte del frame CATALOG
+  function busCatPoint(p) {
+    const real = p.t === "real", typed = real && Number.isInteger(p.c) && p.c > 0;
+    const id = busTxt(p.id, 23), nm = busTxt(p.name, 16);
+    return [(real ? 1 : 0) | (p.dir === "out" ? 2 : 0) | (typed ? 4 : 0), (typed ? p.b : p.i) & 0xFF, ...(typed ? [p.c & 0xFF] : []),
+            id.length, ...id, nm.length, ...nm];
+  }
+  // { period, hold, good, gap_us, modules: [{ station, name, mac, auto, crc, cat }] } → Uint8Array (/bus.bin)
+  function busBin(cfg) {
+    const out = [], u16 = v => [v & 0xFF, (v >> 8) & 0xFF], u32 = v => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, v >>> 24];
+    const mods = cfg.modules || [];
+    out.push(0x4D, 0x49, 0x41, 0x42, BUS_BIN_VER, 0, ...u16(+cfg.period || 15), ...u16(+cfg.hold || 300), (+cfg.good || 3) & 0xFF,
+             mods.length & 0xFF, ...u16(+cfg.gap_us || 0), 0, 0);
+    for (const m of mods) {
+      const cat = (m.cat || []).flatMap(busCatPoint);
+      const mac = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(m.mac || "") ? m.mac.split(":").map(x => parseInt(x, 16)) : [0, 0, 0, 0, 0, 0];
+      const nm = busTxt(m.name, 16);
+      out.push(m.station & 0xFF, (mac.some(x => x) ? 1 : 0) | (m.auto ? 2 : 0) | (m.nokey ? 4 : 0), ...mac, ...nm, ...new Array(16 - nm.length).fill(0),
+               ...u32(parseInt(m.crc || "0", 16) >>> 0), ...u16(cat.length), 0, 0, ...cat);
+    }
+    const b = new Uint8Array(out.length + 4);
+    b.set(out);
+    new DataView(b.buffer).setUint32(out.length, busCrc(b.subarray(0, out.length)), true);
+    return b;
+  }
+  // Uint8Array (/bus.bin) → lo stesso oggetto di busBin; errore se il file non è intero
+  function busParse(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), dec = new TextDecoder();
+    const bad = m => { throw new Error("impostazioni del bus: " + m); };
+    if (b.length < 20 || dec.decode(b.subarray(0, 4)) !== "MIAB") bad("non valide");
+    if (b[4] !== BUS_BIN_VER) bad("versione " + b[4]);
+    if (dv.getUint32(b.length - 4, true) !== busCrc(b.subarray(0, b.length - 4))) bad("rovinate (CRC)");
+    const cfg = { period: dv.getUint16(6, true), hold: dv.getUint16(8, true), good: b[10], gap_us: dv.getUint16(12, true), modules: [] };
+    let p = 16;
+    for (let k = 0; k < b[11]; k++) {
+      if (p + 32 > b.length - 4) bad("tagliate");
+      const cl = dv.getUint16(p + 28, true), end = p + 32 + cl;
+      if (end > b.length - 4) bad("tagliate");
+      const nm = b.subarray(p + 8, p + 24), z = nm.indexOf(0);
+      const m = { station: b[p], name: dec.decode(z < 0 ? nm : nm.subarray(0, z)), auto: !!(b[p + 1] & 2), nokey: !!(b[p + 1] & 4),
+                  mac: b[p + 1] & 1 ? [...b.subarray(p + 2, p + 8)].map(x => x.toString(16).padStart(2, "0")).join(":") : "",
+                  crc: dv.getUint32(p + 24, true).toString(16).padStart(8, "0"), cat: [] };
+      for (let q = p + 32; q < end; ) {
+        const ty = b[q], typed = !!(ty & 4), h = typed ? 3 : 2;
+        if (q + h + 2 > end) bad("catalogo tagliato");
+        const il = b[q + h], nl = b[q + h + 1 + il];
+        if (q + h + 2 + il + nl > end) bad("catalogo tagliato");
+        const pt = { id: dec.decode(b.subarray(q + h + 1, q + h + 1 + il)), name: dec.decode(b.subarray(q + h + 2 + il, q + h + 2 + il + nl)),
+                     t: ty & 1 ? "real" : "bit", dir: ty & 2 ? "out" : "in" };
+        if (typed) { pt.c = b[q + 2]; pt.b = b[q + 1]; } else pt.i = b[q + 1];
+        m.cat.push(pt);
+        q += h + 2 + il + nl;
+      }
+      cfg.modules.push(m);
+      p = end;
+    }
+    if (p !== b.length - 4) bad("tagliate");
+    return cfg;
+  }
+  const b64enc = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64dec = s => Uint8Array.from(atob(String(s || "").trim()), c => c.charCodeAt(0));
+  window.EspIR = { IRQ_FC_FIRST, IRQ_FC_LAST, isIrqFc, irqSync, OBJ_T, OBJ_KIND, OBJ_LABEL, objName, objsOf, IRQ_FIELDS, CNT_FIELDS, LCNT_FIELDS, SER_FIELDS, CANM_FIELDS, IR_FIELDS, SDLOG_FIELDS, FRAM_FIELDS, EEPROM_FIELDS, netSig, ifaceSig, netElements, netElementDiff, verifyPlan, busBin, busParse, b64enc, b64dec, baseType, STRUCT_RE, TIMER_FIELDS, DTL_FIELDS, FIXED_STRUCTS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, IO_VAL_BYTES, IO_VAL_W, ioTyped, ioValType, ioThr, ioThrName, ioValSpan, ioValText, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, VIEW_T, VIEW_NAME, VIEW_W, typeRange, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
                    newUid, FOLDER_NAME_MAX, TITLE_MAX, COMMENT_MAX, series, contact, parallel, coil, rung, emptyProgram, migrate, mainBlock, startupBlock, fcBlock, effectToInline, inlineToCoil, EFFECT_COIL, isCall, blockLabel,
                    tidySeries, tidyNode, tidyRung, splitAt, eachLeaf, toJSON, eachContact, eachElement, setFcMode };
 })();

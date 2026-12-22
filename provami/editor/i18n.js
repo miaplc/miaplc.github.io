@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // Lingua dell'interfaccia (editor e Diagnostica).
 // Il sorgente è in italiano: qui si traducono i testi della pagina mentre compaiono (testi, title,
 // placeholder, alert/confirm/prompt), con la tabella di lang.js (italiano + inglese) e, se caricata,
@@ -36,7 +38,7 @@
   // si vedono sulla pagina come text_missing«testo», così si trova subito dove manca un pezzo.
   // Non sono testi: sigle e nomi senza spazi (CTU, I0, HWDB, Clock_1Hz, 192.168.4.1)
   const missing = new Set();
-  let check = false;
+  let check = false, quiet = 0;                      // quiet: prove di traduzione a pezzi, niente «mancanti»
   //   né testi già tradotti (arrivano a volte già nella lingua scelta), né "nomi" tra virgolette, né misure («212 ms», «1 nw»)
   let outs = null;
   const isOut = c => { if (!outs) { outs = new Set(D.en); const col = tab && tab.cols[lang]; if (col) col.forEach(x => x && outs.add(x)); } return outs.has(c); };
@@ -47,14 +49,21 @@
     const c = tab && tab.cols[lang];
     return (c && c[id]) || (tab && tab.cols.en && tab.cols.en[id]) || D.en[id] || D.it[id];
   }
+  // voce in tabella ma senza traduzione nella lingua scelta (si mostra l'inglese o l'italiano): anche questa è un testo
+  // mancante (Denys 22-11-2026: 195 voci con l'inglese vuoto non comparivano nell'elenco)
+  function noWord(id, c) {
+    const col = tab && tab.cols[lang];
+    if (!quiet && !((col && col[id]) || (lang === "en" && D.en[id]))) missing.add(c);
+  }
   function look(c) {
     const id = exact.get(c);
-    if (id !== undefined) return word(id);
+    if (id !== undefined) { noWord(id, c); return word(id); }
     for (const p of pats) {
       if (!c.includes(p.lit)) continue;
       const m = p.re.exec(c);
       if (!m) continue;
       let k = 1;
+      noWord(p.id, D.it[p.id]);
       return word(p.id).replace(/\{\}/g, () => (k < m.length ? core(m[k++]) : ""));
     }
     return null;
@@ -83,7 +92,12 @@
         const k = r === c ? c.indexOf(": ") : -1;                       // «etichetta: resto»
         const h = k > 0 ? look(c.slice(0, k + 1)) : null, h2 = k > 0 && h == null ? look(c.slice(0, k)) : null;
         if (h != null) r = h + " " + core(c.slice(k + 2)); else if (h2 != null) r = h2 + ": " + core(c.slice(k + 2));
-        if (r === c && isText(c)) { missing.add(c); if (check) r = "text_missing«" + c + "»"; }
+        if (r === c && c.includes(", ")) {                              // elenco «a, b, c» (es. avvisi dei GPIO): solo se ogni pezzo si traduce
+          const ps2 = c.split(", ");
+          quiet++; const ts = ps2.map(core); quiet--;
+          if (ts.every((t, i) => t !== ps2[i] || !isText(ps2[i]))) r = ts.join(", ");
+        }
+        if (r === c && isText(c)) { if (quiet) { cache.delete(c); return r; } missing.add(c); if (check) r = "text_missing«" + c + "»"; }
       }
     }
     if (cache.size > 8000) cache = new Map();
@@ -191,7 +205,7 @@
 
   // ── Tabella da/verso file ──────────────────────────────
   function setTable(t, save) {
-    tab = t && t.format === "espplc-lang" && t.cols ? t : null;
+    tab = t && t.format === "mia-lang" && t.cols ? t : null;
     if (save) lsSet(LS_TAB, tab ? JSON.stringify(tab) : null);
     lang = langs().includes(want) ? want : "it";        // la lingua scelta torna appena c'è la sua tabella
     apply();
@@ -432,7 +446,7 @@
   async function savePlc(t) {
     const gz = await gzip(JSON.stringify(t)), fd = new FormData();
     fd.append("f", new Blob([gz], { type: "application/gzip" }), FILE);
-    const r = await fetch("/api/fw/file?name=" + FILE, { method: "POST", headers: { "X-EspPlc": "1" }, body: fd });
+    const r = await fetch("/api/fw/file?name=" + FILE, { method: "POST", headers: { "X-Mia": "1" }, body: fd });
     if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} throw new Error(j.msg || "HTTP " + r.status); }
     return gz.length;
   }
@@ -459,7 +473,7 @@
     want = lang;
     lsSet(LS_LANG, lang);
     apply();
-    window.dispatchEvent(new Event("espplc-lang"));      // testi del progetto nella lingua scelta (editor)
+    window.dispatchEvent(new Event("mia-lang"));      // testi del progetto nella lingua scelta (editor)
   }
   function download(blob, name) {
     const a = document.createElement("a");
@@ -486,11 +500,11 @@
       document.body.appendChild(dlg);
       const q = k => dlg.querySelector(`[data-k="${k}"]`);
       q("close").onclick = () => dlg.classList.add("hidden");
-      q("xlsx").onclick = () => download(xlsxMake([["user", userRows()], ["system", rows()]]), `espplc-lingue-${stamp()}.xlsx`);
+      q("xlsx").onclick = () => download(xlsxMake([["user", userRows()], ["system", rows()]]), `mia-lingue-${stamp()}.xlsx`);
       q("csv").onclick = () => {                         // un foglio solo: colonna «tipo» (user, poi system)
         const u = userRows(), sy = rows();
         const R = [["tipo"].concat(sy[0])].concat(u.slice(1).map(r => ["user"].concat(r)), sy.slice(1).map(r => ["system"].concat(r)));
-        download(new Blob([csvMake(R)], { type: "text/csv;charset=utf-8" }), `espplc-lingue-${stamp()}.csv`);
+        download(new Blob([csvMake(R)], { type: "text/csv;charset=utf-8" }), `mia-lingue-${stamp()}.csv`);
       };
       q("file").onchange = async e => {
         const f = e.target.files[0]; e.target.value = "";
@@ -520,11 +534,11 @@
       };
       q("send").onclick = async () => {
         const pick = ["en"].concat([...dlg.querySelectorAll("input[data-l]:checked")].map(x => x.dataset.l).filter(l => l !== "en"));
-        const t = { format: "espplc-lang", version: 1, langs: pick, cols: {} };
+        const t = { format: "mia-lang", version: 1, langs: pick, cols: {} };
         for (const l of pick) t.cols[l] = found.cols[l];
         await send(t, `${pick.length} lingue sul PLC`);
       };
-      q("reset").onclick = () => send({ format: "espplc-lang", version: 1, langs: [], cols: {} }, "tabella di serie sul PLC");
+      q("reset").onclick = () => send({ format: "mia-lang", version: 1, langs: [], cols: {} }, "tabella di serie sul PLC");
     }
     dlg.classList.remove("hidden");
     info();
@@ -575,7 +589,7 @@
   }
 
   // ── Avvio ──────────────────────────────────────────────
-  try { const t = JSON.parse(lsGet(LS_TAB) || "null"); if (t && t.format === "espplc-lang") tab = t; } catch (e) {}
+  try { const t = JSON.parse(lsGet(LS_TAB) || "null"); if (t && t.format === "mia-lang") tab = t; } catch (e) {}
   want = lsGet(LS_LANG) || (() => {                     // prima volta: l'italiano se il browser lo ha tra le sue lingue, altrimenti l'inglese
     try { const L = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "it"];
           return L.some(x => String(x).toLowerCase().startsWith("it")) ? "it" : "en"; } catch (e) { return "it"; }
@@ -590,9 +604,9 @@
     apply();
     loadPlc();
     // editor aperto da file: la tabella arriva quando si collega la USB
-    window.addEventListener("espplc-usb", e => { if (e.detail && e.detail.state === "on") setTimeout(loadPlc, 500); });
+    window.addEventListener("mia-usb", e => { if (e.detail && e.detail.state === "on") setTimeout(loadPlc, 500); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.addEventListener("espplc-debug", () => { if ((lang !== "it" && lsGet("espplc.debug") === "1") !== check) apply(); });
+  window.addEventListener("mia-debug", () => { if ((lang !== "it" && lsGet("espplc.debug") === "1") !== check) apply(); });
   window.EspI18n = { missing: () => [...missing].sort(), t: tr, lang: () => lang, set, langs, open: openDlg, codeOf, _parse: parseRows, _csv: csvParse, _xlsx: xlsxRows, _sheets: xlsxSheets, _rows: rows, _urows: userRows, _make: xlsxMake };
 })();

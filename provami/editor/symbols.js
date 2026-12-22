@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — symbols.js
 //  Tabella dei simboli (testi simbolici): un nome e un commento per
@@ -15,7 +17,7 @@
 //    modifiche se il PLC non risponde: restano "da salvare" e si riprova.
 //  - Esporta CSV (foglio di calcolo, separatore ";"):   Operando;Nome;Commento
 //    Importa CSV (separatore ; , o TAB) oppure il JSON:
-//      { "format": "espplc-symbols", "version": 1,
+//      { "format": "mia-symbols", "version": 1,
 //        "symbols": { "M5": { "name": "Motore_on", "comment": "…" } } }
 //
 //  API: EspSymbols.get(key) / nameOf(op) / lookup(name) / list() / set() /
@@ -58,7 +60,7 @@
       by.get(ns)[k] = table.get(k);
     }
     const out = new Map();
-    for (const [ns, symbols] of by) out.set(ns, JSON.stringify({ format: "espplc-symbols", version: 1, part: ns, symbols }));
+    for (const [ns, symbols] of by) out.set(ns, JSON.stringify({ format: "mia-symbols", version: 1, part: ns, symbols }));
     return out;
   }
   const gzCache = new Map();                              // JSON di un'area → byte compressi
@@ -126,11 +128,11 @@
         let r;
         if (!j) {
           if (plcKnown && !onPlc.has(ns)) continue;
-          r = await fetch(`${URL_SYM}/file?part=${ns}`, { method: "DELETE", headers: { "X-EspPlc": "1" } });
+          r = await fetch(`${URL_SYM}/file?part=${ns}`, { method: "DELETE", headers: { "X-Mia": "1" } });
         } else {
           const gz = await gzOf(j), fd = new FormData();
           fd.append("f", new Blob([gz], { type: "application/gzip" }), `sym_${ns}.gz`);
-          r = await fetch(`${URL_SYM}/file?part=${ns}`, { method: "POST", headers: { "X-EspPlc": "1" }, body: fd });
+          r = await fetch(`${URL_SYM}/file?part=${ns}`, { method: "POST", headers: { "X-Mia": "1" }, body: fd });
           kb += gz.length;
         }
         if (r.status === 404 || r.status === 405) return uploadOld();             // firmware di prima
@@ -172,7 +174,7 @@
       const L = lp.ok ? await lp.json() : null;
       if (L && L.max > 0) { PLC_GZ_MAX = L.max; measure(); }
       if (L && L.parts && Object.keys(L.parts).length) {
-        doc = { format: "espplc-symbols", version: 1, symbols: {} };
+        doc = { format: "mia-symbols", version: 1, symbols: {} };
         oldOut = "O" in L.parts;                          // uscite di prima (O): lette per prime, poi riscritte in Q
         for (const ns of Object.keys(L.parts).sort((a, b) => (b === "O") - (a === "O"))) {
           const r = await fetch(`${URL_SYM}?gz=1&part=${ns}`);
@@ -193,7 +195,7 @@
       else setSync("offline", "PLC non raggiungibile: simboli dalla copia nel browser");
       return "local";
     }
-    const remote = (doc && doc.format === "espplc-symbols" && doc.symbols) || {};
+    const remote = (doc && doc.format === "mia-symbols" && doc.symbols) || {};
     // Vince il browser solo se ha modifiche non ancora salvate sul PLC. Un PLC
     // vuoto (SPIFFS formattato) resta vuoto: la copia nel browser non lo riempie.
     if (store.pending()) { plcKnown = false; scheduleUpload(0); return "local"; }   // non si sa cosa c'è: si riscrive tutto
@@ -249,7 +251,7 @@
   function docOf() {
     const symbols = {};
     [...table.keys()].sort(keyCmp).forEach(k => { symbols[k] = table.get(k); });
-    return { format: "espplc-symbols", version: 1, symbols };
+    return { format: "mia-symbols", version: 1, symbols };
   }
   function persist() {
     store.save(docOf());
@@ -317,8 +319,8 @@
     if (t.startsWith("{")) {
       let doc;
       try { doc = JSON.parse(t); } catch (e) { out.errors.push("JSON non valido: " + e.message); return out; }
-      if (!doc || doc.format !== "espplc-symbols" || typeof doc.symbols !== "object") {
-        out.errors.push("il JSON non è un file di simboli MiaPLC (format: espplc-symbols)"); return out;
+      if (!doc || doc.format !== "mia-symbols" || typeof doc.symbols !== "object") {
+        out.errors.push("il JSON non è un file di simboli MIAplc (format: mia-symbols)"); return out;
       }
       Object.entries(doc.symbols).forEach(([k, s], i) =>
         out.rows.push({ line: i + 1, key: k, name: s && s.name, comment: s && s.comment }));

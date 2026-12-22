@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try it — MIAplc simulator</title>
+<meta name="description" content="Try the MIAplc editor in your browser with a simulated PLC: write ladder, download, go Online.">
+<meta property="og:title" content="Try it — MIAplc simulator">
+<meta property="og:description" content="Try the MIAplc editor in your browser with a simulated PLC: write ladder, download, go Online.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/de/provami.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/provami.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/provami.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/provami.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/provami.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/provami.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/provami.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/provami.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/provami.html">
+<link rel="canonical" href="https://www.miaplc.it/de/provami.html">
+<meta name="theme-color" content="#050c1c">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=1dc010aa">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Warum</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">Beispiele</a><a href="../en/prestazioni.html">Leistung</a><a href="versioni.html">Neuigkeiten</a><a href="index.html#contatti">Kontakt</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Ausprobieren</a><details class="langs"><summary class="lang" title="Deutsch">DE</summary><div class="langs-list"><a href="../provami.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/provami.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/provami.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../fr/provami.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/provami.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/provami.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+</div></header>
+<main>
+<section class="hero" style="padding-bottom:40px"><div class="wrap">
+  <div class="sec-h" style="max-width:820px">
+    <span class="kick">Simulator</span>
+    <h1>Ausprobieren: <span>der echte Editor, eine simulierte SPS.</span></h1>
+    <p class="lead">Hier probierst du MIAplc ohne Board und ohne Installation aus. Es öffnet sich der echte Editor, derselbe, der im Board steckt. Statt des Boards läuft eine simulierte SPS in deinem Browser.</p>
+    <p>Du zeichnest ein Netzwerk, also ein Stück Kontaktplan. Du schickst es an die simulierte SPS, schaltest sie auf RUN und siehst ihr bei der Arbeit zu.</p>
+    <div class="btns">
+      <a class="btn pri" href="../provami/editor/index.html?mock" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}" target="_blank" rel="noopener">▶ Simulator öffnen</a>
+      <a class="btn" href="esempi.html">Beispiele ansehen</a>
+    </div>
+    <p class="mut" style="margin-top:16px;font-size:.92rem">Öffnet sich in einem neuen Tab. Fertige Beispiele findest du unter <b>📂 Open</b>. Am besten am Computer: Der Editor ist für Bildschirm und Maus gedacht. Der Editor öffnet sich auf Englisch; die Sprache kannst du im Auswahlfeld seiner Werkzeugleiste ändern.</p>
+    <p class="small mut">Für alle, die es genau wissen wollen: Die simulierte SPS nutzt dieselbe virtuelle Maschine wie die Firmware. Ein Programm, das hier läuft, läuft auch auf dem Board.</p>
+  </div>
+</div></section>
+
+<section style="padding-top:20px"><div class="wrap">
+  <h2>Dein erstes Programm in 2 Minuten</h2>
+  <p>Machen wir das Einfachste: Ein Taster schaltet eine Lampe ein. Der Taster ist der Eingang <code>I0</code>, die Lampe der Ausgang <code>Q0</code>.</p>
+  <ol class="steps" style="margin-top:20px">
+    <li><b>Ein Kontakt</b>Ziehe aus der Spalte Instructions einen <b>NO</b>-Kontakt (Schließer) in Network 1 und tippe <code>I0</code>.</li>
+    <li><b>Eine Spule</b>Ziehe eine <b>Spule</b> nach rechts und tippe <code>Q0</code>.</li>
+    <li><b>Download</b><kbd>Download to cpu</kbd>, bestätigen, dann <kbd>Run</kbd>.</li>
+    <li><b>Zusehen</b><kbd>Online</kbd>, dann im MOCK-PLC-Panel, der nachgebildeten SPS unten rechts, auf <code>I0</code> klicken: <code>Q0</code> geht an.</li>
+  </ol>
+
+  <figure class="shot" style="margin:44px 0 0"><img src="../assets/img/simulatore-en.jpg" alt="MIAplc-Simulator mit dem MOCK-PLC-Panel" loading="lazy">
+    <figcaption>Unten rechts das Panel <b>MOCK PLC</b>: anklickbare Eingänge, Ausgänge, RUN/STOP, Zustand und Speicher.</figcaption></figure>
+
+  <div class="cards" style="margin-top:40px">
+    <div class="card"><h3>Ein- und Ausgänge</h3><p>Klicke auf <code>I0…I5</code>, um Eingänge ein- und auszuschalten. Die Ausgänge <code>Q0…Q3</code> leuchten, wenn sie aktiv sind.</p></div>
+    <div class="card"><h3>Wie das Board</h3><p>RUN, STOP, Neustart, eine Störung und ein nicht erreichbares Board lassen sich im Panel simulieren, um zu sehen, wie der Editor reagiert.</p></div>
+    <div class="card"><h3>Bleibt gespeichert</h3><p>Dein Programm bleibt im Browser, auch wenn du die Seite neu lädst. <b>Reset mock</b> beginnt von vorn.</p></div>
+  </div>
+  <p class="note" style="margin-top:28px">Der Simulator schätzt die Ausführungszeiten: Die echten werden am Board gemessen. Alles läuft in deinem Browser, es werden keine Daten verschickt.</p>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Eine SPS auf ESP32, um echte Automatisierung mit kleinem Budget zu lernen.</p>
+    </div>
+    <div><h4>Projekt</h4><ul>
+      <li><a href="index.html#perche">Warum MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Beispiele</a></li><li><a href="../en/belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Handbuch: Beispiele erstellen</a></li><li><a href="../en/guida-hardware.html">Handbuch: Hardware</a></li><li><a href="../en/prestazioni.html">Leistung</a></li><li><a href="provami.html">Simulator</a></li><li><a href="index.html#prossimi-passi">Nächste Schritte</a></li><li><a href="versioni.html">Versionen</a></li><li><a href="../en/sostieni.html">Projekt unterstützen</a></li></ul></div>
+    <div><h4>Informationen</h4><ul>
+      <li><a href="../en/certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="../en/marchio.html">Marke</a></li><li><a href="../en/licenze.html">Lizenzen</a></li><li><a href="../en/conformita.html">Konformität</a></li><li><a href="../en/privacy.html">Datenschutz und Cookies</a></li></ul></div>
+    <div><h4>Kontakt</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (Code öffentlich ab Anfang 2027)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 Denys Momotenko · MIAplc™ ist eine <a href="../en/marchio.html">angemeldete Marke</a> · Software unter <a href="../en/licenze.html">GPLv3</a> ·
+    MIAplc ist ein unabhängiges Projekt; Produktnamen und Marken Dritter gehören ihren jeweiligen Inhabern.
+    MIAplc ist kein Sicherheitsgerät: nicht für Sicherheitsfunktionen von Maschinen oder Anlagen verwenden.
+    Website zuletzt aktualisiert: 22. Dezember 2026.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

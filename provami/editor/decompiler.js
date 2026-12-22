@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Denys Momotenko
 // ============================================================
 //  EspPlc — decompiler.js
 //  Bytecode → IR v2 (ir.js), quando sul PLC non c'è il sorgente.
@@ -220,11 +222,12 @@
             const v = [];
             for (let k = 0; k < 6; k++) { const X = od(bytes, p, k < 3 ? Ti : To); v.push(X.o); p += X.n; }
             item = { type: "Box", box: "SCALE", a: v[0], b: v[1], c: v[2], d: v[3], e: v[4], out: v[5] };
-          } else if (op === 0x7A) {                                 // SQRT / SQR
+          } else if (op === 0x7A) {                                 // SQRT / SQR; v5.5: SIN … FLOOR
             const T = bytes[p], fun = bytes[p + 1]; p += 2;
-            if (fun > 1) fail("funzione matematica non supportata");
+            const FN = ["SQRT", "SQR", "SIN", "COS", "LN", "EXP", "CEIL", "FLOOR"];
+            if (!FN[fun]) fail("funzione matematica non supportata");
             const A = od(bytes, p, T); p += A.n; const O = od(bytes, p, T); p += O.n;
-            item = { type: "Box", box: fun ? "SQR" : "SQRT", a: A.o, out: O.o };
+            item = { type: "Box", box: FN[fun], a: A.o, out: O.o };
           } else if (op >= 0x7B) {
             const T = bytes[p++], nin = BOX_NIN[op] || 2, f = ["a", "b", "c"];
             item = { type: "Box", box: name };
