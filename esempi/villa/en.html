@@ -666,7 +666,7 @@ var TAPPE=[
   t:[1,1.4,1], d:40, az:32, el:22, vedi:['terra','ext','guscio'], zone:[], et:[]},
  {nome:'I componenti', tit:'Quattro schede, tutta la casa', txt:'Schede già pronte: ci carichi MIAplc e lavorano insieme.',
   pt:[['plc','Controllore ESP32-P4 · 50 $'],['io','Modulo 8 ingressi + 8 relè · 50 $'],['sens','Sensore ambiente · 30 $'],['hmi','Pannello touch · 80 $']],
-  t:[0,14.4,-1.4], d:16, az:10, el:50, dm:1.35, vedi:['schede'], zone:[],
+  t:[0,14.4,-1.4], d:16, az:10, el:50, dm:1.12, vedi:['schede'], zone:[],
   et:[['Modulo 8 ingressi + 8 relè','io',[-3.4,14.9,-1.9]],['Controllore ESP32-P4','plc',[2.2,14.8,-1.3]],['Sensore ambiente','sens',[5.9,14.8,-1.1]],['Pannello touch','hmi',[-1.3,16.4,-5.3]]]},
  {nome:'01 · Cantina', tit:"L'armadio e la caldaia", txt:"I cavi di tutta la casa partono da qui. Il collettore manda l'acqua calda alle serpentine dei pavimenti.",
   pt:[['plc','Controllore'],['io','Modulo 1: caldaia, pompa, valvole'],['io','Modulo analogico: temperature, pressione, flussi'],['sens','Tre sensori di flusso sul collettore']],
@@ -736,7 +736,10 @@ function anima(ora){ var t=ora/1000;   // fili, porte e acqua si muovono sempre:
   TAPP.forEach(function(x){ x.m.scale.y=0.06+0.94*onda(ora*0.8,x.f); });
   SPRUZZI.forEach(function(x){ var k=0.75+0.25*Math.sin(t*3+x.f); x.c.scale.set(k,1,k); x.c.rotation.y=t*1.5; });
   G.schede.position.y=0.12*Math.sin(t*1.2); VASCA.material.map.offset.set(t*0.03,t*0.02); }
-function misura(){ W=scenaEl.clientWidth; Hh=scenaEl.clientHeight; R.setSize(W,Hh,false); cam.aspect=W/Hh; cam.fov=W<700?52:38; cam.updateProjectionMatrix(); }
+function misura(){ W=scenaEl.clientWidth; Hh=scenaEl.clientHeight; R.setSize(W,Hh,false); cam.aspect=W/Hh; cam.fov=cam.aspect<1?55:38; cam.updateProjectionMatrix();
+  // schermo stretto: la camera si allontana quanto serve per far vedere in larghezza quasi quello che si vede su uno schermo largo
+  ALLONTANA=Math.min(2.8,Math.max(1,0.82*0.551/(Math.tan(cam.fov*Math.PI/360)*cam.aspect))); }
+var ALLONTANA=1;
 var pS=null, attuale=-1, prec=0, ombraT=0, lento=0, contati=0, livello=0;
 // se il dispositivo non ce la fa, la scena si alleggerisce da sola: prima i pixel, poi le ombre, poi lampade e contorni
 function alleggerisci(){ livello++;
@@ -748,9 +751,9 @@ function disegna(ora){
   var r=giro.getBoundingClientRect(), corsa=giro.offsetHeight-Hh, pT=Math.min(1,Math.max(0,-r.top/corsa))*(TAPPE.length-1);
   var vero=(ora-prec)/1000, dt=Math.min(0.1,Math.max(0.001,vero)); prec=ora;
   if(!document.hidden&&vero<1&&livello<3){ contati++; if(vero>0.045) lento++; if(contati>=45){ if(lento>27) alleggerisci(); contati=0; lento=0; } }
-  pS=(pS===null||fermo)?pT:pS+(pT-pS)*(1-Math.exp(-dt*4.5)); var p=pS;
+  pS=(pS===null)?pT:pS+(pT-pS)*(1-Math.exp(-dt*3.4)); var p=pS;   // la camera insegue sempre in modo morbido: senza, ogni scatto di rotella sarebbe un salto
   var i=Math.min(TAPPE.length-2,Math.floor(p)), k=liscio(p-i), a=TAPPE[i], b=TAPPE[i+1];
-  var stretto=W<700?1.5:1, sa=a.dm||1, sb=b.dm||1; if(W<700) stretto*=mescola(sa,sb,k);
+  var stretto=ALLONTANA, sa=a.dm||1, sb=b.dm||1; if(ALLONTANA>1.3) stretto*=mescola(sa,sb,k);
   posa(cam,{t:[mescola(a.t[0],b.t[0],k),mescola(a.t[1],b.t[1],k),mescola(a.t[2],b.t[2],k)],d:mescola(a.d,b.d,k)*stretto,az:mescola(a.az,b.az,k),el:mescola(a.el,b.el,k)});
   muri(false,dt); mostra(pesiDi(i,i+1,k)); anima(ora);
   if((k>0&&k<1)||ora-ombraT>(DEBOLE?700:250)){ sole.shadow.needsUpdate=true; ombraT=ora; }
