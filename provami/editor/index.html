@@ -18,7 +18,7 @@
   <header>
     <h1>MIAplc <span class="muted">—</span> <span id="proj-name" class="proj-name" translate="no" title="Clic per rinominare il progetto">Progetto</span>
       <span class="muted">/ <span id="block-title">Main</span></span></h1>
-    <div id="dev-tabs" class="dev-tabs hidden" translate="no"></div>
+    <div id="io-mods" class="io-mods hidden" translate="no"></div>
     <div class="proj-tools">
       <button id="btn-new" title="Nuovo progetto (nuovo ID)">🆕 Nuovo</button>
       <label class="btn-label" for="file-open" title="Apri un progetto (.miaplc o .json) o un backup (.json / .bin)">📂 Apri<input type="file" id="file-open" accept=".miaplc,.json,.bin,application/json,application/octet-stream" hidden></label>
@@ -921,6 +921,7 @@
             <span id="bus-msg" class="muted small"></span>
           </div>
           <div id="bus-dup" class="bad hidden"></div>
+          <div id="bus-guard" class="warn hidden"></div>
           <details id="bus-paired" open><summary>Abbinati <span id="bus-npaired" class="muted small"></span></summary>
           <table id="bus-mods" class="bus-table">
             <thead><tr><th>Id</th><th>Modulo</th><th>Dispositivo</th><th data-col="stato">Stato</th><th data-col="pplc" title="programma del modulo quando manca il PLC (impostazione del modulo)">pPlc</th><th data-col="rtt">Andata e ritorno</th><th data-col="persi" title="risposte perse; «di fila al massimo»: giri persi uno dopo l'altro, il più lungo dall'avvio del PLC">Persi</th><th></th></tr></thead>

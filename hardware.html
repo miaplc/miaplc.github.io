@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware: schede e moduli provati — MIAplc</title>
+<meta name="description" content="Le schede e i moduli su cui MIAplc viene provato sul banco: ESP32-P4, ESP32, ESP32-C3, con lo stato di ogni prova.">
+<meta property="og:title" content="Hardware: schede e moduli provati — MIAplc">
+<meta property="og:description" content="Le schede e i moduli su cui MIAplc viene provato sul banco: ESP32-P4, ESP32, ESP32-C3, con lo stato di ogni prova.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/hardware.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/hardware.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/hardware.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/hardware.html">
+<link rel="canonical" href="https://www.miaplc.it/hardware.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L.indexOf("it")>=0)return;var A=["en"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}location.replace(t+"/hardware.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="assets/css/style.css?v=c7d6e326">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/hardware.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Hardware</span><h1>Su cosa provo MIAplc</h1>
+    <p class="lead">Le schede e i moduli che ho sul banco. Quello che è scritto qui è stato caricato, collegato e provato da me, non letto su una scheda tecnica.</p>
+    <p class="mut">A sinistra le schede, con quante ne ho e a cosa servono. A destra i moduli, con lo stato della prova.</p></div>
+
+  <div class="hw">
+    <div>
+      <h2>Schede</h2>
+
+      <div class="card hw-s">
+        <div class="meta">PLC e pannello · 1 scheda</div>
+        <h3>ESP32-P4 con Ethernet</h3>
+        <p>Scheda con ESP32-P4, Ethernet e schermo touch da 10,1". Ne ho una sola e fa due lavori, a turno: PLC del banco (programma, µLink, Modbus TCP, interrupt e contatori) oppure pannello MIAhmi, con lo schermo JD9365 e il touch GT911.</p>
+      </div>
+
+      <div class="card hw-s">
+        <div class="meta">Moduli I/O µLink e PLC · 3 schede</div>
+        <h3>ESP32 con Ethernet e relè</h3>
+        <p>ESP32 con Ethernet, due relè, CAN, scheda SD e infrarossi già a bordo. Fanno da moduli I/O del P4 e, a turno, da PLC.</p>
+      </div>
+
+      <div class="card hw-s">
+        <div class="meta">La scheda più piccola · 1 scheda</div>
+        <h3>ESP32-C3 compatta con W5100</h3>
+        <p>Il caso limite: poca memoria, Ethernet su SPI. Serve a capire fin dove MIAplc sta in piedi. Solo per studio e hobby.</p>
+      </div>
+
+      <div class="card hw-s">
+        <div class="meta">Di scorta · 2 schede</div>
+        <h3>ESP32-S3 ed ESP32-WROVER</h3>
+        <p>L'S3 entra quando serve un piedino che le schede ESP32 non portano fuori. Il WROVER aspetta un modulo Ethernet che funzioni: i LAN8720 arrivati erano difettosi.</p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Moduli</h2>
+      <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>Modulo</th><th>Provato con</th><th>Stato</th></tr></thead><tbody>
+        <tr><td><b>µLink</b><small>I/O remoti su Ethernet</small></td><td>P4 + 3 ESP32 + C3</td><td class="ok">provato</td></tr>
+        <tr><td><b>Ethernet</b></td><td>LAN8720 (ESP32), W5100 (C3)</td><td class="ok">provato</td></tr>
+        <tr><td><b>Ethernet W5500</b></td><td>—</td><td class="att">aspetta l'hardware</td></tr>
+        <tr><td><b>Modbus TCP</b></td><td>P4 ed ESP32 master, 4 slave a rotazione</td><td class="ok">provato</td></tr>
+        <tr><td><b>Modbus RTU</b></td><td>due schede ESP32, coi fili</td><td class="ok">provato</td></tr>
+        <tr><td><b>Seriale e seriale software</b></td><td>due schede ESP32, coi fili</td><td class="ok">provato</td></tr>
+        <tr><td><b>Interrupt e contatori veloci</b></td><td>P4</td><td class="ok">provato</td></tr>
+        <tr><td><b>Ingressi analogici</b></td><td>ADC del chip e PCF8591</td><td class="ok">provato</td></tr>
+        <tr><td><b>Uscite PWM</b></td><td>misurate dal contatore di un'altra scheda</td><td class="ok">provato</td></tr>
+        <tr><td><b>Orologio</b></td><td>DS3231, DS1307</td><td class="ok">provato</td></tr>
+        <tr><td><b>EEPROM</b></td><td>24C32</td><td class="ok">provato</td></tr>
+        <tr><td><b>Scheda SD</b></td><td>slot della scheda ESP32</td><td class="ok">provato</td></tr>
+        <tr><td><b>Infrarossi</b></td><td>LED e ricevitore della scheda ESP32</td><td class="ok">provato</td></tr>
+        <tr><td><b>Esposizione dati</b></td><td>ESP32 come PLC</td><td class="ok">provato</td></tr>
+        <tr><td><b>Schermo e touch del pannello</b></td><td>JD9365, GT911 sul P4</td><td class="ok">provato</td></tr>
+        <tr><td><b>CAN</b></td><td>solo anello interno</td><td class="att">da provare coi fili</td></tr>
+        <tr><td><b>LED RGB</b></td><td>—</td><td class="att">da provare</td></tr>
+        <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">aspetta l'hardware</td></tr>
+        <tr><td><b>HMI lite</b><small>schermo piccolo sulla scheda del PLC</small></td><td>ILI9341, XPT2046</td><td class="att">in sviluppo</td></tr>
+      </tbody></table></div>
+      <p class="small mut" style="margin-top:14px">Stato delle prove al 24 novembre 2026. «Provato» vuol dire provato sul mio banco, con queste schede: non è una certificazione.</p>
+    </div>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Un PLC su ESP32 per imparare l'automazione vera spendendo poco.</p>
+    </div>
+    <div><h4>Progetto</h4><ul>
+      <li><a href="index.html#perche">Perché MIAplc</a></li><li><a href="wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Esempi</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="guida-esempi.html">Manuale: crea gli esempi</a></li><li><a href="guida-hardware.html">Manuale: hardware</a></li><li><a href="prestazioni.html">Prestazioni</a></li><li><a href="provami.html">Simulatore</a></li><li><a href="index.html#prossimi-passi">Prossimi passi</a></li><li><a href="versioni.html">Versioni</a></li><li><a href="sostieni.html">Sostieni il progetto</a></li></ul></div>
+    <div><h4>Informazioni</h4><ul>
+      <li><a href="licenze.html">Licenze</a></li><li><a href="sicurezza.html">Sicurezza</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
+    <div><h4>Contatti</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (codice pubblico a inizio 2027)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
+    MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
+    MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
+    Ultimo aggiornamento del sito: 25 dicembre 2026.</div>
+</div></footer>
+<script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

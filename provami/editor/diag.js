@@ -553,8 +553,20 @@
     $("bus-info").textContent = `${busCfg.modules.length} moduli` + (b.cycle_us !== undefined ? ` · giro ${b.cycle_us} µs (max ${b.cycle_max_us} µs)` : "") +
       (b.tx_busy !== undefined ? ` · frame non mandati: ${b.tx_busy} rete occupata, ${b.tx_err} errore` : "") +
       (b.gap_max_us ? ` · tra due giri al massimo ${(b.gap_max_us / 1000).toFixed(1).replace(".", ",")} ms` : "");
+    guardDraw(b);
     $("bus-rearm").classList.toggle("hidden", !ulinkManual());   // L7: solo con il riarmo manuale
     if (!busEdit || !$("bus-mods").querySelector("tbody").children.length) busDraw(); else busDyn();
+  }
+  // foreign frames on uLink (firmware 0.3.178): only what happened, nothing with a clean network. Never a block
+  function guardDraw(b) {
+    const t = (b.modules || []).filter(m => m.forged).map(m =>
+      `⚠ possibili frame falsi con il MAC del modulo ${m.name} (ultima volta alle ${new Date(Date.now() - m.forged_ms).toLocaleTimeString()}, firme sbagliate: ${m.tag_bad})`);
+    if (b.rx_unknown) t.push(`frame da MAC sconosciuti: ${b.rx_unknown} (ultimo: ${b.rx_unknown_mac})`);
+    if (b.search_drop) t.push(`ricerche di altri senza risposta (più di 4 al secondo): ${b.search_drop}`);
+    if (b.ann_drop) t.push(`risposte alla ricerca ignorate, troppe in un secondo: ${b.ann_drop}`);
+    const el = $("bus-guard");
+    el.classList.toggle("hidden", !t.length);
+    put(el, t.map(x => `<div>${esc(x)}</div>`).join(""));
   }
   // stato di un modulo (dal PLC) per le celle che cambiano
   function modLive(c) {
@@ -732,7 +744,8 @@
       let bin;
       try { bin = EspIR.b64enc(EspIR.busBin(busCfg)); } catch (e) { $("bus-msg").textContent = e.message; return; }
       try { await api("/api/bus/config", { method: "POST", headers: { "Content-Type": "text/plain" }, body: bin });
-            busEdit = false; busCfg = null; $("bus-msg").textContent = ulinkManual() ? "salvato: i moduli nuovi o cambiati ripartono dopo il riarmo" : "salvato"; loadBus(); }
+            busEdit = false; busCfg = null; $("bus-msg").textContent = ulinkManual() ? "salvato: i moduli nuovi o cambiati ripartono dopo il riarmo" : "salvato"; loadBus();
+            if (typeof window.ESPPLC_IOMODS === "function") window.ESPPLC_IOMODS(); }
       catch (e) { $("bus-msg").textContent = e.message; }
     };
     ["bus-period", "bus-hold"].forEach(id => $(id).addEventListener("input", () => busChanged()));
@@ -1460,9 +1473,11 @@
     if (cfg && cfg.sd) row("cfg", "Scheda SD", "configurata");
     // file della scheda
     if (!h.loaded) row("warn", "File della scheda", h.error || "nessun file della scheda");
-    const devs = h.devices || [];
+    const devs = h.devices || [], hl = h.hmilite || null;
     for (const b of h.buses || []) {
       const on = devs.filter(d => d.bus === b.id), p = b.pins || [], bad = on.filter(d => !d.ok);
+      // HMI lite (H27): screen and touch open their SPI buses themselves; the bus is up if the chip on it started
+      if (hl && b.type === "spi" && ((p[0] === hl.sck && hl.lcd_ok) || (p[0] === hl.tp_sck && hl.touch_ok))) b.up = true;
       const rtcHere = !!h.rtc && b.type === "i2c" && p[0] === rp[0] && p[1] === rp[1];   // l'orologio risponde su questi pin: fili giusti
       const pins = b.type === "i2c" ? `SDA GPIO${p[0]}, SCL GPIO${p[1]}` : `SCK GPIO${p[0]}, MOSI GPIO${p[1]}, MISO GPIO${p[2]}`;
       const nm = `${b.type.toUpperCase()} ${b.id}`, rtcTxt = rtcHere ? " · orologio DS3231" : "";
@@ -1479,7 +1494,16 @@
       const where = d.bus ? ` · ${d.bus}${d.addr ? " " + d.addr : ""}` : "";
       row(d.ok ? "ok" : "bad", `${d.id}`, `${what}${where} · ${d.ok ? "risponde" : d.error || "non risponde"}`);
     }
-    for (const c of h.com || []) row("cfg", COM_T[c.type] || c.type, `configurata · ${c.id}`);
+    for (const c of h.com || []) row(c.use ? "ok" : "cfg", COM_T[c.type] || c.type, !c.use ? `configurata · ${c.id}`
+      : `${c.id} · ${c.use} · ${c.prog ? "valori dal programma" : "valori di MiaConfig"} · ${c.mb ? "la usa il Modbus RTU" : "libera per il programma"}`);
+    if (hl) {                                            // HMI lite: screen, touch, what the screen shows
+      row(hl.lcd_ok ? "ok" : "bad", "Display " + hl.lcd, hl.lcd_ok ? "avviato" : "non avviato · " + (hl.error || "errore"));
+      if (hl.touch) row(!hl.touch_ok ? "bad" : hl.cal === false ? "warn" : "ok", "Touch " + hl.touch,
+                        !hl.touch_ok ? "non avviato · " + (hl.error || "errore")
+                        : hl.cal === false ? "da tarare: riaccendi il PLC (alla prima accensione la taratura parte da sola), oppure Moduli → HMI lite → «Tara il touch»" : "avviato e tarato");
+      const st = hl.state || "", page = /^pagina /.test(st);
+      row(!hl.lcd_ok ? "bad" : page ? "ok" : st === "taratura del touch" || st === "avvio" ? "cfg" : "warn", "HMI lite", st);
+    }
     $("hw-info").textContent = h.loaded ? `· «${h.board}»` : "";
     put($("hw-list"), rows.join(""));
   }

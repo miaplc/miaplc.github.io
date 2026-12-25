@@ -11,8 +11,8 @@
   "use strict";
   const BASE = "../../esempi/";
   const EX = {
-    it: [["marcia-arresto", "Marcia e arresto motore"], ["semaforo", "Semaforo"], ["canzoncina", "La canzoncina dei relè"]],
-    en: [["motor-start-stop", "Motor start / stop"], ["traffic-light", "Traffic light"], ["canzoncina", "The relay song (Italian comments)"]],
+    it: [["marcia-arresto", "Marcia e arresto motore"], ["semaforo", "Semaforo"], ["canzoncina", "La canzoncina dei relè"], ["carol-of-the-bells-it", "Carol of the Bells (buzzer e LED)"]],
+    en: [["motor-start-stop", "Motor start / stop"], ["traffic-light", "Traffic light"], ["canzoncina", "The relay song (Italian comments)"], ["carol-of-the-bells", "Carol of the Bells (buzzer and LED)"]],
   };
   const T = {
     it: { title: "Esempi del sito", pc: "📁 Dal computer…", err: "Esempio non trovato: ",
@@ -29,6 +29,8 @@
       const r = await fetch(BASE + encodeURIComponent(name) + ".miaplc", { cache: "no-cache" });
       if (!r.ok) throw new Error(r.status);
       const blob = await r.blob();
+      // the simulated PLC takes the board of the example (its points, buzzer and LED), or its test board again
+      if (window.__mockPlc && window.__mockPlc.setBoard) window.__mockPlc.setBoard((JSON.parse(await blob.text()).project.modules || []).find(m => m.type === "io") || null);
       const file = new File([blob], name + ".miaplc", { type: "application/json" });
       // Straight to the editor (21-12-2026): putting a made-up file in the <input type=file> is hooked by the security
       // extensions of some company PCs («Processing…» that never ends). The input stays only for older editors.
@@ -66,6 +68,8 @@
       let same = false;
       try { const id = await api("/api/plc/ident"); if (id.known) same = id.uid === ex.uid; else throw 0; }
       catch (e) { try { same = st.crc32 !== undefined && localStorage.getItem(KEY) === ex.uid + ":" + st.crc32; } catch (e2) {} }
+      // another example started from here and not changed since: it can be replaced too
+      if (!same) try { same = st.crc32 !== undefined && String(localStorage.getItem(KEY)).endsWith(":" + st.crc32); } catch (e) {}
       if (!same) return;
     }
     if (!click("btn-download")) return;

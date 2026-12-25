@@ -53,7 +53,7 @@
         <div class="row"><label>Sfondo <input type="color" id="hl-pbg"></label></div></div>
         <canvas id="hl-cv" tabindex="0"></canvas><div class="hl-props" id="hl-props"></div></div>
       <div class="row right"><span id="hl-msg" class="muted small"></span><button id="hl-comp">Compila</button>
-        <button id="hl-send" class="primary">Carica sul PLC</button><button id="hl-close">Chiudi</button></div></div>`;
+        <button id="hl-cal" title="La taratura parte da sola solo alla prima accensione; poi da qui, o tenendo premuto lo schermo 5 s all'accensione">Tara il touch</button><button id="hl-send" class="primary">Carica sul PLC</button><button id="hl-close">Chiudi</button></div></div>`;
     document.body.appendChild(m);
     m.querySelectorAll('.hl-tool').forEach(b => { b.onclick = () => { tool = b.dataset.t; sel = tool === 'sel' ? sel : null; draw(); }; });
     $('hl-close').onclick = () => m.classList.add('hidden');
@@ -77,6 +77,7 @@
     $('hl-pbg').oninput = e => { page().bg = e.target.value; changed(); };
     $('hl-comp').onclick = () => compile();
     $('hl-send').onclick = send;
+    $('hl-cal').onclick = calibrate;
     const cv = $('hl-cv');
     cv.onmousedown = down; window.addEventListener('mousemove', moveM); window.addEventListener('mouseup', up);
     cv.onkeydown = key;
@@ -302,13 +303,30 @@
         (plc !== null && plc !== prog ? ' · sul PLC c\'è un altro programma: fai il Download, altrimenti le pagine non partono' : ''), plc !== null && plc !== prog ? 'hl-warn' : 'muted');
     return r.bin;
   }
+  // the touch is calibrated only when asked (Denys 21-12-2026): the PLC shows the crosses, nothing else changes
+  async function calibrate() {
+    try {
+      const r = await fetch('/api/plc/hmilite/calibrate', { method: 'POST', headers: { 'X-Mia': '1' } });
+      if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} throw new Error(j.msg || j.error || 'HTTP ' + r.status); }
+      msg('taratura avviata: tocca il centro delle tre croci sullo schermo del PLC', 'hl-ok');
+    } catch (e) { msg('taratura non avviata: ' + e.message, 'hl-bad'); }
+  }
   async function send() {
     const bin = await compile();
     if (!bin) return;
     try {
-      const r = await fetch('/api/plc/hmilite', { method: 'PUT', headers: { 'X-Mia': '1' }, body: new Blob([bin], { type: 'application/octet-stream' }) });
+      // over USB only a FormData goes as an upload in pieces (usb.js bodyBytes); a plain Blob would arrive as a normal
+      // request and the PLC would answer «nessun dato ricevuto». Network and MiaConfig offline: the bare file
+      let body = new Blob([bin], { type: 'application/octet-stream' });
+      if (window.EspUsb && EspUsb.on()) { const fd = new FormData(); fd.append('f', body, 'hmilite.bin'); body = fd; }
+      const r = await fetch('/api/plc/hmilite', { method: 'PUT', headers: { 'X-Mia': '1' }, body });
       if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} throw new Error(j.msg || j.error || 'HTTP ' + r.status); }
-      msg(`pagine caricate sul PLC (${(bin.length / 1024).toFixed(1)} KB)`, 'hl-ok');
+      let also = '';
+      if (window.PLC_OFFLINE && window.EspUsb && EspUsb.on()) {   // MiaConfig configuration + USB: also hmilite.bin there
+        const o = await fetch('/offline/hmilite', { method: 'PUT', body: new Blob([bin], { type: 'application/octet-stream' }) });
+        also = o.ok ? ' e nella configurazione' : ' (nella configurazione no: ' + await o.text() + ')';
+      }
+      msg(`pagine caricate sul PLC${also} (${(bin.length / 1024).toFixed(1)} KB)`, also.startsWith(' (') ? 'hl-warn' : 'hl-ok');
     } catch (e) { msg('pagine non caricate: ' + e.message, 'hl-bad'); }
   }
 

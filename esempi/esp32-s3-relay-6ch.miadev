@@ -1,0 +1,307 @@
+{
+ "format": "mia-dev",
+ "version": 1,
+ "name": "ESP32-S3-Relay-6CH",
+ "id": "esp32-s3-relay-6ch-plc-001",
+ "family": "esp32s3",
+ "module": "wroom-1-n",
+ "items": [
+  {
+   "uid": "u0",
+   "type": "console",
+   "params": {
+    "mode": "usb"
+   },
+   "pins": {
+    "D-": 19,
+    "D+": 20
+   }
+  },
+  {
+   "uid": "u1",
+   "type": "wifi",
+   "params": {
+    "on": "auto",
+    "ap_ssid": "",
+    "ap_pass": "miaplc1234",
+    "ap_ip": "10.10.10.1",
+    "ap_channel": 6,
+    "ap_auto": "1",
+    "sta_on": "0",
+    "uso": "both"
+   },
+   "pins": {}
+  },
+  {
+   "uid": "u2",
+   "type": "din",
+   "params": {
+    "n": 1
+   },
+   "pins": {
+    "I0": 0
+   },
+   "notes": {
+    "I0": "Pulsante BOOT"
+   }
+  },
+  {
+   "uid": "u3",
+   "type": "dout",
+   "params": {
+    "n": 6
+   },
+   "pins": {
+    "O0": 1,
+    "O1": 2,
+    "O2": 41,
+    "O3": 42,
+    "O4": 45,
+    "O5": 46
+   },
+   "notes": {
+    "O0": "Relè 1",
+    "O1": "Relè 2",
+    "O2": "Relè 3",
+    "O3": "Relè 4",
+    "O4": "Relè 5",
+    "O5": "Relè 6"
+   }
+  },
+  {
+   "uid": "u4",
+   "type": "uart",
+   "params": {
+    "baud": "9600",
+    "rs485": false
+   },
+   "pins": {
+    "TX": 17,
+    "RX": 18
+   },
+   "notes": {
+    "TX": "RS485"
+   }
+  },
+  {
+   "uid": "u5",
+   "type": "buzzer",
+   "params": {
+    "kind": "passive"
+   },
+   "pins": {
+    "OUT": 21
+   }
+  },
+  {
+   "uid": "u6",
+   "type": "rgb",
+   "params": {
+    "n": 1
+   },
+   "pins": {
+    "DIN": 38
+   }
+  }
+ ],
+ "cycle": {
+  "boot": "last",
+  "wd": 150
+ },
+ "serial": "editor",
+ "level": "base",
+ "board": {
+  "format": "mia-board-io",
+  "version": 2,
+  "id": "esp32-s3-relay-6ch-plc-001",
+  "name": "ESP32-S3-Relay-6CH",
+  "chip": "ESP32-S3",
+  "module": "ESP32-S3-WROOM-1 N4 / N8 / N16",
+  "uses": [
+   {
+    "id": "console0",
+    "name": "Editor",
+    "kind": "com",
+    "fixed": true,
+    "pins": {
+     "19": "D-",
+     "20": "D+"
+    }
+   },
+   {
+    "id": "uart0",
+    "name": "UART0",
+    "kind": "com",
+    "pins": {
+     "17": "TX",
+     "18": "RX"
+    }
+   },
+   {
+    "id": "buzzer0",
+    "name": "Cicalino 0",
+    "kind": "out",
+    "pins": {
+     "21": "Segnale"
+    }
+   },
+   {
+    "id": "rgb0",
+    "name": "RGB0",
+    "kind": "out",
+    "pins": {
+     "38": "Dati"
+    }
+   }
+  ],
+  "gpio_in": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   45,
+   46,
+   47,
+   48
+  ],
+  "gpio_out": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   45,
+   46,
+   47,
+   48
+  ],
+  "strap": {
+   "0": "pin di avvio, avvio: basso = modalità di caricamento",
+   "3": "pin di avvio, avvio: sorgente del JTAG",
+   "45": "pin di avvio, avvio: alto = flash a 1,8 V",
+   "46": "pin di avvio, avvio: alto con GPIO0 basso blocca il caricamento"
+  },
+  "buses": [],
+  "io": [
+   {
+    "id": "gpi.0",
+    "type": "gpi",
+    "pin": 0,
+    "name": "Pulsante BOOT"
+   },
+   {
+    "id": "gpo.1",
+    "type": "gpo",
+    "pin": 1,
+    "name": "Relè 1"
+   },
+   {
+    "id": "gpo.2",
+    "type": "gpo",
+    "pin": 2,
+    "name": "Relè 2"
+   },
+   {
+    "id": "gpo.41",
+    "type": "gpo",
+    "pin": 41,
+    "name": "Relè 3"
+   },
+   {
+    "id": "gpo.42",
+    "type": "gpo",
+    "pin": 42,
+    "name": "Relè 4"
+   },
+   {
+    "id": "gpo.45",
+    "type": "gpo",
+    "pin": 45,
+    "name": "Relè 5"
+   },
+   {
+    "id": "gpo.46",
+    "type": "gpo",
+    "pin": 46,
+    "name": "Relè 6"
+   },
+   {
+    "id": "rgb.38",
+    "type": "rgb",
+    "pin": 38,
+    "n": 1,
+    "ch": 3,
+    "name": "RGB0"
+   },
+   {
+    "id": "buz.21",
+    "type": "buzzer",
+    "pin": 21,
+    "name": "Cicalino 0"
+   }
+  ],
+  "com": [
+   {
+    "id": "uart0",
+    "type": "uart",
+    "tx": 17,
+    "rx": 18,
+    "de": -1,
+    "baud": 9600
+   }
+  ],
+  "wifi": true,
+  "ulink": null
+ }
+}

@@ -244,7 +244,9 @@
     0x53, 0x54, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79,
     0x1C, 0x64, 0x7A, 0x7B, 0x7C, 0x7D, 0x7E, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88,     // v4.6
     0x62, 0x65, 0x63,                                                                                           // v4.8 FRAME; CALLP (pezzi)
-    0x55, 0x56, 0x57];                                                                                          // v4.9 contatori
+    0x55, 0x56, 0x57,                                                                                           // v4.9 contatori
+    0x66, 0x67, 0x68];                                                                                          // v5.1 JMP JMPC JMPCN (text FCs)
+  const LOOP_MAX = 2000000;                                 // endless loop in a text FC: like the cycle check of the firmware
   const MAX_IDX = { 1: 1023, 2: 1023, 3: 1023, 6: 255 };      // I, O(=Q firmware), M, T
   const ROLLBACK_SCANS = 100;
 
@@ -378,8 +380,32 @@
     p.xchg = me ? xchgParse(me.data) : [];
     p.xchgVer = me && me.data[0] >= 2 ? (me.data[4] | (me.data[5] << 8) | (me.data[6] << 16) | (me.data[7] << 24)) >>> 0 : 0;
     if (!p.xchg) throw new Error("modulo");
+    p.sysDb = p.dbs.find(d => d.number === 2000) || null;               // DB «Sistema»: written at every scan
+    const io = t.entries.find(e => e.type === 4 && e.number === 3);     // I/O tables: where the real outputs of the board are
+    p.ioReal = io ? ioRealParse(io.data) : null;
     p.srcBlocks = p.source.length ? readSection(p.source, false).entries : [];
     return p;
+  }
+  // I/O tables (module 3, io_hw.cpp): { at, n } of the real outputs of the board itself (first device, no module name)
+  function ioRealParse(c) {
+    const at = 8 + (c[0] >= 3 ? 10 : 0);
+    if (c.length < at + 14 || (c[1] & 1) || c[at] !== 0) return null;
+    const q = at + 2 + c[at + 1];
+    return { at: c[q + 6] | (c[q + 7] << 8), n: c[0] >= 4 ? c[q + 11] >> 2 : c[q + 11],
+             bits: c[q + 2] | (c[q + 3] << 8), nbits: c[q + 9], bytes: c[0] >= 4 ? c[q + 11] : 4 * c[q + 11] };
+  }
+  // outputs of the I/O tables off in STOP and before the first scan in RUN, as io_hw.cpp (outputs_clear)
+  function outputsClear() {
+    const r = prog && prog.ioReal; if (!r) return;
+    mem.db.fill(0, r.bits, r.bits + ((r.nbits + 7) >> 3)); mem.db.fill(0, r.at, r.at + r.bytes);
+  }
+  // DB «Sistema» (sys_db.cpp): the fields that mean something here; same positions as SYS_FIELDS of ir.js
+  function sysDbWrite(p) {
+    const d = p.sysDb; if (!d || d.size < 28) return;
+    const v = dvOf(mem.db), ms = scanNow >>> 0;
+    v.setUint32(d.base, (ms * 1000) >>> 0, true); v.setUint32(d.base + 4, ms, true); v.setUint32(d.base + 8, Math.floor(ms / 1000), true);
+    v.setUint32(d.base + 12, Math.floor(Date.now() / 1000), true); v.setUint32(d.base + 16, stats.scan_avg_us >>> 0, true);
+    v.setUint32(d.base + 24, CFG.scanMs * 1000, true); if (d.size >= 32) v.setUint32(d.base + 28, stats.scan_count >>> 0, true);
   }
   // v4.8: DB (come plc_db.cpp): testata, campi, valori iniziali
   function dbParse(e) {
@@ -443,6 +469,20 @@
       }
     }
     dbLive = (p && p.dbs) || [];
+  }
+  // passage from STOP to RUN, as plc_restart_values: M, edges and non-retentive DB values as at power-on
+  function restartValues() {
+    mem.m.fill(0); mem.e.fill(0);
+    for (const d of dbLive || []) {
+      if (d.flags & 1) continue;
+      const v = d.init.slice();
+      if (d.flags & 2) for (const f of d.fields) {
+        if (!(f.bit & 0x80)) continue;
+        const at = d.base + f.off, b = 1 << (f.bit & 7);
+        if (f.t === 0) v[f.off] = (v[f.off] & ~b) | (mem.db[at] & b); else v.set(mem.db.subarray(at, at + fldLen(d, f)), f.off);
+      }
+      mem.db.set(v, d.base);
+    }
   }
   // Memoria di lavoro come nel firmware (uPLC): solo il codice dei blocchi, compattata da sola.
   // localStorage espplc.mock2.heap = dimensione simulata (prove), altrimenti come il bytecode massimo.
@@ -597,7 +637,7 @@
     else if (op === 0x55 || op === 0x56) { head = 8; nod = 2; }                    // v4.9 CTU / CTD
     else if (op === 0x57) { head = 17; nod = 2; }                                  // v4.9 CTUD
     else {
-      const s = op === 0x53 ? 8 : op === 0x54 ? 5 : (op >= 0x50 && op <= 0x52) ? 6 : op === 0x16 ? 2 : (op === 0x60 || op === 0x62 || op === 0x63) ? 3
+      const s = op === 0x53 ? 8 : op === 0x54 ? 5 : (op >= 0x50 && op <= 0x52) ? 6 : op === 0x16 ? 2 : (op === 0x60 || op === 0x62 || op === 0x63 || (op >= 0x66 && op <= 0x68)) ? 3
               : ((op >= 0x10 && op <= 0x15) || (op >= 0x20 && op <= 0x23)) ? 3 : isBit16(op) ? 4
               : (op <= 0x01 || (op >= 0x17 && op <= 0x1C) || op === 0x61 || op === 0x64) ? 1 : op === 0x65 ? 2 : 0;
       return s && pc + s <= n ? s : 0;
@@ -827,6 +867,17 @@
         const b = stack.pop();
         if (calls.length) eno = neg ? !b : b;
         continue;
+      }
+      if (op >= 0x66 && op <= 0x68) {                     // v5.1 JMP / JMPC / JMPCN off16, from the byte after
+        if (pc + 2 > n) return F("PLC_ERR_INVALID_OPCODE");
+        const off = ((code[pc] | (code[pc + 1] << 8)) << 16) >> 16; pc += 2;
+        if (op !== 0x66) {
+          if (!stack.length) return F("PLC_ERR_STACK_OVERFLOW");
+          if (stack.pop() !== (op === 0x67)) continue;
+        }
+        if (pc + off < 0 || pc + off > n) return F("PLC_ERR_INVALID_OPCODE");
+        if (off < 0 && instr > LOOP_MAX) return F("PLC_ERR_SCAN_OVERRUN");
+        pc += off; continue;
       }
       if (op === 0x1C) {                                  // v4.6 NOT
         if (!stack.length) return F("PLC_ERR_STACK_OVERFLOW");
@@ -1127,6 +1178,7 @@
   function scanOnce(at) {
     const runningNow = S.state === "running" && !!prog;
     const first = runningNow && (!wasRunning || suPending);
+    if (first || !runningNow) outputsClear();
     wasRunning = runningNow; suPending = false;
     if (!runningNow) return;
     if (faultOn) {                                         // errore che persiste: subito di nuovo STOP per errore
@@ -1134,6 +1186,7 @@
       logAdd(3, 1, stats.scan_count); wasRunning = false; return;
     }
     scanNow = Math.floor(at) >>> 0;
+    sysDbWrite(prog);
     const doSu = first && prog.suOff >= 0;
     if (first) firstScan = true;                           // SM0: StartUp e primo Main
     const r = runScan(prog, doSu ? prog.suOff : 0);
@@ -1301,7 +1354,7 @@
              scan_avg_us: stats.scan_avg_us, scan_max_us: stats.scan_max_us,
              scan_overrun_count: stats.scan_overrun_count,
              // v2.5: limiti della VM, come EspPlc::vmVersion()/instrMax()/… nel firmware
-             vm_version: "4.6", instr_max: MAX_INSTR, call_depth: 8, vm_stack: VM_STACK,
+             vm_version: "5.1", vm_math: true, instr_max: MAX_INSTR, call_depth: 8, vm_stack: VM_STACK,
              scan_interval_ms: CFG.scanMs, max_scan_us: 250000, ops: SUPPORTED_OPS, db_size: DB_SIZE, lstack_size: LS_SIZE,
              io_in: N_IN, io_out: N_OUT };
   }
@@ -1345,6 +1398,7 @@
       modules: c.modules.map(m => ({ station: m.station, mac: m.mac || "", name: m.name, n_di: (m.cat || []).filter(p => p.t === "bit" && p.dir === "in").length,
         n_do: (m.cat || []).filter(p => p.t === "bit" && p.dir === "out").length, crc: m.crc || "", dev_crc: m.crc || "", cfg_bad: false, gone: false, stop: !!m.stop,
         acked: !!m.mac, valid: !!m.mac, state: m.mac ? 0 : 3, rtt_us: m.mac ? 560 : 0, rtt_max_us: 900, tx: 1000, rx: 1000, lost: 0, late: 0, echo_bad: 0, dev_drop: 0,
+        ip: m.mac ? lsGet("busip") || undefined : undefined,   // no real module here: address only for the tests
         age_ms: 2, di: "0500000000000000", echo: "0100000000000000", i_from: 64 + 64 * m.station, q_from: 64 + 64 * m.station, pplc: m.mac ? "on" : undefined })),
       found: busFound.map(f => Object.assign({}, f, { ident: (busIdent[f.mac] || 0) > now })) };
   }
@@ -1360,14 +1414,30 @@
     }
     return points;
   }
+  // Board of the opened example (the website calls setBoard with the I/O module of the project): its points instead of
+  // those of the test board, and in the panel its buzzer (heard from the PC) and its RGB LED
+  let board = (() => { try { return JSON.parse(lsGet("board") || "null"); } catch (e) { return null; } })();
+  function setBoard(m) {
+    board = m && Array.isArray(m.catalog) && m.catalog.length ? { name: m.board || "", hw: m.cathw || m.hw || "", points: m.catalog, objects: m.objects || [], tabmax: m.tabmax } : null;
+    if (board) lsSet("board", JSON.stringify(board)); else lsDel("board");
+  }
+  // values of the real outputs of the board, by point id; {} when the PLC is not in RUN
+  function boardOut() {
+    const out = {}, r = prog && prog.ioReal;
+    if (!board || !r || S.state !== "running") return out;
+    for (const p of board.points) if (p.t === "real" && !p.dev && p.o < r.n) out[p.id] = dvOf(mem.db).getFloat32(r.at + 4 * p.o, true);
+    return out;
+  }
   function route(method, path, body, q) {
     switch (method + " " + path) {
-      case "GET /api/io/catalog": return [200, { board: "Scheda di prova", loaded: true, devices: [],
+      case "GET /api/io/catalog": if (board) return [200, { board: board.name, loaded: true, devices: [], obj: true, objects: board.objects, points: board.points,
+                                                            hw_id: board.hw || undefined, tab_max: board.tabmax }];
+        return [200, { board: "Scheda di prova", loaded: true, devices: [], obj: true, objects: [{ id: "uart0", k: "ser", name: "RS485" }],
         points: ioIdx([{ id: "gpi.34", t: "bit", dir: "in" }, { id: "gpi.35", t: "bit", dir: "in" }, { id: "gpo.32", t: "bit", dir: "out" },
                  { id: "gpio.4", t: "bit", dir: "io" }, { id: "sin0.0", t: "bit", dir: "in" }, { id: "sin0.1", t: "bit", dir: "in" },
                  { id: "sout0.1", t: "bit", dir: "out" }, { id: "vpin.36", t: "real", dir: "in" }, { id: "ach0", t: "real", dir: "in", modes: true },
                  { id: "xadc0.0", t: "real", dir: "in", used: true }, { id: "xdac0.0", t: "real", dir: "out", error: "driver da fare" },
-                 { id: "pwm.25", t: "real", dir: "out" }, { id: "irq.27", t: "bit", dir: "in", name: "sensore_veloce", irq: { slot: 0, edge: "rise", hz: 3000 } }].concat(busCfgGet().modules.filter(m => m.mac).flatMap(m => (m.cat || []).map(p =>
+                 { id: "pwm.25", t: "real", dir: "out" }, { id: "buz.21", t: "real", dir: "out", name: "Buzzer 0" }, { id: "irq.27", t: "bit", dir: "in", name: "sensore_veloce", irq: { slot: 0, edge: "rise", hz: 3000 } }].concat(busCfgGet().modules.filter(m => m.mac).flatMap(m => (m.cat || []).map(p =>
                  ({ id: m.name + "." + p.id, t: p.t, dir: p.dir, dev: m.name, name: p.name }))))) }];
       case "GET /api/io/values": return [200, { stamp: 0, rows: [] }];
       // L44: interrupt su pin. Il PLC finto non esegue il programma: conta gli eventi fatti scattare dal menu della FC
@@ -1590,6 +1660,7 @@
         S.ram = S.nvs = b64enc(bin); prog = r; S.dirty = false; S.fault = "PLC_OK"; S.state = wasRun ? "running" : "stopped";   // subito in flash
         dbApply(prog);
         suPending = true;                                // download completo → StartUp prima del Main
+        if (wasRun) restartValues();
         { const sid = (q && q.get("sid") || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 16);
           S.last_dl = { sid, ip: "127.0.0.1", t: Date.now() };
           }
@@ -1618,7 +1689,7 @@
       }
       case "POST /api/plc/run":
         if (S.fault !== "PLC_OK") logAdd(2, 4, FAULT_CODE[S.fault] || 0);
-        if (prog) { if (S.state !== "running") { resetTimers(mem); logAdd(2, 1, 1); } S.state = "running"; S.fault = "PLC_OK"; } else S.state = "no_program";
+        if (prog) { if (S.state !== "running") { resetTimers(mem); restartValues(); suPending = true; logAdd(2, 1, 1); } S.state = "running"; S.fault = "PLC_OK"; } else S.state = "no_program";
         saveState(); return [200, statusJson()];
       case "POST /api/plc/mem/m": {
         // Proposta firmware (vedi start.md): scrive un merker M da GUI.
@@ -1816,6 +1887,7 @@
     get state() { return S; }, get mem() { return mem; }, get stats() { return stats; },
     get inputs() { return inputs; }, get offline() { return offline; }, get plcNet() { return plcNet; }, get log() { return log; },
     config: CFG,
+    setBoard, get board() { return board; }, boardOut,
     faultCode: name => FAULT_CODE[name] ?? -1,
     // per i test: esegue una scansione su un'area di memoria esterna
     runScanOn(code, memObj, nowMs, startup) {
@@ -1876,6 +1948,10 @@
       .mockp-btns button.act{background:#f87171;color:#200;border-color:#f87171}
       .mockp-log{font:10px/1.35 ui-monospace,Consolas,monospace;color:#8a93a6;background:#0b0e13;
         border-radius:4px;padding:4px 6px;max-height:96px;overflow:auto;white-space:pre}
+      .mockp-board.hidden{display:none}
+      .mockp-hz{min-width:62px;font:11px ui-monospace,Consolas,monospace}
+      .mockp-board button{font:13px inherit;padding:1px 7px;background:#262d3d;border:1px solid #2a3145;border-radius:4px;cursor:pointer}
+      .mockp-led{width:26px;height:26px;border-radius:50%;border:1px solid #2a3145;background:#0b0e13}
       .mockp-gl,.mockp-gt,.mockp-gc{position:absolute;z-index:2}
       .mockp-gl{left:-3px;top:10px;bottom:10px;width:7px;cursor:ew-resize}
       .mockp-gt{top:-3px;left:10px;right:10px;height:7px;cursor:ns-resize}
@@ -1911,6 +1987,8 @@ Se non risponde: il firmware non manda header CORS.</div>
       <div class="mockp-body">
         <div class="mockp-row"><span class="l">Ingressi</span><div class="mockp-cells">${cells("i", N_IN, "btn")}</div></div>
         <div class="mockp-row"><span class="l">Uscite</span><div class="mockp-cells">${cells("o", N_OUT, "out")}</div></div>
+        <div class="mockp-row mockp-board hidden" id="mockp-buz"><span class="l">Buzzer</span><span class="mockp-hz"></span><button title="Suono del buzzer dal PC: acceso / spento">🔊</button></div>
+        <div class="mockp-row mockp-board hidden" id="mockp-rgb"><span class="l">LED</span><span class="mockp-led"></span></div>
         <div id="mockp-st" class="mockp-st"></div>
         <div class="mockp-btns">
           <button id="mockp-run" title="Selettore RUN del PLC (come RUN dall'editor): riparte; se l'errore c'è ancora torna in STOP per errore">RUN</button>
@@ -1986,6 +2064,40 @@ Se non risponde: il firmware non manda header CORS.</div>
       if (!confirm(`Taglia del PLC simulato: ${t} KB.\nLa pagina si ricarica; il programma in RAM/flash resta se ci sta.`)) { e.target.value = TIER; return; }
       lsSet("tier", String(t)); location.reload();
     };
+
+    // buzzer and RGB LED of the board of the example (setBoard): the note is heard from the PC, the LED is drawn
+    { const rowB = p.querySelector("#mockp-buz"), rowL = p.querySelector("#mockp-rgb"), hz = rowB.querySelector(".mockp-hz"), led = rowL.querySelector(".mockp-led"), bt = rowB.querySelector("button");
+      let ac = null, osc = null, vol = null, last = 0, mute = lsGet("mute") === "1";
+      const show = () => { bt.textContent = mute ? "🔇" : "🔊"; };
+      show();
+      bt.onclick = () => { mute = !mute; lsSet("mute", mute ? "1" : "0"); show(); };
+      const tone = f => {
+        if (f === last) return;
+        // the browser lets a page play only after a click on it: until then no sound
+        if (f && !ac) {
+          if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+          const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+          ac = new A(); osc = ac.createOscillator(); vol = ac.createGain(); osc.type = "square"; vol.gain.value = 0;
+          osc.connect(vol); vol.connect(ac.destination); osc.start();
+        }
+        last = f;
+        if (!ac) return;
+        if (ac.state === "suspended") ac.resume();
+        if (f) osc.frequency.setValueAtTime(f, ac.currentTime);
+        vol.gain.setTargetAtTime(f ? 0.05 : 0, ac.currentTime, 0.003);
+      };
+      setInterval(() => {
+        const pts = m.board ? m.board.points : [], b = pts.find(x => x.id.startsWith("buz.")), c = pts.filter(x => x.id.startsWith("rgb.")).slice(0, 3);
+        rowB.classList.toggle("hidden", !b); rowL.classList.toggle("hidden", c.length < 3);
+        if (!b && c.length < 3) { tone(0); return; }
+        const v = m.boardOut(), f = b ? v[b.id] || 0 : 0, on = f >= 20 && f <= 20000;
+        tone(on && !mute && !document.hidden ? f : 0);
+        hz.textContent = on ? f.toFixed(1) + " Hz" : "—";
+        // a real LED looks bright already at a low value: square root, so the screen looks the same
+        if (c.length === 3) { const k = c.map(x => Math.round(255 * Math.sqrt(Math.max(0, Math.min(255, v[x.id] || 0)) / 255)));
+          led.style.background = k.some(x => x) ? `rgb(${k})` : ""; led.style.boxShadow = k.some(x => x) ? `0 0 14px rgb(${k})` : ""; }
+      }, 15);
+    }
 
     const all = [...p.querySelectorAll(".mockp-bit")];
     setInterval(() => {

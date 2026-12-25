@@ -81,6 +81,10 @@
   const VIEW_T = { BOOL: 0, INT: 1, WORD: 2, DINT: 3, UDINT: 4, REAL: 5, BYTE: 6, SINT: 7, LINT: 8, ULINT: 9, LREAL: 10,
                    UINT: 11, USINT: 12, TIME: 13, DATE: 14, TOD: 15, DTL: 16 };
   const VIEW_NAME = Object.fromEntries(Object.entries(VIEW_T).map(([k, v]) => [v, k]));
+  // OBZ (Denys 22-12-2026): output of a buzzer. A REAL for the firmware and for who reads it (Hz), but a type of its own: only the
+  // system box BUZZER writes it. Made by the editor from the board, so it is not in TYPES (not to be chosen for a variable)
+  const OBZ = "OBZ";
+  TYPE_W[OBZ] = TYPE_W.REAL; TYPE_T[OBZ] = TYPE_T.REAL; BASE_T[OBZ] = "REAL"; VIEW_T[OBZ] = VIEW_T.REAL;
   const VIEW_W = [1, 2, 2, 4, 4, 4, 1, 1, 8, 8, 8, 2, 1, 4, 2, 4, 12];   // byte del valore per codice (BOOL: 1 nel valore)
   const baseType = t => BASE_T[t] || t;                 // tipo della VM: per i controlli fra tipi (USINT e BYTE vanno insieme)
   // Strutture (v5.2): project.structs = [{ id: "S1", name?, fields }]; il tipo di una variabile è l'id (il nome si mostra).
@@ -120,7 +124,13 @@
     { name: "invia", type: "BOOL", comment: "fronte di salita: manda tx_len byte" },
     { name: "ricevuto", type: "BOOL", comment: "1 per una scansione: frame nuovo in rx_dati" },
     { name: "inviato", type: "BOOL", comment: "1 per una scansione: invio finito" },
-    { name: "errore", type: "BOOL", comment: "invio rifiutato o non riuscito, o frame perso (il programma non aveva preso il precedente)" }];
+    { name: "errore", type: "BOOL", comment: "invio rifiutato o non riuscito, o frame perso (il programma non aveva preso il precedente)" },
+    // 22-12-2026: porta impostata dal programma (box SER_<nome>), firmware 0.3.173
+    { name: "configura", type: "BOOL", comment: "1: la porta usa baud, parita, bit_dati e bit_stop di qui; 0: i valori di MiaConfig" },
+    { name: "configurata", type: "BOOL", comment: "la porta lavora con questi valori" },
+    { name: "conf_errata", type: "BOOL", comment: "valori non validi: la porta resta com'era" },
+    { name: "baud", type: "UDINT", comment: "velocità, 300-1000000" }, { name: "parita", type: "INT", comment: "0 nessuna, 1 dispari, 2 pari" },
+    { name: "bit_dati", type: "INT", comment: "7 o 8" }, { name: "bit_stop", type: "INT", comment: "1 o 2" }];
   const CANM_FIELDS = [{ name: "tx_id", type: "UDINT", comment: "identificatore da mandare" }, { name: "rx_id", type: "UDINT", comment: "identificatore ricevuto" },
     BYTES("tx_dati", 8, "dati da mandare"), BYTES("rx_dati", 8, "dati ricevuti"),
     { name: "tx_len", type: "INT", comment: "byte da mandare (0-8)" }, { name: "rx_len", type: "INT", comment: "byte ricevuti" },
@@ -145,7 +155,7 @@
   const EEPROM_FIELDS = FRAM_FIELDS.map(f => f.name === "indirizzo" ? { ...f, comment: "primo indirizzo nella EEPROM" }
     : f.name === "scrivi" ? { ...f, comment: "fronte di salita: scrive len byte di dati (circa 5 ms per pagina; circa un milione di scritture per cella)" } : f);
   const OBJ_T = { irq: "IRQ", cnt: "CNT", lcnt: "LCNT", ser: "SER", can: "CANM", ir: "IR", sd: "SDLOG", fram: "FRAM", eep: "EEPROM" };   // oggetto del catalogo → tipo della struttura
-  const FIXED_STRUCTS = { TIMER: 16, DTL: 12, IRQ: 8, CNT: 20, LCNT: 32, SER: 144, CANM: 36, IR: 16, SDLOG: 144, FRAM: 72, EEPROM: 72 };   // strutture fisse del firmware: dimensione in byte
+  const FIXED_STRUCTS = { TIMER: 16, DTL: 12, IRQ: 8, CNT: 20, LCNT: 32, SER: 156, CANM: 36, IR: 16, SDLOG: 144, FRAM: 72, EEPROM: 72 };   // strutture fisse del firmware: dimensione in byte
   const OBJ_FIELDS = { IRQ: IRQ_FIELDS, CNT: CNT_FIELDS, LCNT: LCNT_FIELDS, SER: SER_FIELDS, CANM: CANM_FIELDS, IR: IR_FIELDS, SDLOG: SDLOG_FIELDS, FRAM: FRAM_FIELDS, EEPROM: EEPROM_FIELDS };
   const OBJ_STRUCT = t => !!OBJ_FIELDS[t];
   // code of the kind in module 6 (io_hw.cpp parse_objects: 1-3; com.cpp: 4-8; the EEPROM is object 8 like the FRAM) and name for messages
@@ -190,7 +200,7 @@
     const out = [];
     for (const v of Array.isArray(list) ? list : []) {
       if (!v || typeof v.name !== "string" || !NAME_RE.test(v.name) || seen.has(v.name.toLowerCase())) continue;
-      if (!TYPES.includes(v.type) && !(isStruct(v.type) && !(inStruct && !FIXED_STRUCTS[v.type]))) continue;
+      if (!TYPES.includes(v.type) && v.type !== OBZ && !(isStruct(v.type) && !(inStruct && !FIXED_STRUCTS[v.type]))) continue;
       seen.add(v.name.toLowerCase());
       const o = { name: v.name, type: v.type }, st = isStruct(v.type);
       if (!st && withDef && v[withDef] !== undefined && v[withDef] !== null && v[withDef] !== "") o[withDef] = cleanVal(v.type, v[withDef]);
@@ -302,7 +312,8 @@
   const ioTyped = p => !!(p && p.t === "real" && IO_VAL_W[p.c] && Number.isInteger(p.b));
   const ioThr = r => typeof r.thr === "number" && isFinite(r.thr);          // P57: ingresso real con la soglia
   const ioThrName = r => r.name + "_sopra";                               // il suo bit nella DB del dispositivo
-  const ioValType = p => ioTyped(p) ? VIEW_NAME[p.c] : "REAL";       // tipo del campo della DB
+  const isBuzId = id => /(^|\.)buz\.\d+$/.test(id || "");
+  const ioValType = p => p && isBuzId(p.id) && (!ioTyped(p) || p.c === VIEW_T.REAL) ? OBZ : ioTyped(p) ? VIEW_NAME[p.c] : "REAL";       // tipo del campo della DB
   // byte del punto nei valori del suo verso (fino a IO_VAL_BYTES): [inizio, dimensione], null = senza posizione
   const ioValSpan = (p, out) => ioTyped(p) ? [p.b, IO_VAL_W[p.c]] : Number.isInteger(out ? p.o : p.i) ? [4 * (out ? p.o : p.i), 4] : null;
   // valore con tipo dai byte dei valori (Diagnostica): testo come nei DB
@@ -395,6 +406,7 @@
     ["eth", "BOOL", "Ethernet collegata"], ["wifi", "BOOL", "WiFi verso il router collegato"], ["ap", "BOOL", "access point del PLC aperto"],
     ["hmi", "BOOL", "pannello HMI collegato"], ["sf", "BOOL", "errore di sistema (SF) acceso"],
     ["first_scan", "BOOL", "primo giro dopo l'avvio o un programma nuovo"],
+    ["ulink_warn", "BOOL", "uLink: possibili frame falsi con il MAC di un modulo (ultimi 10 s)"],
     ["reqMalloc", "UDINT", "prova della RAM (solo firmware experimental_malloc): byte da tenere occupati, scritto dal programma, solo in RUN"],
     ["actMalloc", "UDINT", "prova della RAM: byte presi davvero (0 negli altri firmware)"],
     // 20-11-2026 (Denys): scritto dal programma, sul fronte di salita il PLC salva subito la memoria ritentiva (firmware 0.3.160)
@@ -484,7 +496,7 @@
         const type = ioValType(p);
         vars.set(f.name, { name: f.name, type, T: TYPE_T[type], off: (k === "ri" ? blk.ori : blk.oro) + p.b, dir: "db", v: f });
       }
-      else vars.set(f.name, { name: f.name, type: "REAL", T: TYPE_T.REAL, off: (k === "ri" ? blk.ori : blk.oro) + 4 * idx, dir: "db", v: f });
+      else vars.set(f.name, { name: f.name, type: ioValType(p), T: TYPE_T.REAL, off: (k === "ri" ? blk.ori : blk.oro) + 4 * idx, dir: "db", v: f });
     }
     thrRows.forEach((r, j) => {
       const f = d.fields.find(x => x.name === ioThrName(r));
@@ -659,6 +671,7 @@
       out.dbs = withSysDb(cleanDbs(p.dbs));
       const mods = cleanModules(p.modules);
       if (mods.length) out.modules = mods;
+      buzTypes(out);
       const tx = cleanTexts(p.texts);
       if (tx) out.texts = tx;
       if (p.settings && p.settings.fcMode === "name") out.settings = { fcMode: "name" };   // impostazioni del programma
@@ -873,6 +886,89 @@
     project.blocks = project.blocks.filter(b => !isIrqFc(b));
     return project.blocks.length !== n;
   }
+  // Seriale / RS485 impostata dal programma (Denys 22-12-2026): per ogni seriale della scheda un box SER_<nome> in «Funzioni di
+  // sistema», con velocità e formato come parametri. FC generate 800-899 (il numero resta quello della prima volta); non per LoRa
+  const isSerFc = b => !!b && b.type === "fc" && b.number >= IRQ_FC_FIRST && b.number <= IRQ_FC_LAST && !b.irq && /^SER_/.test(b.name || "");
+  function serFc(n, port) {
+    const db = f => ({ ns: "DB", db: HWDB_NUMBER, f: `${port}.${f}` }), L = v => ({ ns: "L", v });
+    const out = coil => ({ series: { type: "Series", items: [] }, coil });
+    const move = (from, to) => ({ series: { type: "Series", items: [] }, outputs: [out({ kind: "BOX", box: "MOVE", a: L(from), out: db(to) })] });
+    const bit = (from, to) => ({ series: { type: "Series", items: [{ type: "Contact", negated: false, op: from }] }, outputs: [out({ kind: "coil", op: to })] });
+    return fcBlock(n, `SER_${port}`.slice(0, 24), [{ id: 1, order: 0, language: "LD", rungs: [move("BAUD", "baud"), move("PARITY", "parita"), move("DATA", "bit_dati"),
+      move("STOP", "bit_stop"), bit(L("ON"), db("configura")), bit(db("configurata"), L("DONE")), bit(db("conf_errata"), L("ERR"))] }],
+      { in: [{ name: "ON", type: "BOOL", def: true, comment: "1: la porta usa questi parametri, 0: quelli di MiaConfig" }, { name: "BAUD", type: "UDINT", def: 9600, comment: "velocità, 300-1000000" },
+             { name: "PARITY", type: "INT", def: 0, comment: "0 nessuna, 1 dispari, 2 pari" }, { name: "DATA", type: "INT", def: 8, comment: "bit di dati: 7 o 8 (Modbus RTU: 8)" },
+             { name: "STOP", type: "INT", def: 1, comment: "bit di stop: 1 o 2" }],
+        out: [{ name: "DONE", type: "BOOL", comment: "la porta lavora con questi parametri" }, { name: "ERR", type: "BOOL", comment: "parametri non validi: la porta resta com'era" }] });
+  }
+  // Buzzer (Denys 22-12-2026): one system FC for all the buzzers: ENABLE, FREQ (Hz) → OUT, a reference to a buzzer output of
+  // the board or of a module, not any number. EN = 0: not executed, the output keeps its last value, like every block; with
+  // two boxes on the same buzzer the last one executed wins
+  const BUZ_FC = 899, BUZ_NAME = "BUZZER";
+  const isBuzFc = b => !!b && b.type === "fc" && b.number >= IRQ_FC_FIRST && b.number <= IRQ_FC_LAST && b.name === BUZ_NAME;
+  const buzRows = m => ((m && m.ro) || []).filter(r => isBuzId(r.res));
+  // buzzer outputs of the project as operands: { ns: "DB", db, f }
+  function buzzers(project) {
+    const m = ((project && project.modules) || []).find(x => x.type === "io");
+    return buzRows(m).map(r => ({ ns: "DB", db: r.dev ? (m.devdb || {})[r.dev] : HWDB_NUMBER, f: r.name })).filter(o => Number.isInteger(o.db));
+  }
+  const isBuzzer = (project, o) => !!o && o.ns === "DB" && o.bit == null && buzzers(project).some(b => b.db === o.db && b.f === o.f);
+  function buzFc(n) {
+    const L = v => ({ ns: "L", v });
+    const move = (negated, from) => ({ series: { type: "Series", items: [{ type: "Contact", negated, op: L("ENABLE") }] },
+      outputs: [{ series: { type: "Series", items: [] }, coil: { kind: "BOX", box: "MOVE", a: from, out: L("OUT") } }] });
+    return fcBlock(n, BUZ_NAME, [{ id: 1, order: 0, language: "LD", rungs: [move(false, L("FREQ")), move(true, { k: 0 })] }],
+      { in: [{ name: "ENABLE", type: "BOOL", def: true, comment: "1 = suona, 0 = tace" }, { name: "FREQ", type: "REAL", def: 2000, comment: "nota in Hz, 100-20000" }],
+        out: [{ name: "OUT", type: OBZ, comment: "uscita buzzer della scheda o di un modulo" }] });
+  }
+  // projects made before the type OBZ: the fields of the buzzers and OUT of the FC were REAL. true = project changed
+  function buzTypes(project) {
+    let typed = false;
+    for (const o of buzzers(project)) {
+      const f = (((project.dbs || []).find(d => d.number === o.db) || {}).fields || []).find(x => x.name === o.f);
+      if (f && f.type === "REAL") { f.type = OBZ; typed = true; }
+    }
+    for (const b of project.blocks.filter(isBuzFc)) for (const v of (b.iface && b.iface.out) || []) if (v.type === "REAL") { v.type = OBZ; typed = true; }
+    return typed;
+  }
+  function buzSync(project) {
+    const typed = buzTypes(project), old = project.blocks.filter(isBuzFc), want = buzzers(project).length > 0;
+    if (old.length === (want ? 1 : 0)) return typed;
+    project.blocks = project.blocks.filter(b => !isBuzFc(b));
+    if (want) {
+      let n = BUZ_FC; const used = new Set(project.blocks.map(b => b.number));
+      while (used.has(n) && n > IRQ_FC_FIRST) n--;
+      project.blocks.push(buzFc(n));
+    }
+    return true;
+  }
+  // system FCs made from the hardware of the board (serial ports, buzzers). true = project changed
+  function hwFcSync(project) {
+    if (!project || !Array.isArray(project.blocks)) return false;
+    const s = serSync(project), b = buzSync(project);
+    return s || b;
+  }
+  const isHwFc = b => isSerFc(b) || isBuzFc(b);
+  // true = progetto cambiato
+  function serSync(project) {
+    if (!project || !Array.isArray(project.blocks)) return false;
+    const m = (project.modules || []).find(x => x.type === "io"), hw = (project.dbs || []).find(d => d.number === HWDB_NUMBER);
+    const ports = objsOf(m, "").filter(o => o.k === "ser" && !/^lora/.test(o.id)).map(objName)
+      .filter(n => hw && (hw.fields || []).some(f => f.name === n && f.type === "SER"));
+    const old = project.blocks.filter(isSerFc), used = new Set(project.blocks.filter(b => !isSerFc(b)).map(b => b.number)), made = [];
+    const prev = p => old.find(b => b.name === `SER_${p}`.slice(0, 24));
+    for (const p of ports) if (prev(p)) used.add(prev(p).number);
+    let n = IRQ_FC_FIRST;
+    for (const p of ports) {
+      let k = prev(p) && prev(p).number;
+      if (!k) { while (used.has(n)) n++; k = n; used.add(k); }
+      if (k <= IRQ_FC_LAST) made.push(Object.assign(serFc(k, p), prev(p) ? { id: prev(p).id } : {}));
+    }
+    const names = l => JSON.stringify(l.map(b => [b.number, b.name]));
+    if (names(old) === names(made)) return false;
+    project.blocks = project.blocks.filter(b => !isSerFc(b)).concat(made);
+    return true;
+  }
   const MB_FC_FIRST = 900, MB_FC_LAST = 999;
   const isMbFc = b => b && b.type === "fc" && b.number >= MB_FC_FIRST && b.number <= MB_FC_LAST && /^MB[SC]?_/.test(b.name || "");
   function mbFcs(m) {
@@ -946,7 +1042,7 @@
       const us = (r.name || "").indexOf("_"), dn = us > 0 ? r.name.slice(0, us) : "";
       if (!d) { d = { key, name: dn || `Disp${devs.length + 1}`, ip: r.ip, id: r.id, port: n.port || 502, timeout: n.timeout || 500, regs: [] }; devs.push(d); }
       d.regs.push({ name: (us > 0 && dn === d.name ? r.name.slice(us + 1) : r.name) || `Reg${d.regs.length + 1}`, reg: mbRegText(mbTableOfFc(r.fc), r.addr),
-                    w: [5, 6, 15, 16].includes(r.fc), qty: r.qty || 1, period: r.period ?? 500, ...(r.comment ? { comment: r.comment } : {}) });
+                    w: [5, 6, 15, 16].includes(r.fc), qty: r.qty || 1, period: r.period ?? 500, ...(r.keep ? { keep: true } : {}), ...(r.comment ? { comment: r.comment } : {}) });
     }
     devs.forEach(d => delete d.key);
     m.devs = devs;
@@ -962,7 +1058,7 @@
       for (const g of d.regs || []) {
         const p = mbParseReg(g.reg), t = p.err ? 2 : p.table;
         reqs.push({ name: `${d.name}_${g.name}`, net: n.name, ip: d.ip, id: d.id, fc: mbFcOf(t, !!g.w, g.qty || 1) || 3, addr: p.err ? 0 : p.addr,
-                    qty: g.qty || 1, period: g.period ?? 500, ...(g.comment ? { comment: g.comment } : {}) });
+                    qty: g.qty || 1, period: g.period ?? 500, ...(g.w && g.keep ? { keep: true } : {}), ...(g.comment ? { comment: g.comment } : {}) });
       }
     }
     if ((m.maps || []).length) {
@@ -1153,7 +1249,7 @@
   }
   const b64enc = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
   const b64dec = s => Uint8Array.from(atob(String(s || "").trim()), c => c.charCodeAt(0));
-  window.EspIR = { IRQ_FC_FIRST, IRQ_FC_LAST, isIrqFc, irqSync, OBJ_T, OBJ_KIND, OBJ_LABEL, objName, objsOf, IRQ_FIELDS, CNT_FIELDS, LCNT_FIELDS, SER_FIELDS, CANM_FIELDS, IR_FIELDS, SDLOG_FIELDS, FRAM_FIELDS, EEPROM_FIELDS, netSig, ifaceSig, netElements, netElementDiff, verifyPlan, busBin, busParse, b64enc, b64dec, baseType, STRUCT_RE, TIMER_FIELDS, DTL_FIELDS, FIXED_STRUCTS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, IO_VAL_BYTES, IO_VAL_W, ioTyped, ioValType, ioThr, ioThrName, ioValSpan, ioValText, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, VIEW_T, VIEW_NAME, VIEW_W, typeRange, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
+  window.EspIR = { IRQ_FC_FIRST, IRQ_FC_LAST, isIrqFc, irqSync, isSerFc, serSync, isBuzFc, OBZ, isHwFc, isBuzzer, buzzers, hwFcSync, OBJ_T, OBJ_KIND, OBJ_LABEL, objName, objsOf, IRQ_FIELDS, CNT_FIELDS, LCNT_FIELDS, SER_FIELDS, CANM_FIELDS, IR_FIELDS, SDLOG_FIELDS, FRAM_FIELDS, EEPROM_FIELDS, netSig, ifaceSig, netElements, netElementDiff, verifyPlan, busBin, busParse, b64enc, b64dec, baseType, STRUCT_RE, TIMER_FIELDS, DTL_FIELDS, FIXED_STRUCTS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, IO_VAL_BYTES, IO_VAL_W, ioTyped, ioValType, ioThr, ioThrName, ioValSpan, ioValText, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, VIEW_T, VIEW_NAME, VIEW_W, typeRange, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
                    newUid, FOLDER_NAME_MAX, TITLE_MAX, COMMENT_MAX, series, contact, parallel, coil, rung, emptyProgram, migrate, mainBlock, startupBlock, fcBlock, effectToInline, inlineToCoil, EFFECT_COIL, isCall, blockLabel,
                    tidySeries, tidyNode, tidyRung, splitAt, eachLeaf, toJSON, eachContact, eachElement, setFcMode };
 })();

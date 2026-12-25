@@ -290,6 +290,11 @@ window.ESPPLC_LOG_TEXTS = {
           "text": "uLink: modulo bloccato dalla sicurezza (risponde ma non scambia, il PLC continua)",
           "level": "warn",
           "val": "mod"
+        },
+        "24": {
+          "text": "uLink: possibili frame falsi con il MAC del modulo (il modulo continua a lavorare)",
+          "level": "warn",
+          "val": "mod"
         }
       }
     },

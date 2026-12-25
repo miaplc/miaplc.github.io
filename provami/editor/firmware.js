@@ -580,7 +580,8 @@
       ui.log("micro riconosciuto: " + chipName);
       await rom.attach(4 * 1024 * 1024);
       if (wipe) {
-        for (const p of (pkg.head.table || []).filter(x => x.type === "data" && x.name !== "otadata")) {
+        // "cred" (L61): secrets of the board written by the flasher, kept (a recovery is not a new board)
+        for (const p of (pkg.head.table || []).filter(x => x.type === "data" && x.name !== "otadata" && x.name !== "cred")) {
           ui.step(`cancello ${p.name} (${hex(p.addr)}, ${kb(p.size)})`);
           await rom.erase(p.addr, p.size);
         }

@@ -148,6 +148,9 @@
 
   async function openAt(b) {
     await U.port.open({ baudRate: b, bufferSize: 16384 });
+    // Il browser apre con DTR e RTS accesi: alla chiusura la USB nativa (S3, C3, P4) riavvia il PLC, anche in RUN.
+    // Prima RTS, poi DTR: nell'ordine contrario è il riavvio stesso (RTS acceso da solo = reset)
+    try { await U.port.setSignals({ requestToSend: false }); await U.port.setSignals({ dataTerminalReady: false }); } catch (e) {}
     U.baud = b; parser.reset();
     U.writer = U.port.writable.getWriter();
     const port = U.port;

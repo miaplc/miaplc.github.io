@@ -133,7 +133,7 @@
     const a = await postLibero('/api/auth/sfida', { utente });
     if (a.status === 429) throw new Error(`troppi tentativi: riprova tra ${a.j.s} s`);
     if (a.status === 404) throw new Error(utente === 'recupero' ? 'la scheda non ha una password di recupero' : 'password non impostata sulla scheda');
-    if (a.status === 403) throw new Error('il recupero si usa solo nei primi 10 minuti dopo l\'accensione');
+    if (a.status === 403) throw new Error('il recupero si usa solo nei primi 3 minuti dopo l\'accensione');
     if (a.status !== 200) throw new Error('il PLC non risponde (' + a.status + ')');
     if (!giriOk(utente, a.j.giri)) throw new Error('risposta della scheda non valida: password non mandata');
     const v = C.pbkdf2(pw, C.daHex(a.j.sale), a.j.giri, 32);
@@ -223,7 +223,7 @@
       f.id = 'acc-fin';
       f.innerHTML = `<form class="box" autocomplete="off"><h3 id="acc-tit">Accesso</h3><p class="nota" id="acc-nota"></p>
 <div id="acc-p1"><label for="acc-pw" id="acc-l1">Password</label><input type="password" id="acc-pw" autocomplete="current-password"></div>
-<div id="acc-rec" style="display:none"><label><input type="checkbox" id="acc-usa-rec"> Password di recupero (primi 10 minuti dopo l'accensione)</label></div>
+<div id="acc-rec" style="display:none"><label><input type="checkbox" id="acc-usa-rec"> Password di recupero (primi 3 minuti dopo l'accensione)</label></div>
 <div id="acc-p2" style="display:none"><label for="acc-n1">Nuova password di amministratore</label><input type="password" id="acc-n1" autocomplete="new-password">
 <label for="acc-n2">Ripeti la nuova password</label><input type="password" id="acc-n2" autocomplete="new-password"></div>
 <label class="occhio"><input type="checkbox" id="acc-occhio"> 👁 Mostra la password</label>
@@ -288,5 +288,5 @@
     const campi = [...box.querySelectorAll('input[type=password]')];
     casella.onchange = () => campi.forEach(i => { i.type = casella.checked ? 'text' : 'password'; });
   }
-  window.MiaAccesso = { occhio, prepara: preparaXhr, entra, esci, scaduta, imposta, cifra, cifraByte, controlla, login, attivo, attiva: () => !!S, ruolo: () => S && S.ruolo };
+  window.MiaAccesso = { occhio, aperta: () => !!attesa, prepara: preparaXhr, entra, esci, scaduta, imposta, cifra, cifraByte, controlla, login, attivo, attiva: () => !!S, ruolo: () => S && S.ruolo };
 })();

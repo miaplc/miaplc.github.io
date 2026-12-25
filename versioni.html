@@ -25,7 +25,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L.indexOf("it")>=0)return;var A=["en", "es", "de", "fr", "pl", "uk"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}location.replace(t+"/versioni.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=1dc010aa">
+<link rel="stylesheet" href="assets/css/style.css?v=c7d6e326">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -34,21 +34,21 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html">Esempi</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html" class="on">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/versioni.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/versioni.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/versioni.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/versioni.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/versioni.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/versioni.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html" class="on">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/versioni.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/versioni.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/versioni.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/versioni.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/versioni.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/versioni.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
 </div></header>
 <main>
 <section><div class="wrap" style="max-width:980px">
   <div class="sec-h"><span class="tag">Versioni</span><h1>Ultimo aggiornamento</h1>
     <p class="mut">Che cosa è cambiato per ultimo in ogni parte di MIAplc. La pagina si aggiorna a ogni pubblicazione del sito.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Componente</th><th>Versione</th><th>Data</th><th>Motivo</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.109</td><td class="d">22/12/2026</td><td>Collegare o chiudere l&#x27;editor via USB non riavvia più le schede con USB nativa (S3, C3, P4).</td></tr>
-<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.173</td><td class="d">22/12/2026</td><td>Chiudere l&#x27;editor USB a metà di una risposta non ferma più rete e USB delle schede con USB nativa (S3, C3, P4).</td></tr>
-<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.214</td><td class="d">22/12/2026</td><td>Password di amministratore casuale con un pulsante; la salvi in un file, mai nella cartella della configurazione.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.183</td><td class="d">24/12/2026</td><td>Il PLC si mette in RUN e in STOP anche con due pulsanti sul pannello.</td></tr>
+<tr><td><b>MiaHmi firmware</b><small>firmware del pannello HMI touch (ESP-IDF)</small></td><td class="v">0.1.39.3</td><td class="d">24/12/2026</td><td>Con due pulsanti sulla pagina il pannello mette il PLC in RUN o in STOP; se il PLC rifiuta, lo dice.</td></tr>
+<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.116</td><td class="d">23/12/2026</td><td>I riferimenti incrociati mostrano anche chi scrive la struttura o l&#x27;array intero che contiene la variabile.</td></tr>
+<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.221</td><td class="d">23/12/2026</td><td>«Carica tutto» dice quale PLC è rimasto in STOP e mette il pulsante RUN nella sua riga.</td></tr>
 <tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>A breve · metà 2027</b> — MiaConfig 0.2.x: integrazione Zephyr, multiprocessore e bare-metal C per il T153 (4 × 1,6 GHz, 128 MB DDR3, 256 MB NAND). La 0.1.x è basata solo su ESP32.</td></tr>
-<tr><td><b>MiaHmi firmware</b><small>firmware del pannello HMI touch (ESP-IDF)</small></td><td class="v">0.1.38.0</td><td class="d">21/12/2026</td><td>Partizione nuova «cred» (4 KB) per la password di recupero e di amministratore scritte dal flasher, più la riserva «mia» (8 KB); la tabella cambia, quindi il pannello va rifatto via USB.</td></tr>
-<tr><td><b>µLink</b><small>moduli I/O remoti</small></td><td class="v">0.5.2</td><td class="d">21/12/2026</td><td>La libreria passa alla licenza Apache-2.0 (prima LGPL), per l&#x27;uso anche nei prodotti delle aziende; il nome è MIAuLink, parte di MIAplc.</td></tr>
+<tr><td><b>µLink</b><small>moduli I/O remoti</small></td><td class="v">0.6.0</td><td class="d">23/12/2026</td><td>wLink: gli stessi frame µLink viaggiano anche via radio, dal sensore al PLC attraverso i moduli ponte.</td></tr>
+<tr><td><b>MiaExamples</b><small>progetti di esempio (Belacqua…)</small></td><td class="v">0.3.3.11</td><td class="d">22/12/2026</td><td>Nuovo esempio Carol of the Bells: il PLC suona col buzzer e il LED cambia colore a ogni nota.</td></tr>
 <tr><td><b>MiaComponents</b><small>componenti comuni</small></td><td class="v">0.1.0.5</td><td class="d">21/12/2026</td><td>Licenze in ordine per la pubblicazione: ogni file dice la sua licenza e c&#x27;è il file del marchio.</td></tr>
-<tr><td><b>MiaExamples</b><small>progetti di esempio (Belacqua…)</small></td><td class="v">0.3.3.10</td><td class="d">21/12/2026</td><td>Licenze in ordine per la pubblicazione: ogni file dice la sua licenza e c&#x27;è il file del marchio.</td></tr>
 </tbody></table></div>
   <p class="small mut" style="margin-top:18px">L'elenco completo delle modifiche sarà nei repository, pubblici a inizio 2027.</p>
 </div></section>
@@ -58,7 +58,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="Linea del tempo delle versioni. Con le frecce sinistra e destra ti sposti di un giorno."></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="assets/js/storia-dati.js?v=31f649d4"></script>
+<script src="assets/js/storia-dati.js?v=8947fc3c"></script>
 <script src="assets/js/storia.js?v=c7b8a1f6"></script>
 
 </main>
@@ -72,7 +72,7 @@
       <li><a href="index.html#perche">Perché MIAplc</a></li><li><a href="wiki.html">Wiki</a></li>
       <li><a href="esempi.html">Esempi</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="guida-esempi.html">Manuale: crea gli esempi</a></li><li><a href="guida-hardware.html">Manuale: hardware</a></li><li><a href="prestazioni.html">Prestazioni</a></li><li><a href="provami.html">Simulatore</a></li><li><a href="index.html#prossimi-passi">Prossimi passi</a></li><li><a href="versioni.html">Versioni</a></li><li><a href="sostieni.html">Sostieni il progetto</a></li></ul></div>
     <div><h4>Informazioni</h4><ul>
-      <li><a href="certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="marchio.html">Marchio</a></li><li><a href="licenze.html">Licenze</a></li><li><a href="conformita.html">Conformità</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
+      <li><a href="licenze.html">Licenze</a></li><li><a href="sicurezza.html">Sicurezza</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
     <div><h4>Contatti</h4><ul>
       <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
       <li>🚧 GitHub (codice pubblico a inizio 2027)</li>
@@ -81,10 +81,10 @@
       <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
     </ul></div>
   </div>
-  <div class="legal">© 2026 Denys Momotenko · MIAplc™ è un <a href="marchio.html">marchio depositato</a> · software sotto <a href="licenze.html">GPLv3</a> ·
+  <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 22 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 25 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

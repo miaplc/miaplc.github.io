@@ -20,7 +20,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L.indexOf("it")>=0)return;var A=["en"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}location.replace(t+"/wiki.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=1dc010aa">
+<link rel="stylesheet" href="assets/css/style.css?v=c7d6e326">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -29,7 +29,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Esempi</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/wiki.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/wiki.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
 </div></header>
 <main>
 <div class="wrap doc">
@@ -96,7 +96,7 @@ Intorno ci sono gli altri programmi: <a href="#mc">MiaConfig</a> per preparare s
       <li><b>Collegati.</b> Con il cavo Ethernet la scheda di fabbrica ha l'indirizzo fisso <code>192.168.0.10</code>: il PC deve stare nella rete 192.168.0.x.
         Le schede senza Ethernet aprono invece la loro rete WiFi <code>miaplc-XXXX</code> (le ultime cifre vengono dal chip) con l'indirizzo <code>10.10.10.1</code>.</li>
       <li><b>Apri l'editor.</b> Nel browser apri l'indirizzo della scheda, ad esempio <code>http://192.168.0.10</code>. L'editor sta dentro il PLC: niente da installare.</li>
-      <li><b>Entra.</b> La prima volta imposti la password di amministratore usando la password di recupero della scheda (vale nei primi 10 minuti dopo l'accensione). Poi entri con la tua password.</li>
+      <li><b>Entra.</b> La prima volta imposti la password di amministratore usando la password di recupero della scheda (la trovi sul foglio della scheda). Poi entri con la tua password.</li>
       <li><b>Scrivi il primo network</b>, poi <kbd>Compile</kbd> → <kbd>Download to cpu</kbd> → <kbd>Run</kbd> → <kbd>Online</kbd>.</li>
     </ol>
     <p class="small mut">Non serve MiaConfig. Gli aggiornamenti del firmware si fanno dall'editor, con il pacchetto <code>.miaplcfw</code>.</p>
@@ -152,6 +152,7 @@ Intorno ci sono gli altri programmi: <a href="#mc">MiaConfig</a> per preparare s
 
 <h2 id="ritentiva">Memoria ritentiva</h2>
 <p>Restano allo spegnimento solo i <b>DB marcati ritentivi</b>. Merker M, timer T e uscite ripartono da zero a ogni accensione.</p>
+<p><b>Da STOP a RUN vale la stessa regola</b> (dal firmware 0.3.175), anche dopo un errore: M, timer e uscite a zero, DB e campi non ritentivi ai valori iniziali. Così un'autoritenuta o un SET rimasti a 1 non riaccendono un motore da soli. Un dato che deve restare, per esempio un setpoint cambiato dal pannello, va in un DB ritentivo; un comando di marcia non va mai messo lì.</p>
 <p>I DB ritentivi si salvano in flash:</p>
 <ul>
   <li>a ogni STOP dall'editor;</li>
@@ -166,7 +167,7 @@ Intorno ci sono gli altri programmi: <a href="#mc">MiaConfig</a> per preparare s
   <tr><th>Area</th><th>Indirizzi</th><th>Cosa contiene</th></tr>
   <tr><td><code>I</code></td><td>I0 … I1023</td><td>Ingressi digitali (sola lettura). Quelli della scheda dall'inizio, quelli dei moduli µLink da I64 in su (64 bit per modulo).</td></tr>
   <tr><td><code>Q</code></td><td>Q0 … Q1023</td><td>Uscite digitali, con la stessa divisione.</td></tr>
-  <tr><td><code>M</code></td><td>M0 … M1023</td><td>Merker: bit di memoria interni, azzerati a ogni accensione.</td></tr>
+  <tr><td><code>M</code></td><td>M0 … M1023</td><td>Merker: bit di memoria interni, azzerati a ogni accensione e a ogni passaggio da STOP a RUN.</td></tr>
   <tr><td><code>T</code></td><td>T0 … T255</td><td>Timer: il contatto <code>T5</code> è l'uscita del timer 5.</td></tr>
   <tr><td><code>SM</code></td><td>SM0 … SM5</td><td>Bit di sistema (sola lettura, vedi sotto).</td></tr>
   <tr><td><code>DB</code></td><td>es. <code>"Impianto".livello</code></td><td>Variabili dei blocchi dati, per nome. Si può usare anche un bit di un campo intero: <code>"Dati".stato.3</code>.</td></tr>
@@ -341,7 +342,7 @@ Funziona su Windows, Linux e macOS e non installa nulla nel sistema: tutto resta
 <ul>
   <li>Per entrare dalla rete nell'editor del PLC e del pannello serve la <b>password di amministratore</b>: almeno 10 caratteri con maiuscola, minuscola, numero e carattere speciale.</li>
   <li>Il login è a sfida (la password non viaggia in rete) e ogni richiesta è firmata. Sul PLC c'è solo un'impronta della password, mai la password.</li>
-  <li>Una scheda nuova si apre con la <b>password di recupero</b> creata da MiaConfig, valida nei primi 10 minuti dopo l'accensione e solo per scegliere la password di amministratore. Serve anche se dimentichi la password.</li>
+  <li>Una scheda nuova si apre con la <b>password di recupero</b> creata da MiaConfig, che serve solo a scegliere la password di amministratore. Se poi la dimentichi vale ancora, ma solo nei primi 3 minuti dopo ogni accensione.</li>
   <li>Le sessioni scadono dopo 30 minuti senza richieste e comunque dopo 12 ore; al massimo 4 insieme (2 sul C3). Dopo 5 password sbagliate l'attesa raddoppia fino a 5 minuti.</li>
   <li>Il cavo USB è accesso fisico: non chiede password.</li>
   <li>I moduli µLink parlano con il PLC con messaggi firmati (CMAC-AES), con una chiave per ogni modulo.</li>
@@ -796,7 +797,7 @@ Senza firma si leggono solo le informazioni di base e i file dell'editor.</p>
 Poi entra, imposta la password di amministratore e la chiave del progetto, e cambia subito il recupero. Su una scheda già in servizio, via rete, le chiavi viaggiano cifrate nella sessione.</p></details>
 <details class="g3"><summary>Password dimenticata o file perso</summary>
 <ul>
-  <li>Password di amministratore dimenticata: nei primi 10 minuti dopo l'accensione si entra dal web della scheda con la password di recupero (in «Accesso alle schede…» → «Mostra») e se ne sceglie una nuova.
+  <li>Password di amministratore dimenticata: nei primi 3 minuti dopo l'accensione si entra dal web della scheda con la password di recupero (in «Accesso alle schede…» → «Mostra») e se ne sceglie una nuova.
     Poi in MiaConfig «Cambia la password di amministratore…» e «Manda la password alle schede».</li>
   <li>MiaConfig entra comunque con la chiave del progetto, anche senza conoscere la password.</li>
   <li>File perso: c'è <code>access.miapwd.bak</code>. Senza nessuno dei due la scheda si rimette in servizio ricaricandola via USB, che cancella programma e impostazioni.</li>
@@ -871,7 +872,7 @@ se la scheda si riavvia quando apri la porta, in MiaConfig c'è il modulo «Prot
 <details class="g3"><summary>Accesso con password</summary>
 <ul>
   <li>Dalla rete l'editor chiede la password di amministratore («Accesso al PLC»). Il programma aperto, le tabelle e l'Online restano sotto la finestra.</li>
-  <li>Scheda nuova: entri con la password di recupero (da MiaConfig, nei primi 10 minuti dopo l'accensione) e scegli la password di amministratore.</li>
+  <li>Scheda nuova: entri con la password di recupero (da MiaConfig o dal foglio della scheda) e scegli la password di amministratore.</li>
   <li>Se la sessione scade (30 minuti senza richieste, 12 ore comunque) o il PLC si riavvia, la finestra torna e la richiesta in corso riparte da sola dopo il login: non si perde niente.</li>
   <li>Aperto da MiaConfig con «Web», l'editor entra già con la chiave del progetto. Si esce da Diagnostica → Accesso → «Esci».</li>
   <li>Dopo 5 password sbagliate la scheda fa aspettare sempre di più («troppi tentativi: riprova tra N s»).</li>
@@ -920,7 +921,7 @@ La colonna si allarga trascinandone il bordo.</p>
 <details class="g2" id="ed-blocchi"><summary>Albero dei blocchi e cartelle</summary><div class="g-body">
 <ul>
   <li>Sotto «Programma»: Main (M), StartUp (S), le cartelle, le FC (FB se hanno variabili STATIC) con il numero di network, i DB (SDB per quelli di sistema, «· R» se ritentivi).</li>
-  <li>Le <b>cartelle</b> servono solo a ordinare: il PLC non le vede. Le cartelle «Sys_DB» e «Sys_Modbus» si creano da sole per i blocchi di sistema.</li>
+  <li>Le <b>cartelle</b> servono solo a ordinare: il PLC non le vede. La cartella «System», con dentro «Sys_DB», «Sys_Modbus» e le altre, si crea da sola per i blocchi di sistema.</li>
   <li>Selezione multipla con Ctrl+clic, Maiusc+clic o un riquadro col mouse; poi trascina o «📁 Sposta in».</li>
   <li>Trascinare una FC in un network ne inserisce la chiamata.</li>
   <li>In Online: «●» blocco eseguito nell'ultima scansione, «○» non eseguito, «≠» diverso dal PLC.</li>
@@ -1510,7 +1511,7 @@ memoria del pannello quasi piena, schermo o touch non trovati, pannello acceso o
 <details class="g3"><summary>Accesso con password</summary>
 <ul>
   <li>Editor e pagine web chiedono la password di amministratore (la stessa regola di MiaConfig: almeno 10 caratteri, maiuscola, minuscola, numero, carattere speciale).</li>
-  <li>Pannello nuovo: si entra con la password di recupero creata da MiaConfig (solo nei primi 10 minuti dopo l'accensione) e si sceglie quella di amministratore.</li>
+  <li>Pannello nuovo: si entra con la password di recupero creata da MiaConfig e si sceglie quella di amministratore.</li>
   <li>La sessione scade dopo 30 minuti senza richieste e comunque dopo 12 ore; al massimo 4 sessioni. Il login è a sfida e ogni richiesta è firmata.</li>
   <li>Sul touch non c'è login: chi è davanti al pannello lo usa. Via cavo USB non serve la password (accesso fisico).</li>
   <li>https con certificato firmato dall'autorità della configurazione di MiaConfig.</li>
@@ -1558,11 +1559,11 @@ lì servono componenti di sicurezza certificati, cablati indipendentemente dal P
 <h3>Serve internet?</h3>
 <p>No. Il PLC e il suo editor funzionano nella rete locale. Internet serve a MiaConfig per scaricare gli strumenti di compilazione e i sorgenti del firmware, e al PLC solo se vuoi l'ora da internet.</p>
 <h3>Ho dimenticato la password di amministratore.</h3>
-<p>Spegni e riaccendi la scheda. Nei primi 10 minuti entra con la password di recupero (in MiaConfig, «Accesso alle schede…») e scegli una password nuova. Via cavo USB la password non serve.</p>
+<p>Spegni e riaccendi la scheda. Nei primi 3 minuti entra con la password di recupero (in MiaConfig, «Accesso alle schede…») e scegli una password nuova. Via cavo USB la password non serve.</p>
 <h3>Non trovo più il PLC in rete.</h3>
 <p>Accendilo 3 volte di fila spegnendolo ogni volta entro 10 secondi: torna la rete di fabbrica (Ethernet 192.168.0.10, access point 10.10.10.1). Oppure collegati via USB.
 In MiaConfig la ricerca dei dispositivi trova la scheda anche se è in un'altra rete.</p>
-<h3>I valori si perdono quando spengo.</h3>
+<h3>I valori si perdono quando spengo, o dopo uno STOP.</h3>
 <p>Restano solo i DB ritentivi, che si salvano a ogni STOP, a ogni riavvio dall'editor e con l'ingresso di mancanza tensione. I merker M si azzerano sempre: per i valori da tenere usa un DB ritentivo.</p>
 <h3>Il PLC è andato in STOP da solo.</h3>
 <p>Guarda il log nella Diagnostica. Le cause tipiche: scansione più lunga del controllo del ciclo, indice di array fuori campo, modulo µLink perso con un'impostazione di STOP,
@@ -1588,7 +1589,7 @@ tabelle I/O di un'altra scheda, riavvio dopo un errore grave del firmware.</p>
 <h3>Che licenza ha?</h3>
 <p>Firmware, editor, MiaConfig e firmware del pannello sono sotto <strong>GPLv3</strong>; la libreria µLink (MiauLink) è sotto <strong>Apache-2.0</strong>. I dettagli sono nella pagina <a href="licenze.html">Licenze</a>.
 Stato attuale: <strong>repository privati</strong>, codice pubblico a inizio 2027.</p>
-<p>Testi e manuali di questo sito hanno la licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" rel="noopener">CC BY-SA 4.0</a>. I programmi di esempio da scaricare sono sotto licenza MIT. Il nome e il logo MIAplc non fanno parte di queste licenze: vedi <a href="marchio.html">Marchio</a>.</p>
+<p>Testi e manuali di questo sito hanno la licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" rel="noopener">CC BY-SA 4.0</a>. I programmi di esempio da scaricare sono sotto licenza MIT. Il nome e il logo MIAplc non fanno parte di queste licenze.</p>
 <p>Segnalazioni e proposte sono benvenute a <a href="mailto:info@miaplc.it">info@miaplc.it</a>. I contributi al codice si accettano solo dopo un accordo scritto sui diritti (CLA), così il progetto resta di un solo titolare.</p>
 <h3>Quello che imparo qui vale anche per i PLC industriali?</h3>
 <p>Sì, nei concetti: scansione, ladder, network, funzioni con interfaccia, blocchi dati, tipi IEC, Online. Ogni marca ha poi il suo ambiente e i suoi dettagli,
@@ -1608,7 +1609,7 @@ ma chi ha capito queste basi ci si orienta in fretta.</p>
       <li><a href="index.html#perche">Perché MIAplc</a></li><li><a href="wiki.html">Wiki</a></li>
       <li><a href="esempi.html">Esempi</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="guida-esempi.html">Manuale: crea gli esempi</a></li><li><a href="guida-hardware.html">Manuale: hardware</a></li><li><a href="prestazioni.html">Prestazioni</a></li><li><a href="provami.html">Simulatore</a></li><li><a href="index.html#prossimi-passi">Prossimi passi</a></li><li><a href="versioni.html">Versioni</a></li><li><a href="sostieni.html">Sostieni il progetto</a></li></ul></div>
     <div><h4>Informazioni</h4><ul>
-      <li><a href="certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="marchio.html">Marchio</a></li><li><a href="licenze.html">Licenze</a></li><li><a href="conformita.html">Conformità</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
+      <li><a href="licenze.html">Licenze</a></li><li><a href="sicurezza.html">Sicurezza</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
     <div><h4>Contatti</h4><ul>
       <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
       <li>🚧 GitHub (codice pubblico a inizio 2027)</li>
@@ -1617,10 +1618,10 @@ ma chi ha capito queste basi ci si orienta in fretta.</p>
       <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
     </ul></div>
   </div>
-  <div class="legal">© 2026 Denys Momotenko · MIAplc™ è un <a href="marchio.html">marchio depositato</a> · software sotto <a href="licenze.html">GPLv3</a> ·
+  <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 22 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 25 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

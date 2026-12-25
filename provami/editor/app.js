@@ -85,7 +85,7 @@
   const SNAP_PX   = 6;           // trascinando: quanto fuori da una zona tratteggiata si può ancora rilasciare
   const HOLD_MS   = 4000;                      // messaggi importanti restano visibili
   const DEBUG     = new URLSearchParams(location.search).has("debug");
-  const EDITOR_VERSION = "4.9.106";                         // versione dell'editor (VERSIONI.md)
+  const EDITOR_VERSION = "4.9.113";                         // versione dell'editor (VERSIONI.md)
   window.ESPPLC_EDITOR_VERSION = EDITOR_VERSION;
   const { series: mkSeries, contact: mkContact, parallel: mkParallel } = EspIR;
 
@@ -120,7 +120,7 @@
   const T_RANGE = { BYTE: [0, 255], WORD: [0, 65535], INT: [-32768, 32767], UDINT: [0, 4294967295],
                     DINT: [-2147483648, 2147483647], REAL: [-3.4e38, 3.4e38], SINT: [-128, 127],
                     LINT: [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], ULINT: [0, Number.MAX_SAFE_INTEGER], LREAL: [-1.79e308, 1.79e308] };   // v5.3: 64 bit esatti fino a ±2^53
-  const isFlt = t => t === "REAL" || t === "LREAL";
+  const isFlt = t => t === "REAL" || t === "LREAL" || t === "OBZ";
   const fmtInt = v => v.toLocaleString("it-IT");
   function convNotes(ti, to, k) {
     const out = [], [c, d] = T_RANGE[to], rng = t => t === "REAL" ? "−3,4·10³⁸ a +3,4·10³⁸ (con decimali)" : t === "LREAL" ? "±1,8·10³⁰⁸ (con decimali, 15-16 cifre)" : `${fmtInt(T_RANGE[t][0])} a ${fmtInt(T_RANGE[t][1])}`;
@@ -283,16 +283,18 @@
     const fp = findPath(d.fields, m[3]), f = fp && Object.assign({}, fp.v, { name: fp.path });
     if (!f) return { err: `${d.name} non ha il campo ${m[3]}` };
     if (m[4] !== undefined) {                            // bit di un campo numerico: Merker.MW3.5
-      const b = +m[4], w = (EspIR.TYPE_W[f.type] || 0) * 8;
-      if (!w || b >= w) return { err: `${d.name}.${f.name}: ${f.type === "BOOL" ? "è già un BOOL" : `bit da 0 a ${w - 1}`}` };
+      const b = +m[4], w = f.type === EspIR.OBZ ? 0 : (EspIR.TYPE_W[f.type] || 0) * 8;
+      if (!w || b >= w) return { err: `${d.name}.${f.name}: ${f.type === "BOOL" ? "è già un BOOL" : f.type === EspIR.OBZ ? "l'uscita di un buzzer (OBZ) non ha bit" : `bit da 0 a ${w - 1}`}` };
       return { o: { ns: "DB", db: d.number, f: f.name, bit: b }, type: "BOOL" };
     }
     return { o: { ns: "DB", db: d.number, f: f.name }, type: f.type };
   }
+  // buzzer output (type OBZ, Denys 22-12-2026): only the box BUZZER writes it
+  const obzErr = o => o && o.ns === "DB" && memType(o) === EspIR.OBZ ? `${memText(o)} è l'uscita di un buzzer (OBZ): la scrive solo il box BUZZER` : "";
   // operandi proponibili (campi dei DB e variabili della FC aperta) per le liste dei campi di testo
   function memOptions(want) {
     syncStructs();
-    const out = [], ok = ty => want === "bool" ? ty === "BOOL" : want === "num" ? !!EspIR.TYPE_T[ty] : want === "timer" ? ty === "TIMER" : !EspIR.isStruct(ty);
+    const out = [], ok = ty => want === "bool" ? ty === "BOOL" : want === "num" ? !!EspIR.TYPE_T[ty] && ty !== EspIR.OBZ : want === "timer" ? ty === "TIMER" : !EspIR.isStruct(ty);
     if (program && program.type === "fc") for (const dir of EspIR.DIRS) for (const { path, v } of leafVars((program.iface && program.iface[dir]) || []))
       if (ok(v.type)) out.push(`<option value="#${escapeHtml(path)}">${dir.toUpperCase()} ${typeName(v.type)}${v.comment ? " — " + U(escapeHtml(v.comment)) : ""}</option>`);
     for (const d of project.dbs || []) for (const { path, v } of leafVars(d.fields))
@@ -492,8 +494,9 @@
     if (document.getElementById("badge-state").textContent === "OFFLINE" && liveStatus) showState(liveStatus);
   }
   async function fetchJson(path, timeoutMs) {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), timeoutMs || FETCH_TO);
+    const ctl = new AbortController(), ms = timeoutMs || FETCH_TO;
+    // the time does not run while the user types the password (Denys 22-12-2026: the program of the PLC was not read)
+    let t = setTimeout(function late() { if (window.MiaAccesso && MiaAccesso.aperta && MiaAccesso.aperta()) t = setTimeout(late, ms); else ctl.abort(); }, ms);
     try {
       const r = await fetch(path, { signal: ctl.signal });
       plcAnswered();
@@ -753,14 +756,14 @@
   // suoi network }, preso quando editor e PLC erano uguali. Blocchi divisi in pezzi e in testo: tutto il blocco come prima
   let editorNets = new Map(), plcNets = new Map();
   function keepPlcNets() {
-    if (!editorBlk || !plcBlk || devTab) return;
+    if (!editorBlk || !plcBlk) return;
     for (const [k, sigs] of editorNets) {
       const e = editorBlk.get(k), p = plcBlk.get(k);
       if (e && p && e.crc === p.crc) plcNets.set(k, { crc: p.crc, sigs: new Set(sigs) });
     }
   }
   function netLiveSet(b) {                          // network del blocco b che mostrano i valori (null = nessuno)
-    if (!b || !plcBlk || devTab) return null;
+    if (!b || !plcBlk) return null;
     const k = bkey(b), snap = plcNets.get(k), p = plcBlk.get(k), sigs = editorNets.get(k);
     if (!snap || !p || p.crc !== snap.crc || !sigs || sigs.length !== b.segments.length) return null;
     const s = new Set();
@@ -770,7 +773,7 @@
   let curNetOk = false;                             // il network che si sta disegnando è Online (blocco diverso dal PLC)
   // Blocco uguale sul PLC? true / false / null (non si sa)
   function blockSame(b) {
-    if (!b || !editorBlk || !plcBlk || devTab) return null;     // scheda di un modulo: il confronto col PLC non vale
+    if (!b || !editorBlk || !plcBlk) return null;
     const e = editorBlk.get(bkey(b)), p = plcBlk.get(bkey(b));
     if (!(e && p && e.crc === p.crc)) return false;
     // pezzi di un blocco grande. L26 (16-11): solo se il blocco ha un id (un DB no): prima undefined === undefined prendeva
@@ -1008,7 +1011,7 @@
     lastBlob = null;
     document.getElementById("btn-download").disabled = false;   // il Download compila da solo
     markStructChanged();
-    if (liveMonitoring) dropEditorBlk();                 // Online resta: il blocco si riconfronta col PLC dopo la compilazione
+    if (liveMonitoring) { dropEditorBlk(); recheckBc(); }   // Online resta: il blocco si riconfronta col PLC dopo la compilazione
     if (symPageOpen) closeSymPage();
     // DB page or structure page (same table): drawn again from the project of the history, closed if it is gone (before: the
     // structure page kept the objects of before and the next change was lost)
@@ -1075,7 +1078,6 @@
   window.addEventListener("pageshow", () => { leaving = false; });
   window.addEventListener("pagehide", () => { leaving = true; try { const a = JSON.parse(localStorage.getItem(ALIVE_KEY) || "null"); if (a && a.sid === SID) localStorage.removeItem(ALIVE_KEY); } catch (e) {} });
   function saveDraft() {
-    if (devTab) return;                                    // programma di un modulo: niente bozza al posto di quella del PLC
     try {
       const o = draftOwner();
       // niente da salvare: progetto uguale al PLC, o diverso solo per quello che l'editor ha fatto da solo (HWDB
@@ -1283,16 +1285,17 @@
   let editorBc = null, editorBcFor = null, bcTimer = 0;
   const hex8 = n => n == null ? "—" : (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
   function scheduleBc() { clearTimeout(bcTimer); bcTimer = setTimeout(refreshEditorBc, 300); }
+  function recheckBc() { editorBcFor = null; scheduleBc(); }        // comparison thrown away: made again, also with the same project
   async function refreshEditorBc() {
     const json = projJson();
     if (json === editorBcFor) return;
     editorBcFor = json;
     try {
       const r = await compileIR(project);
+      if (editorBcFor !== json) return;                // the project changed during this compile (undo, Upload): the newer one counts
       const ok = !(r.errors && r.errors.length);
       editorBc = ok ? crc32(r.bytecode) >>> 0 : null;
       if (ok && r.blocks) { editorWork = workOf(r); renderWorkBar(); }   // barra «Lavoro» sempre col programma dell'editor
-      if (devTab && devKnown[devTab] === undefined && ok) devKnown[devTab] = editorBc;   // appena letto dal modulo: è il suo
       const kOf = b => bkey({ type: b.type === 0 ? "main" : b.type === 2 ? "startup" : b.type === 3 ? "db" : b.type === 4 ? "mod" : "fc", number: b.number });
       editorBlk = ok ? new Map(r.blocks.map(b => [kOf(b), { crc: b.crc, scrc: b.scrc, lcrc: b.lcrc, base: b.base, size: b.size, partOf: b.partOf }]))
         : (dropEditorBlk(), editorBlk);                // non compila (es. un «?» da riempire): fuori da Online solo il blocco a video
@@ -1314,19 +1317,21 @@
     updateSync();
   }
   let textsFetchFor = null;
+  // the Online button says it too when editor and PLC are not the same (Denys 22-12-2026)
   function updateSync() {
+    syncBadge();
+    const b = document.getElementById("btn-online"), g = document.getElementById("badge-sync");
+    if (!b || !g) return;
+    const diff = !g.classList.contains("hidden") && g.classList.contains("warn");
+    b.classList.toggle("online-diff", diff);
+    b.textContent = diff ? "Online ≠" : "Online";
+    b.title = !diff ? "" : (liveMonitoring ? "Online NON allineato: i blocchi diversi dal PLC non mostrano i valori."
+                                           : "Editor e PLC NON allineati: Upload from cpu o Download, poi Online.") + "\n" + g.textContent;
+  }
+  function syncBadge() {
     const b = document.getElementById("badge-sync");
     const s = liveStatus;
     if (!b) return;
-    if (devTab) {                                      // scheda di un modulo: confronto con quello che il modulo ha avuto
-      const k = devKnown[devTab], same = editorBc !== null && k !== undefined && k === editorBc;
-      b.classList.remove("hidden");
-      b.textContent = same ? `✓ ${devTab} = editor` : `≠ ${devTab}`;
-      b.className = "badge sync " + (same ? "ok" : "warn");
-      b.title = same ? `Il programma di ${devTab} è uguale a quello dell'editor (ultimo Download o lettura dal modulo).`
-                     : `Il programma dell'editor è diverso da quello mandato a ${devTab}: Download per mandarlo.`;
-      return;
-    }
     if (!s || (s.bc_crc32 === undefined && s.state !== "no_program")) { b.classList.add("hidden"); return; }
     b.classList.remove("hidden");
     if (s.bc_crc32 === undefined) { b.textContent = "PLC vuoto"; b.className = "badge sync warn"; b.title = "Sul PLC non c'è nessun programma"; return; }
@@ -1360,7 +1365,7 @@
   }
   // Elenco dei blocchi diversi tra editor e PLC (per il tooltip e il Download)
   function blocksDiff() {
-    if (!editorBlk || !plcBlk || devTab) return null;
+    if (!editorBlk || !plcBlk) return null;
     const out = [];
     for (const b of project.blocks) {
       const e = editorBlk.get(bkey(b)), p = plcBlk.get(bkey(b));
@@ -1379,7 +1384,7 @@
       if (!p) out.push(`${blkName(k)}: non c'è sul PLC`);
       else if (e.crc !== p.crc) out.push(`${blkName(k)}: diverso`);
     }
-    for (const k of plcBlk.keys()) if (!editorBlk.has(k)) out.push(`${blkName(k)}: solo sul PLC`);
+    for (const k of [...plcOnlyKeys(), ...[...plcBlk.keys()].filter(k => k.startsWith("mod:") && !editorBlk.has(k))]) out.push(`${blkName(k)}: solo sul PLC`);
     return out;
   }
   function blocksDiffText() {
@@ -1733,13 +1738,21 @@
   // FC di sistema del Modbus (FC900…, generate dalla pagina Modbus a ogni Conferma): servono solo come box MB_… nel
   // ladder. Se ne vede l'interfaccia; i network solo con il firmware in modalità sviluppatore (memoria: dev), e sempre
   // con l'avviso che si rigenerano
-  const sysFc = b => !!b && EspIR.isMbFc(b);
+  const sysFc = b => !!b && (EspIR.isMbFc(b) || EspIR.isHwFc(b));
   function renderSysFcNote() {
     const box = document.getElementById("sys-fc-note"), on = sysFc(program);
     if (!box) return false;
     box.classList.toggle("hidden", !on);
     if (!on) return false;
     const dev = !!(liveMemory && liveMemory.dev);
+    if (EspIR.isBuzFc(program)) {
+      box.textContent = "FC di sistema del buzzer: la crea l'editor dai buzzer della scheda. EN = 1 e ENABLE = 1: OUT suona alla nota FREQ; ENABLE = 0: tace; EN = 0: resta com'era.";
+      return !dev;
+    }
+    if (EspIR.isSerFc(program)) {
+      box.textContent = `FC di sistema della seriale: la crea l'editor dalle porte della scheda e nel ladder si usa come box ${program.name} (ON, BAUD, PARITY, DATA, STOP → DONE, ERR).`;
+      return !dev;
+    }
     box.textContent = `FC di sistema del Modbus: la crea la pagina Modbus a ogni Conferma e nel ladder si usa come box ${program.name} ` +
       `(REQ → DONE, BUSY, ERR, STATUS). ` + (dev ? "Modalità sviluppatore: i network si vedono, ma le modifiche si perdono alla prossima Conferma."
                                                 : "I network si vedono solo con il firmware in modalità sviluppatore (MiaConfig).");
@@ -2512,7 +2525,7 @@
           svg.appendChild(vt);
         }
         opCtx(ot, av, c);
-        editableOp(ot, () => (g.a[p.name] ? argText(g.a[p.name]) : ""), p.type === "BOOL" ? "bool" : EspIR.isStruct(p.type) ? "t:" + p.type : "num", txt => setCallArg(c, p, txt));
+        editableOp(ot, () => (g.a[p.name] ? argText(g.a[p.name]) : ""), p.buz ? "buz" : p.type === "BOOL" ? (p.dir === "in" ? "bool:r" : "bool") : EspIR.isStruct(p.type) ? "t:" + p.type : p.dir === "in" ? "num:r" : "num", txt => setCallArg(c, p, txt));
         if (isVar && g.a[p.name]) { ot.style.pointerEvents = "all"; opTip(ot, g.a[p.name], g.a[p.name], `${p.name} · ${DIR_TXT[p.dir]} ${p.type}`); }
       };
       g.L.forEach((p, i) => pin(p, i, true));
@@ -2621,7 +2634,7 @@
       }
       const bit = ["r", "ld", "cd"].includes(key);
       opCtx(ot, o, n);
-      if (key) editableOp(ot, () => (o ? (bit ? bitField(o) : odField(o)) : ""), bit ? "bool" : isRdt(n) && key === "out" ? "t:DTL" : "num", txt => setBoxField(n, key, txt));
+      if (key) editableOp(ot, () => (o ? (bit ? bitField(o) : odField(o)) : ""), bit ? "bool:r" : isRdt(n) && key === "out" ? "t:DTL" : key === "out" ? "num" : "num:r", txt => setBoxField(n, key, txt));
     };
     g.L.forEach((p, i) => pin(p, i, true));
     g.R.forEach((p, i) => pin(p, i, false));
@@ -2875,7 +2888,7 @@
       const tx = svg.childNodes[i];
       if (tx.tagName !== "text") continue;
       opCtx(tx, node.op, node);
-      editableOp(tx, () => (node.unset || node._fresh || !node.op ? "" : bitField(node.op)), "bool", txt => setBitOp(node, forCoil, txt));
+      editableOp(tx, () => (node.unset || node._fresh || !node.op ? "" : bitField(node.op)), forCoil ? "bool" : "bool:r", txt => setBitOp(node, forCoil, txt));
     }
   }
   // tasto destro sul testo di un operando (Denys 20-11-2026): Online «Modifica» solo di quella variabile (o forzare il bit),
@@ -2944,6 +2957,7 @@
     else if (isRdt(n)) r = parseArg({ type: "DTL", dir: "out", v: {} }, txt);
     else { r = parseNumOp(txt); if (r.o && key === "out" && isKonst(r.o)) return "OUT: qui serve una variabile, non una costante"; }
     if (r.err) return r.err;
+    if (key === "out" && obzErr(r.o)) return obzErr(r.o);
     takeUndo();
     if (r.o === undefined) delete n[key]; else n[key] = r.o;
     const pins = boxPins(n);
@@ -3478,10 +3492,26 @@
   const isInside = (id, anc) => { for (let f = folderOf(id); f; f = folderOf(f.parent)) if (f.id === anc) return true; return false; };
   // Blocchi di sistema nelle loro cartelle (Denys 02-11-2026): FC e DB del Modbus in «Sys_Modbus», SDB in «Sys_DB»
   // (la cartella si crea se manca). Una volta sola per blocco (project.sysPlaced): spostato altrove, resta dove è
-  const isSysFolder = f => /^sys_/i.test(f.name || "");
+  // 22-12-2026 (Denys): all of them inside one folder «System». While «System» is missing, the ones at the top go into it;
+  // once it is there, a folder the user takes out of it stays out
+  const SYS_ROOT = "System", SYS_NAMES = ["sys_modbus", "sys_serial", "sys_buzzer", "sys_db"];
+  const isSysFolder = f => /^sys_/i.test(f.name || "") || (!f.parent && f.name === SYS_ROOT);
+  function addFolder(name, parent) {
+    const n = folderList().reduce((m, x) => Math.max(m, +x.id.slice(1) || 0), 0) + 1, f = { id: "f" + n, name, parent };
+    (project.folders = project.folders || []).push(f);
+    return f;
+  }
+  function sysRoot() {
+    const r = folderList().find(x => !x.parent && x.name === SYS_ROOT);
+    if (r) return r;
+    const f = addFolder(SYS_ROOT, null);
+    for (const x of folderList()) if (!x.parent && SYS_NAMES.includes(x.name.toLowerCase())) x.parent = f.id;
+    return f;
+  }
   function sysFolders() {
     const want = [];
-    for (const b of project.blocks) if (EspIR.isMbFc(b)) want.push([b.id, "Sys_Modbus"]);
+    if (folderList().some(x => !x.parent && SYS_NAMES.includes(x.name.toLowerCase()))) sysRoot();
+    for (const b of project.blocks) { if (EspIR.isMbFc(b)) want.push([b.id, "Sys_Modbus"]); else if (EspIR.isSerFc(b)) want.push([b.id, "Sys_Serial"]); else if (EspIR.isBuzFc(b)) want.push([b.id, "Sys_Buzzer"]); }
     for (const d of project.dbs || []) {
       if (d.number === EspIR.MODBUS_DB) want.push(["db" + d.number, "Sys_Modbus"]);
       else if (d.hw) want.push(["db" + d.number, "Sys_DB"]);
@@ -3491,12 +3521,7 @@
       if (done.has(key)) continue;
       done.add(key);
       if (project.place && project.place[key] && folderOf(project.place[key])) continue;   // già in una cartella dell'utente
-      let f = folderList().find(x => !x.parent && x.name.toLowerCase() === name.toLowerCase());
-      if (!f) {
-        const n = folderList().reduce((m, x) => Math.max(m, +x.id.slice(1) || 0), 0) + 1;
-        f = { id: "f" + n, name, parent: null };
-        (project.folders = project.folders || []).push(f);
-      }
+      const root = sysRoot(), f = folderList().find(x => (!x.parent || x.parent === root.id) && x.name.toLowerCase() === name.toLowerCase()) || addFolder(name, root.id);
       setPlace(key, f.id);
     }
     const keep = [...done].filter(k => now.has(k));             // tolti (Modbus spento): se tornano, di nuovo nella cartella
@@ -3817,7 +3842,7 @@
   const mbOn = () => (project.modules || []).some(x => x.type === "modbus");
   // L44: FC 800-899 degli interrupt (generate dal catalogo I/O, EspIR.irqSync): sempre riservate
   const fcReserved = n => (mbOn() && n >= 900 && n <= 999) || (n >= EspIR.IRQ_FC_FIRST && n <= EspIR.IRQ_FC_LAST);
-  const userFcs = () => project.blocks.filter(b => b.type === "fc" && !EspIR.isMbFc(b) && !EspIR.isIrqFc(b));
+  const userFcs = () => project.blocks.filter(b => b.type === "fc" && !sysFc(b) && !EspIR.isIrqFc(b));
   // Rinumera: le chiamate seguono da sole; anche testi tradotti, interfaccia e cartella. Serve il Download completo
   function renumberFcs(map) {                                   // Map numero vecchio → nuovo
     if (![...map].some(([a, b]) => a !== b)) return false;
@@ -3850,13 +3875,15 @@
   }
   async function askRenumber(b) {
     if (EspIR.isIrqFc(b)) { setStatusLine("FC di un interrupt: il numero lo dà il suo posto (slot) in MiaConfig", "warn"); return; }
+    if (EspIR.isBuzFc(b)) { setStatusLine("FC di sistema del buzzer: il numero lo dà l'editor", "warn"); return; }
+    if (EspIR.isSerFc(b)) { setStatusLine("FC di sistema della seriale: il numero lo dà l'editor", "warn"); return; }
     const v = await askText("Rinumera funzione", `Nuovo numero per ${EspIR.blockLabel(b)} (1-1023):`, String(b.number),
       "Le chiamate a questa FC cambiano da sole. Sul PLC i blocchi cambiano: serve il Download completo.");
     if (v === null) return;
     const n = parseInt(v, 10);
     if (!Number.isInteger(n) || n < 1 || n > 1023 || String(n) !== v.trim()) { setStatusLine("numero da 1 a 1023", "warn"); return; }
     if (n === b.number) return;
-    if (n >= EspIR.IRQ_FC_FIRST && n <= EspIR.IRQ_FC_LAST) { setStatusLine("FC800-FC899 sono degli interrupt: scegli un altro numero", "warn"); return; }
+    if (n >= EspIR.IRQ_FC_FIRST && n <= EspIR.IRQ_FC_LAST) { setStatusLine("FC800-FC899 sono di sistema: scegli un altro numero", "warn"); return; }
     if (fcReserved(n)) { setStatusLine("FC900-FC999 sono del Modbus: scegli un altro numero", "warn"); return; }
     const other = project.blocks.find(x => x.type === "fc" && x.number === n);
     if (other) { setStatusLine(`FC${n} c'è già (${EspIR.blockLabel(other)})`, "warn"); return; }
@@ -3889,8 +3916,59 @@
     setBlock(b.id);
     setStatusLine(`incollata ${EspIR.blockLabel(b)}${fx.notes.length ? " — " + fx.notes.join("; ") : ""}`, fx.notes.length ? "warn" : undefined);
   }
+  // Blocks that are only on the PLC (Denys 22-12-2026): red rows at the end of the tree, and «≠» on «Programma» while editor
+  // and PLC differ, also Offline. The names come from the source on the PLC, read once per program and only when they are needed
+  // The project decides, not its last compile: an empty project does not compile, and it is the case that must be seen
+  function plcOnlyKeys() {
+    if (!plcBlk) return [];
+    const ids = new Set(project.blocks.map(b => b.id)), mine = new Set([...project.blocks.map(bkey), ...(project.dbs || []).map(d => "db:" + d.number)]);
+    const piece = k => { const e = editorBlk && editorBlk.get(k); return !!(e && e.partOf && ids.has(e.partOf)); };   // of a large block of the editor
+    return [...plcBlk.keys()].filter(k => !k.startsWith("mod:") && !mine.has(k) && !piece(k));
+  }
+  // blockSame, and what is sure without a compile: a block the PLC does not have, an empty Main
+  function treeSame(b) {
+    const same = blockSame(b);
+    if (same !== null || !plcBlk || !plcBlk.size) return same;
+    return !plcBlk.has(bkey(b)) || (b.type === "main" && !b.text && b.segments.every(x => !(x.rungs || []).length)) ? false : null;
+  }
+  let plcOnlyFor = null;                             // program of the PLC whose source has been asked for the names
+  function plcOnlyRows() {
+    const tree = document.getElementById("block-tree"), root = tree && tree.querySelector(".root");
+    if (!root) return;
+    const known = plcSrcCache.for !== undefined && plcSrcCache.for === plcBlkFor ? plcSrcCache.proj : null;
+    let keys = plcOnlyKeys();
+    const name = k => {
+      if (!known) return blkName(k);
+      const b = known.blocks.find(x => bkey(x) === k), d = b ? null : (known.dbs || []).find(x => "db:" + x.number === k);
+      return b ? EspIR.blockLabel(b) : d ? `${d.hw ? "SDB" : "DB"}${d.number} ${d.name}` : "";
+    };
+    keys = keys.filter(name);                        // the pieces of a large block are not in the source
+    const diff = keys.length > 0 || project.blocks.some(b => treeSame(b) === false) || (project.dbs || []).some(d => treeSame({ type: "db", number: d.number }) === false);
+    root.classList.toggle("blk-diff", diff);
+    const open = root.querySelector(".bi-icon").textContent === "▾", list = open ? keys : [], sig = list.map(k => k + name(k)).join("|");
+    const old = tree.querySelectorAll(".plc-only");
+    if ([...old].map(x => x.dataset.sig).join("|") !== sig) {
+      old.forEach(x => x.remove());
+      for (const k of list) {
+        const d = document.createElement("div");
+        d.className = "block-item plc-only"; d.dataset.sig = k + name(k); d.style.paddingLeft = "20px";
+        d.innerHTML = `<span class="bi-icon"></span><span class="bi-name" translate="no"></span><span class="bi-count">solo sul PLC</span>`;
+        d.querySelector(".bi-icon").textContent = k.startsWith("db:") ? "DB" : k.startsWith("startup") ? "S" : "FC";
+        d.querySelector(".bi-name").textContent = name(k);
+        d.title = "Questo blocco è sul PLC ma non nell'editor: Upload from cpu per prenderlo. Un Download lo toglie dal PLC.";
+        d.addEventListener("click", () => setStatusLine(d.title, "warn"));
+        d.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); });
+        tree.appendChild(d);
+      }
+    }
+    if (keys.length && !known && plcOnlyFor !== plcBlkFor) {
+      plcOnlyFor = plcBlkFor;
+      plcSourceProject().then(plcOnlyRows).catch(() => {});       // no source: the numbers stay
+    }
+  }
   // Pallino accanto ai blocchi in Online: ● eseguito nell'ultima scansione, ○ no
   function updateExecDots() {
+    plcOnlyRows();
     [["mod-data", "mod:1"], ["mod-hmi", "mod:2"]].forEach(([id, k]) => {      // moduli diversi dal PLC: ≠ sul pulsante
       const el = document.getElementById(id); if (!el) return;
       const e = editorBlk && editorBlk.get(k), p = plcBlk && plcBlk.get(k);
@@ -3900,7 +3978,7 @@
     document.querySelectorAll("#block-tree .block-item").forEach(d => {
       const sp = d.querySelector(".bi-exec"); if (!sp) return;
       if (d.dataset.db) {                                // v4.8: DB, uguale o diverso dal PLC
-        const n = +d.dataset.db, same = blockSame({ type: "db", number: n });
+        const n = +d.dataset.db, same = treeSame({ type: "db", number: n });
         const why = same === false ? dbDiffCause(n) : "";
         d.classList.toggle("blk-diff", same === false);
         d.title = same === false ? `Diverso dal PLC (${why}): Download per caricarlo` : (d.dataset.tip || "");
@@ -3911,7 +3989,7 @@
         return;
       }
       const b = project.blocks.find(x => x.id === d.dataset.id);
-      const same = b ? blockSame(b) : null;
+      const same = b ? treeSame(b) : null;
       d.classList.toggle("blk-diff", same === false);
       d.title = same === false ? "Diverso dal PLC: Download per caricarlo (solo i blocchi cambiati)" : (d.dataset.tip || "");
       if (!liveMonitoring || !liveStatus || !b) { sp.textContent = ""; sp.className = "bi-exec"; sp.title = ""; return; }
@@ -3928,17 +4006,18 @@
     const g = document.querySelector('details.pal-group[data-group="funzioni-sistema"]');
     if (!g) return;
     g.querySelectorAll(".pal-item").forEach(x => x.remove());
-    const fcs = (project.blocks || []).filter(b => EspIR.isMbFc(b)).sort((a, b) => a.number - b.number);
+    const fcs = (project.blocks || []).filter(sysFc).sort((a, b) => a.number - b.number);
     const empty = g.querySelector(".pal-empty");
     if (empty) empty.textContent = fcs.length ? "" : "nessuna per ora (Modbus: Moduli → ⇆ Modbus; le tue FC si trascinano dall'albero dei blocchi)";
     const TIP = { MB_: "Richiesta Modbus del master: REQ (fronte) → DONE, BUSY, ERR, STATUS", MBS_: "Registri dello slave: DR = un master ha scritto, ACK lo azzera",
-                  MBC_: "Rete Modbus: ON accesa, 0 spenta" };
+                  MBC_: "Rete Modbus: ON accesa, 0 spenta (RTU: la seriale resta libera per il programma)", SER_: "Seriale / RS485: velocità, parità, bit di dati e di stop dal programma",
+                  BUZZER: "Buzzer: ENABLE lo accende, FREQ è la nota in Hz, OUT è il buzzer della scheda" };
     for (const b of fcs) {
       const d = document.createElement("div");
       d.className = "pal-item"; d.draggable = true; d.dataset.elt = "call-" + b.number;
-      d.title = (TIP[(b.name.match(/^MB[SC]?_/) || ["MB_"])[0]] || "") + " — si chiama con un network senza contatti";
+      d.title = (TIP[EspIR.isBuzFc(b) ? "BUZZER" : (b.name.match(/^(MB[SC]?|SER)_/) || ["MB_"])[0]] || "") + " — si chiama con un network senza contatti";
       d.innerHTML = `<svg viewBox="0 0 60 30"><line x1="0" y1="15" x2="10" y2="15"/><rect x="10" y="3" width="40" height="24" rx="3"/><line x1="50" y1="15" x2="60" y2="15"/>` +
-                    `<text x="30" y="19" text-anchor="middle" font-size="8">${escapeHtml(b.name.split("_")[0])}</text></svg><span translate="no">${escapeHtml(b.name)}</span>`;
+                    `<text x="30" y="19" text-anchor="middle" font-size="8">${escapeHtml(EspIR.isBuzFc(b) ? "BUZ" : b.name.split("_")[0])}</text></svg><span translate="no">${escapeHtml(b.name)}</span>`;
       g.appendChild(d); bindPalItem(d);
     }
   }
@@ -4030,7 +4109,7 @@
                                : r.status === 403 ? "interrupt di prova: solo con il firmware in modalità sviluppatore (MiaConfig → Avanzate)"
                                : `interrupt di prova non riuscito (${r.status})`, r.ok ? undefined : "warn");
           } catch (e) { setStatusLine(`interrupt di prova: ${e.message}`, "warn"); } } }] : []),
-      { label: "✎ Rinomina", disabled: EspIR.isIrqFc(b) ? "il nome è quello del pin in MiaConfig" : null, run: async () => {
+      { label: "✎ Rinomina", disabled: EspIR.isBuzFc(b) ? "è una FC di sistema" : EspIR.isIrqFc(b) || EspIR.isSerFc(b) ? "il nome è quello in MiaConfig" : null, run: async () => {
           const v = await askText("Rinomina funzione", `Nome di ${K}${b.number}:`, b.name === "FC" + b.number ? "" : b.name);
           if (v === null) return;
           const nm = v.trim() || "FC" + b.number;
@@ -4808,10 +4887,10 @@
                           : Object.keys(BOX_IN).map(b => `<option value="${b}">${b} — ${BOX_TXT[b]}</option>`).join("");
     sel.value = isCmp ? target.cmp : (target.box || "MOVE");
     document.getElementById("np-row-op").classList.toggle("hidden", isTrig);
-    BOX_F.forEach(f => { document.getElementById("np-" + f).value = odField(target[f]); attachSuggest(document.getElementById("np-" + f), "num"); });
+    BOX_F.forEach(f => { document.getElementById("np-" + f).value = odField(target[f]); attachSuggest(document.getElementById("np-" + f), "num:r"); });
     attachSuggest(document.getElementById("np-out"), isRdt(target) ? "t:DTL" : "num");
     document.getElementById("np-out").value = odField(target.out);
-    ["r", "ld", "cd"].forEach(f => { const i = document.getElementById("np-" + f); i.value = bitField(target[f]); attachSuggest(i, "bool"); });
+    ["r", "ld", "cd"].forEach(f => { const i = document.getElementById("np-" + f); i.value = bitField(target[f]); attachSuggest(i, "bool:r"); });
     document.querySelectorAll('input[name="np-trunc"]').forEach(r => { r.checked = r.value === (target.trunc ? "1" : "0"); });
     const mem = target.mem || { ns: "E", idx: 0 };
     document.querySelectorAll('input[name="np-mem"]').forEach(r => { r.checked = r.value === mem.ns; });
@@ -4896,6 +4975,7 @@
       typeErr.ty = ty; return null;
     };
     if ([f.a, f.b, f.c, f.d, f.e, f.out].includes(undefined)) err = "completa gli operandi";
+    else if (!isCmp && obzErr(f.out)) err = obzErr(f.out);
     else if (!isCmp && (op === "RD_LOC_T" || op === "RD_SYS_T")) {
       if (!f.out || !isMemOp(f.out) || memType(f.out) !== "DTL") err = "OUT: serve una variabile DTL (in un DB o nell'interfaccia della FC)";
       else msg.textContent = op === "RD_LOC_T" ? "data e ora locali nel DTL" : "data e ora UTC nel DTL";
@@ -5078,7 +5158,7 @@
     if (es) es.addEventListener("change", () => { v.type = es.value; msg(""); changed(); });
   }
   // ── v4.8: DB e interfaccia delle FC ──────────────────
-  const T_BYTES = { BOOL: 1, BYTE: 1, WORD: 2, INT: 2, DINT: 4, UDINT: 4, REAL: 4, SINT: 1, USINT: 1, UINT: 2, TIME: 4, DATE: 2, TOD: 4, LINT: 8, ULINT: 8, LREAL: 8 };
+  const T_BYTES = { BOOL: 1, BYTE: 1, WORD: 2, INT: 2, DINT: 4, UDINT: 4, REAL: 4, OBZ: 4, SINT: 1, USINT: 1, UINT: 2, TIME: 4, DATE: 2, TOD: 4, LINT: 8, ULINT: 8, LREAL: 8 };
   function dbDecode(bytes, at, v) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     switch (EspIR.baseType(v.type)) {
@@ -5390,7 +5470,9 @@
         if (struct && stClosed.delete(ck)) { stClosed.add(pg.key + ":" + pre + nv); saveStClosed(); }
         markEditDirty(); pg.rerender(); if (owner) { renderStructs(true); render(); }
       });
-      typeCell(tr.querySelector(".f-typec"), f, !(pg.d && pg.d.hw), t => dbMsg(t, t ? "warn" : undefined), () => {
+      // DB made by the editor: the type is only shown (a list without OBZ, SER… would read BOOL)
+      if (pg.d && pg.d.hw) tr.querySelector(".f-typec").textContent = typeName(f.type);
+      else typeCell(tr.querySelector(".f-typec"), f, true, t => dbMsg(t, t ? "warn" : undefined), () => {
         if (f.init !== undefined) f.init = EspIR.cleanVal(f.type, f.init);
         if (f.init === 0 || f.init === false) delete f.init;
         pruneLocalStructs(); markEditDirty(); pg.rerender(); if (pg.kind === "st") renderStructs(true);
@@ -5881,7 +5963,8 @@
 
   // ── Chiamata con parametri ──
   const fcOf = n => project.blocks.find(b => b.type === "fc" && b.number === n) || null;
-  const fcParams = fb => fb ? EspIR.layoutIface(fb).params.filter(p => p.dir !== "static") : [];   // STATIC: nel DB d'istanza, non sul box
+  // OUT of the system FC of the buzzer: only a buzzer output (p.buz)
+  const fcParams = fb => fb ? EspIR.layoutIface(fb).params.filter(p => p.dir !== "static").map(p => p.dir === "out" && EspIR.isBuzFc(fb) ? Object.assign({}, p, { buz: true }) : p) : [];   // STATIC: nel DB d'istanza, non sul box
   // operando accanto al pin, secondo le Etichette
   function argShow(o) {
     if (o && isMemOp(o)) { const l = memLabel(o); return l.name || l.addr; }
@@ -5970,6 +6053,10 @@
   function parseArg(p, txt) {
     const t = String(txt || "").trim();
     if (!t) return {};
+    if (p.buz) {
+      const m = parseMemRef(t);
+      return m && !m.err && EspIR.isBuzzer(project, m.o) ? { o: m.o } : { err: "qui serve un'uscita buzzer della scheda" };
+    }
     if (p.type === "BOOL") {
       if (/^(true|false)$/i.test(t) || t === "1" || t === "0") return p.dir === "in" ? { o: { k: /^(true|1)$/i.test(t) } } : { err: "qui serve un bit, non una costante" };
       const k = EspSymbols.parseKey(t) || EspSymbols.lookup(t);
@@ -5991,6 +6078,7 @@
       const q = parseTyped(p.type, t);
       return q.err ? q : { o: { k: q.v } };
     }
+    if (p.dir !== "in" && obzErr(r.o)) return { err: obzErr(r.o) };
     if (numT(r.o) !== EspIR.baseType(p.type)) return { err: `${odText(r.o)} è ${memType(r.o) || numT(r.o)}: qui serve un ${p.type} (usa CONV prima)` };
     return { o: r.o };
   }
@@ -6028,7 +6116,7 @@
       inp.placeholder = p.dir === "in" ? `non collegato = ${p.v.def === undefined ? (p.type === "BOOL" ? "FALSE" : "0") : p.type === "BOOL" ? (p.v.def ? "TRUE" : "FALSE") : fmtNum(p.v.def, p.type === "REAL")}`
                       : p.dir === "out" ? (EspIR.isFB(fb) ? "non collegato = nel DB d'istanza" : "va collegato a una variabile") : "va collegato a una variabile";
       inp.addEventListener("input", checkCallDialog);
-      attachSuggest(inp, p.type === "BOOL" ? "bool" : "num");
+      attachSuggest(inp, p.buz ? "buz" : p.type === "BOOL" ? (p.dir === "in" ? "bool:r" : "bool") : p.dir === "in" ? "num:r" : "num");
       inp.addEventListener("keydown", e => { if (e.key === "Enter") commitCallDialog(); if (e.key === "Escape") closeCallDialog(); });
       rows.appendChild(r);
     }
@@ -6063,11 +6151,18 @@
   // ── Suggerimenti mentre si scrive un operando: DB → «Nome.» → campi → (campo numerico, solo bit) «.bit»; #variabili; simboli ──
   //  kind: "bool" (contatti, bobine, parametri BOOL) o "num" (box, confronti, parametri numerici)
   let acBox = null, acInp = null, acItems = [], acSel = 0;
+  //  "bool:r" = a bit that is only read: the system bits (SM: first scan, clocks) are in the list too (Denys 22-12-2026)
   function acList(t, kind) {
+    //  "num:r" = a number that is only read: the buzzer outputs (OBZ) are in the list too, their value is the tone in Hz
+    const rd = kind === "bool:r", obz = kind === "num:r" || kind === "any";
+    if (rd) kind = "bool"; else if (kind === "num:r") kind = "num";
+    if (kind === "buz")                                    // buzzer outputs only, ready to pick
+      return EspIR.buzzers(project).map(o => { const d = dbOf(o.db); return { text: `${d ? d.name : "DB" + o.db}.${o.f}`, label: o.f, det: "BUZZER · " + (d ? d.name : "DB" + o.db) }; })
+        .filter(x => x.text.toLowerCase().includes(t.toLowerCase()));
     // kind "t:DTL" (Denys 20-11-2026): solo variabili di quel tipo, e le strutture che lo contengono; quella giusta è finita
     const want = /^t:/.test(kind) ? kind.slice(2) : null;
     const hasT = (ty, d = 0) => ty === want || (d < 6 && EspIR.isStruct(ty) && (EspIR.structFields(ty) || []).some(f => f.name[0] !== "_" && hasT(f.type, d + 1)));
-    const out = [], low = t.toLowerCase(), okT = ty => want ? hasT(ty) : kind === "bool" ? true : ty !== "BOOL";
+    const out = [], low = t.toLowerCase(), okT = ty => want ? hasT(ty) : ty === EspIR.OBZ ? obz : kind === "bool" ? true : ty !== "BOOL";
     // voce di un campo: { text, label, det, more } o null se non va bene qui
     const fieldItem = (base, f, lab) => {
       const st = EspIR.isStruct(f.type);
@@ -6077,7 +6172,7 @@
       }
       return undefined;                                  // senza tipo voluto: come prima
     };
-    const okF = ty => kind === "num" ? ty !== "BOOL" : true;          // bool: anche i numerici (poi il bit); any: tutti
+    const okF = ty => ty === EspIR.OBZ ? obz : kind === "num" ? ty !== "BOOL" : true;          // bool: anche i numerici (poi il bit); any: tutti
     let m = /^#\s*([A-Za-z0-9_]*)$/.exec(t);
     if (m) {
       if (kind === "any" || kind === "anyw") return out;
@@ -6158,7 +6253,11 @@
     if ((kind === "bool" || kind === "num" || (want && EspIR.DIRS.some(dir => ((program.iface || {})[dir] || []).some(v => hasT(v.type)))))
         && program && program.type === "fc" && program.iface && (!t || "#".startsWith(low)))
       out.splice(hashAt, 0, { text: "#", label: "#", det: "variabili della FC", more: true });
-    const symOk = sy => kind === "bool" ? !NUM_NS.includes(sy.ns) : kind === "any" ? (sy.ns === "I" || sy.ns === "Q" || sy.ns === "M") && sy.bit == null : kind === "anyw" ? sy.ns === "M" && sy.bit == null : false;
+    if (rd) for (let i = 0; i < EspSymbols.SM_NAMES.length; i++) {
+      const name = EspSymbols.nameOf({ ns: "SM", idx: i });
+      if (name.toLowerCase().startsWith(low) || "sm".startsWith(low)) out.push({ text: name, label: name, det: `SM${i} — ${U(SM_TXT[i])}` });
+    }
+    const symOk = sy => rd && sy.ns === "SM" ? false : kind === "bool" ? !NUM_NS.includes(sy.ns) : kind === "any" ? (sy.ns === "I" || sy.ns === "Q" || sy.ns === "M") && sy.bit == null : kind === "anyw" ? sy.ns === "M" && sy.bit == null : false;
     if (kind !== "num" && t)
       for (const sy of EspSymbols.list()) if (sy.name && symOk(sy) && sy.name.toLowerCase().startsWith(low) && out.length < 40)
         out.push({ text: sy.name, label: sy.name, det: sy.key + (sy.comment ? " — " + sy.comment : "") });
@@ -6268,6 +6367,7 @@
         if (d) p = parseDataOp(d.name + "." + k, write ? "rx" : "tx");
       }
       if (p.err) return { err: p.err };
+      if (write && obzErr(p.o)) return { err: obzErr(p.o) };
       const e = window.EspViewAddr(project, p.o);
       return typeof e === "string" ? { err: e } : { addr: HmiLite.toAddr(e), T: e.T, text: dataOpText(p.o) };
     },
@@ -6339,8 +6439,6 @@
         const res = await postJson(url(blob.length), { body: "" });
         if (res.j && res.j.st === 3) {
           say(`${mod}: programma pPlc installato (${blob.length} B)`);
-          devKnown[mod] = crc32(r.bytecode) >>> 0;
-          if (devTab === mod) { editorDirty = false; renderDevTabs(); updateSync(); }
           return true;
         }
         if (!res.ok || (res.j && res.j.st === 4)) { say(`${mod}: installazione non riuscita${res.j && res.j.fault === 255 ? " (pPlc in RUN)" : res.j && res.j.fault ? " (errore " + res.j.fault + ")" : ""}`, true); return; }
@@ -6349,23 +6447,46 @@
       say(`${mod}: nessuna risposta dall'installazione`, true);
     } catch (e) { say("invio non riuscito: " + e.message, true); }
   }
-  // ── Schede dei dispositivi: PLC | io1 | io2 … ──
-  // Collegati a un PLC con moduli I/O sul bus: la scheda di un modulo apre il suo programma pPlc dalla copia nel PLC
-  // (GET /api/bus/pplc) e il Download lo manda al modulo passando dal PLC. Ogni scheda tiene il suo stato (devStates)
-  // picoPlc spento per ora (Denys 23-10-2026): niente schede dei moduli né finestra picoPlc
+  // ── I/O modules of the PLC: a button for each one, its page in a new browser tab ──
+  // (Denys 23-12-2026; before: tabs PLC | io1 | io2 inside this editor). Straight to the IP of the module, which has its
+  // own editor and its own login: nothing passes through the PLC. The address comes with uLink 0.5.3 (GET /api/bus); in
+  // the page of a module the button is the one of its PLC. picoPlc is still off (Denys 23-10-2026): no picoPlc window
   const PPLC_ON = false;
-  let devTab = "", devMods = [], devTabsAsked = false;
-  const devKnown = {};                                 // CRC del bytecode che il modulo ha (Download riuscito o programma letto)
-  async function refreshDevTabs() {
-    const box = document.getElementById("dev-tabs");
-    if (!box) return;
-    if (!PPLC_ON || !liveStatus || liveStatus.role === "io") { devMods = []; renderDevTabs(); return; }
-    try { const j = await fetchJson("/api/bus"); devMods = (j.modules || []).filter(x => x.pplc === "on" || x.pplc === "run").map(x => x.name).filter(Boolean); } catch (e) { devMods = []; }
-    renderDevTabs();
+  let ioMods = [], ioModsAsked = false;
+  async function refreshIoMods() {
+    const ipOf = t => /^\d{1,3}(\.\d{1,3}){3}$/.test(t || "") ? t : "";
+    try {
+      const j = await fetchJson("/api/bus");
+      ioMods = j.role === "io" ? (ipOf(j.master_ip) ? [{ name: "PLC", ip: j.master_ip }] : [])
+             : (j.modules || []).filter(x => x.mac && x.name).map(x => ({ name: x.name, ip: ipOf(x.ip) }));
+    } catch (e) { ioMods = []; }
+    renderIoMods();
   }
-  // «◉ picoPlc» solo dove c'è un pPlc (scheda di un modulo, o editor collegato a un modulo col picoPlc); lì niente Esposizione dati e Dati HMI
+  function renderIoMods() {
+    const box = document.getElementById("io-mods");
+    if (!box) return;
+    box.classList.toggle("hidden", !ioMods.length);
+    box.textContent = "";
+    for (const m of ioMods) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "io-mod"; b.textContent = m.name + " ↗";
+      b.title = m.ip ? `Apre la pagina di ${m.name} (${m.ip}) in una nuova scheda del browser: chiede la sua password`
+                     : `${m.name}: indirizzo IP non ancora ricevuto`;
+      b.onclick = () => openIoMod(m.name);
+      box.appendChild(b);
+    }
+  }
+  async function openIoMod(name) {
+    await refreshIoMods();                             // the address of now (DHCP, module replaced)
+    const m = ioMods.find(x => x.name === name);
+    if (!m || !m.ip) { setStatusLine(`${name}: nessun indirizzo IP. Modulo spento, firmware da aggiornare o scheda senza pagina web`, "warn"); return; }
+    window.open(`http://${m.ip}/plc/`, "_blank", "noopener");
+    setStatusLine(`${name}: aperto ${m.ip} in una nuova scheda`);
+  }
+  window.ESPPLC_IOMODS = refreshIoMods;                // the Diagnostics changed the paired modules
+  // «◉ picoPlc» solo nell'editor collegato a un modulo col picoPlc; lì niente Esposizione dati e Dati HMI
   function showPplcBtn() {
-    const pp = PPLC_ON && (!!devTab || !!(liveStatus && liveStatus.role === "io" && liveStatus.pplc));
+    const pp = PPLC_ON && !!(liveStatus && liveStatus.role === "io" && liveStatus.pplc);
     const b = document.getElementById("mod-pplc");
     if (b) b.classList.toggle("hidden", !pp);
     // nel pPlc niente esposizione dati né pannello HMI: è il programma di ripiego del modulo
@@ -6374,79 +6495,6 @@
     for (const [id, bit] of [["mod-data", 1], ["mod-hmi", 2]]) { const x = document.getElementById(id); if (x) x.classList.toggle("hidden", pp || !(mods & bit)); }
   }
   showPplcBtn();                                       // all'avvio: nascosto finché non si sa con cosa si parla
-  function renderDevTabs() {
-    const box = document.getElementById("dev-tabs");
-    if (!box) return;
-    box.classList.toggle("hidden", !devMods.length && !devTab);
-    box.textContent = "";
-    for (const n of ["", ...devMods]) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "dev-tab" + (n === devTab ? " on" : "");
-      const dirty = n === devTab ? editorDirty : !!(devStates[n] && devStates[n].dirty);
-      b.textContent = (n || "PLC") + (dirty ? " •" : "");
-      b.title = n ? `programma pPlc del modulo ${n} (copia nel PLC, Download passando dal PLC)` : "programma del PLC";
-      b.onclick = () => switchDev(n);
-      box.appendChild(b);
-    }
-    document.body.classList.toggle("dev-mod", !!devTab);
-    showPplcBtn();
-  }
-  // Ogni scheda è un oggetto con la sua memoria nel browser: progetto, blocco aperto, modifiche, cronologia (Annulla).
-  // Cambiando scheda si mette da parte quella lasciata e si riprende quella scelta com'era; la prima volta il modulo
-  // si legge (copia nel PLC o modulo)
-  const devStates = {};
-  async function switchDev(name) {
-    if (name === devTab) return;
-    if (liveMonitoring) setOnline(false);
-    devStates[devTab] = { json: EspIR.toJSON(project), block: program.id, dirty: editorDirty, plcJson, hist, histIdx };
-    const s = devStates[name];
-    if (!s && name) { await loadDev(name); return; }
-    devTab = name;
-    if (s) {
-      setProject(JSON.parse(s.json)); program = project.blocks.find(b => b.id === s.block) || program; afterLoad();
-      editorDirty = s.dirty; plcJson = s.plcJson; hist = s.hist; histIdx = s.histIdx; updateUndoBtns();
-    }
-    renderDevTabs(); renderBlocks(); render(); updateSync();
-    setStatusLine(name ? `scheda ${name}${editorDirty ? " (modifiche non mandate al modulo)" : ""}` : "scheda PLC");
-  }
-  // fromModule: Upload, il programma che il modulo ha adesso (passando dal PLC); senza: la copia nel PLC, se c'è, se no il modulo
-  async function loadDev(name, fromModule) {
-    setStatusLine(`${name}: lettura del programma pPlc dal PLC…`);
-    let pj = null, from = "copia";
-    const fromMod = async () => {
-      setStatusLine(`${name}: lettura del programma dal modulo…`);
-      const r = await fetch(`/api/bus/pplc/src?m=${encodeURIComponent(name)}`);
-      if (r.status === 404) return null;
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).msg || "HTTP " + r.status);
-      const j = await srcToProject(b64decode((await r.text()).trim()));
-      if (!j) throw new Error("sorgente del modulo incompleto");
-      from = "modulo";
-      return j;
-    };
-    try {
-      const r = fromModule ? { ok: false, status: 404 } : await fetch(`/api/bus/pplc?m=${encodeURIComponent(name)}`);
-      if (r.ok) {
-        const txt = (await r.text()).trim();
-        let blob = null;
-        try { blob = b64decode(txt); } catch (e) {}
-        const dv = blob && blob.length >= 20 ? new DataView(blob.buffer, blob.byteOffset, blob.length) : null;
-        const bcl = dv && dv.getUint32(0, true) === 0x31434C50 ? dv.getUint32(8, true) : -1;
-        if (bcl < 0 || 20 + bcl > blob.length)                // copia nel PLC illeggibile: si parte da un progetto nuovo
-          setTimeout(() => setStatusLine(`${name}: copia nel PLC non valida (${txt.length} caratteri: «${txt.slice(0, 24)}»): progetto nuovo`, "warn"), 50);
-        else pj = await srcToProject(blob.subarray(20 + bcl));
-      } else if (r.status !== 404) throw new Error("HTTP " + r.status);
-      if (!pj) pj = await fromMod();                           // nessuna copia nel PLC (programma caricato direttamente sul modulo)
-    } catch (e) { setStatusLine(`${name}: lettura non riuscita (${e.message})`, "err"); return; }
-    devTab = name;
-    delete devKnown[name];                             // il programma letto è quello del modulo (o la sua copia): si ricalcola
-    if (pj) setProject(pj);
-    else { setProject(EspIR.emptyProgram(`${name} pPlc`)); project.modules = [{ number: 4, type: "pplc", lost: 1000, keep: true, back: 1000 }]; }
-    afterLoad();
-    renderDevTabs(); renderBlocks(); render();
-    setStatusLine(!pj ? `${name}: nessun programma pPlc nel PLC né nel modulo, progetto nuovo — Download lo manda al modulo`
-      : from === "modulo" ? `${name}: programma letto dal modulo — Download lo manda al modulo e ne tiene la copia nel PLC`
-      : `${name}: programma pPlc dalla copia nel PLC — Download lo manda al modulo`);
-  }
   function openModPage(kind) {
     closeMenus();
     modKind = kind === "hmi" ? "hmi" : kind === "io" ? "io" : kind === "modbus" ? "modbus" : "data";
@@ -6539,6 +6587,7 @@
     const p = parseDataOp(dataOpText(r.op), "tx");
     if (p.err) return `${t}: ${p.err}`;
     if (r.w && p.o.ns !== "M" && p.o.ns !== "DB") return `${t}: si scrivono solo M e campi dei DB`;
+    if (r.w && obzErr(p.o)) return `${t}: ${obzErr(p.o)}`;
     const lim = r.min !== undefined && r.max !== undefined;
     if (lim && (p.type === "BOOL" || p.type === "DTL")) return `${t}: un ${p.type} non ha minimo e massimo`;
     if (lim && r.min > r.max) return `${t}: minimo più grande del massimo`;
@@ -6598,13 +6647,6 @@
   const IO_TITLE = { bi: "bit, ingresso", bo: "bit, uscita", ri: "real, ingresso", ro: "real, uscita" };
   const IO_RAW = { "0-10V": [0, 10], "0-20mA": [0, 20], "4-20mA": [4, 20] };
   async function ioLoadCatalog(quiet) {
-    // tab of a uLink module (Denys 05-11-2026): /api/io/catalog is the board of the PLC (master), not the module's. The
-    // module's table is the one saved in the PLC and kept equal by the CRC: Compile and Download make no HWDB or I/O
-    // tables from it (before: the PLC's ones ended up in the pPlc of the module, refused as «another board», STOP)
-    if (devTab) {
-      if (!quiet) setStatusLine(`${devTab}: la tabella I/O del modulo è quella salvata nel PLC (Diagnostica → Moduli I/O)`, "warn");
-      return;
-    }
     let j;
     try { j = await fetchJson("/api/io/catalog", FETCH_TO); } catch (e) { if (!quiet) setStatusLine("punti della scheda: PLC non raggiungibile", "warn"); return; }
     const m = ioMod(true);
@@ -6628,6 +6670,7 @@
     if (j.obj) m.obj = true; else delete m.obj;
     if (EspIR.irqSync(project)) { netBlocks = []; renderBlocks(); }
     if (objChanged && !m.editing) { hwdbSync(m); renderBlocks(); }
+    else if (EspIR.hwFcSync(project)) { netBlocks = []; renderBlocks(); }
     let hw = j.hw_id;                                    // firmware di prima: l'impronta da /api/fw/info
     if (hw === undefined) try { hw = (await fetchJson("/api/fw/info", FETCH_TO)).hw_id; } catch (e) {}
     if (typeof hw === "string" && hw) m.cathw = hw; else delete m.cathw;
@@ -6741,6 +6784,7 @@
     project.dbs = (project.dbs || []).filter(d => !d.hw || d.sys);   // la SDB «Sistema» resta
     for (const [dev, fields] of by) project.dbs.push({ number: dev ? m.devdb[dev] : EspIR.HWDB_NUMBER, name: dev || "HWDB", retain: false, hw: true, fields });
     project.dbs.sort((a, b) => a.number - b.number);
+    if (EspIR.hwFcSync(project)) netBlocks = [];
   }
   // HWDB mancante (progetto nuovo o PLC appena installato): l'editor la crea da solo dai punti del file della scheda
   // e la conferma. All'apertura solo con il PLC fermo (in RUN il programma sul PLC resta quello che è: la HWDB sposta
@@ -7084,19 +7128,21 @@
       if (!open) return;
       const sub = document.createElement("tr");
       sub.className = "mb-regs";
-      sub.innerHTML = `<td></td><td colspan="7"><table class="mb-sub"><thead><tr><th>Registro</th><th>Indirizzo</th><th>Verso</th><th>Quantità</th><th>Ogni ms</th><th>Funzione</th><th>Commento</th><th>Esito</th><th>Valori</th><th></th></tr></thead><tbody></tbody></table></td>`;
+      sub.innerHTML = `<td></td><td colspan="7"><table class="mb-sub"><thead><tr><th>Registro</th><th>Indirizzo</th><th>Verso</th><th>Quantità</th><th>Ogni ms</th><th title="Che cosa scrive il PLC in questo registro quando va in STOP o in errore">In STOP</th><th>Funzione</th><th>Commento</th><th>Esito</th><th>Valori</th><th></th></tr></thead><tbody></tbody></table></td>`;
       const sb = sub.querySelector("tbody");
       (d.regs || []).forEach((g, k) => {
         const r = document.createElement("tr"), info = mbRegInfo(g), f = `${d.name}_${g.name}`;
         r.innerHTML = [inp(g.name, "8em"), inp(g.reg, "6em"), sel([["0", "leggi"], ["1", "scrivi"]], g.w ? "1" : "0"), inp(g.qty, "4em", true),
-                       inp(g.period, "5em", true)].map(x => `<td>${x}</td>`).join("") +
+                       inp(g.period, "5em", true), g.w ? sel([["0", "0 (spento)"], ["1", "ultimo valore"]], g.keep ? "1" : "0") : `<select disabled><option>—</option></select>`].map(x => `<td>${x}</td>`).join("") +
           `<td class="mb-fc${info.bad ? " bad" : ""}">${escapeHtml(info.t)}</td><td class="mb-com">${inp(g.comment || "", "100%")}</td>` +
           `<td class="num mb-val" data-mbf="${escapeHtml(f)}_esito" data-n="1"></td><td class="num mb-val" data-mbf="${escapeHtml(f)}_0" data-n="${info.bad ? 0 : mbBitsT(info.table) ? Math.ceil(info.q / 8) : +info.q || 0}"></td>` +   // revisione 12-11: sempre un numero
           `<td class="del"><button class="icon d-del" title="Elimina il registro"${ed ? "" : " disabled"}>✕</button></td>`;
         r.querySelectorAll("td:not(.del):not(.mb-val) input, td:not(.del):not(.mb-val) select").forEach((el, j) => {
-          const key = ["name", "reg", "w", "qty", "period", "comment"][j];
+          const key = ["name", "reg", "w", "qty", "period", "keep", "comment"][j];
           el.onchange = () => {
-            if (key === "w") g.w = el.value === "1"; else g[key] = NUM.has(key) ? Number(el.value) : el.value.trim();
+            if (key === "keep") { if (el.value === "1") g.keep = true; else delete g.keep; }
+            else if (key === "w") { g.w = el.value === "1"; if (!g.w) delete g.keep; markEditDirty(); renderModPage(); return; }
+            else g[key] = NUM.has(key) ? Number(el.value) : el.value.trim();
             if (key === "comment" && !g.comment) delete g.comment;
             markEditDirty();
             const ni = mbRegInfo(g), fc = r.querySelector(".mb-fc");
@@ -7108,7 +7154,7 @@
       });
       if (ed) {
         const add = document.createElement("tr");
-        add.innerHTML = `<td colspan="10"><button class="ghost mb-addreg">+ Registro</button></td>`;
+        add.innerHTML = `<td colspan="11"><button class="ghost mb-addreg">+ Registro</button></td>`;
         add.querySelector("button").onclick = () => {
           const last = (d.regs || [])[d.regs.length - 1], p = last && EspIR.mbParseReg(last.reg);
           const reg = last && !p.err ? EspIR.mbRegText(p.table, Math.min(65535, p.addr + (last.qty || 1))) : "40001";
@@ -7789,14 +7835,18 @@
     if (treeSigNow() !== treeSig) queueMicrotask(() => { if (treeSigNow() !== treeSig) renderBlocks(); });   // es. network aggiunto, DB d'istanza nuovo
     dbLayCache = null;
     if (!EspIR.TEXT_LANGS.includes(program.language)) program.segments.forEach(seg => { seg.rungs = seg.rungs.map(EspIR.tidyRung); });
+    // touched and left as it was (Denys 22-12-2026): not a change. Before, Online went off and the comparison with the PLC was
+    // thrown away without being made again: «≠ PLC: Main» for ever, also after an Upload
+    if (hist[histIdx] && !hasFresh(project) && hist[histIdx].json === projJson()) {
+      editorDirty = hist[histIdx].json !== plcJson; markStructChanged(); scheduleBc(); return;       // an element put in and given up: compared again
+    }
     editorDirty = true;
     pushHistory();
-    if (devMods.length) renderDevTabs();                // «•» sulla scheda con modifiche
     lastBlob = null;
     document.getElementById("btn-download").disabled = false;   // il Download compila da solo
     markStructChanged();
     if (liveMonitoring) {                                // Denys 20-11-2026: una modifica spegne Online (il tasto destro torna quello delle modifiche)
-      dropEditorBlk(); setOnline(false); render();
+      dropEditorBlk(); recheckBc(); setOnline(false); render();
       setStatusLine("modificato — Online spento: Download, poi di nuovo Online", "warn");
     } else {
       setStatusLine("modificato — Download per scaricarlo (compila da solo)");
@@ -7826,7 +7876,7 @@
     if (!(liveMemory && liveMemory.vm_version)) { try { return JSON.parse(localStorage.getItem("espplc.limits") || "null"); } catch (e) { return null; } }
     const l = { vm: liveMemory.vm_version, instrMax: liveMemory.instr_max, callDepth: liveMemory.call_depth,
                 vmStack: liveMemory.vm_stack, ops: liveMemory.ops, ioIn: liveMemory.io_in, ioOut: liveMemory.io_out,
-                dbSize: liveMemory.db_size, dbMax: liveMemory.db_max, retainDbMax: liveMemory.retain_db_max, retainFields: !!liveMemory.retain_fields };
+                dbSize: liveMemory.db_size, dbMax: liveMemory.db_max, retainDbMax: liveMemory.retain_db_max, retainFields: !!liveMemory.retain_fields, math: !!liveMemory.vm_math };
     try { localStorage.setItem("espplc.limits", JSON.stringify(l)); } catch (e) {}
     return l;
   };
@@ -7900,7 +7950,6 @@
   // testo) le teneva in coda oltre 3 s: OFFLINE per qualche secondo mentre compariva la conferma.
   let dlPrep = false;
   async function downloadToCpu() {
-    if (devTab) { await sendPplc(devTab); return; }        // scheda di un modulo: al modulo passando dal PLC
     dlPrep = true;
     try { return await downloadToCpuRun(); } finally { dlPrep = false; }
   }
@@ -8083,6 +8132,10 @@
                      (saved ? "salvato in flash" : "⚠ NON salvato in flash: dopo un riavvio torna il programma di prima");
       setStatusLine(endMsg, endState === "running" && saved ? null : "warn");
       dlOk = saved; DL.finish(saved, endMsg);
+      // editor of a MiaConfig configuration (PLC_OFFLINE) connected over USB: the program sent to the board is also
+      // written in the device folder (the hook of plcoffline.py takes the .miaplc of saveProjectFile), so the next
+      // package and the board stay the same
+      if (window.PLC_OFFLINE && saved) { saveProjectFile(); setStatusLine(endMsg + " · salvato anche nella configurazione"); }
       pollStatus();
     } catch (e) { setStatusLine("download: " + e.message, "err"); }
     finally { dlActive = false; DL.finish(dlOk, lastStatusMsg); }
@@ -8129,10 +8182,6 @@
   }
 
   async function uploadFromCpu() {
-    if (devTab) {                                          // modulo: di nuovo dalla copia nel PLC
-      if (editorDirty && !(await confirmAction("Sovrascrivere l'editor?", `Le modifiche al programma pPlc di ${devTab} non mandate al modulo si perdono.`, "Sì, sovrascrivi"))) return;
-      return loadDev(devTab, true);
-    }
     if (!(await (editorDirty
         ? confirmAction("Sovrascrivere l'editor?", "Hai modifiche non scaricate sul PLC: caricando dal PLC le perdi.", "Sì, sovrascrivi")
         : confirmAction("Caricare dal PLC?", "Il progetto aperto nell'editor viene sostituito da quello del PLC.", "Sì, carica")))) return;
@@ -8185,7 +8234,6 @@
   }
   let onlineBcCrc = null;               // CRC del bytecode visto andando Online
   async function toggleOnline() {
-    if (devTab) { setStatusLine(`${devTab}: Online solo collegati al modulo`, "warn"); return; }
     if (liveMonitoring) { setOnline(false); setStatusLine("Online: OFF"); markStructChanged(); render(); return; }
     const s = liveStatus;
     let note = "";
@@ -8205,6 +8253,7 @@
         onlineBcCrc = null;
       } else {
         onlineBcCrc = mine;
+        if (editorBc !== mine) { editorBcFor = null; await refreshEditorBc(); }
         if (editorDirty) note = " (nome/titoli/commenti non ancora scaricati)";
       }
     } else if (!s || s.state === "no_program") {
@@ -8231,7 +8280,6 @@
     showMenu(b.left, b.bottom + 4, null, items);
   }
   async function runPlc() {
-    if (devTab) { setStatusLine(`${devTab}: RUN e STOP del pPlc li decide il modulo (manca il PLC / PLC tornato)`, "warn"); return; }
     try {
       const r = await postJson("/api/plc/run");
       if (!r.ok) throw new Error(whyNot(r));
@@ -8245,7 +8293,6 @@
     } catch (e) { setStatusLine("run: " + e.message, "err"); }
   }
   async function stopPlc() {
-    if (devTab) { setStatusLine(`${devTab}: RUN e STOP del pPlc li decide il modulo (manca il PLC / PLC tornato)`, "warn"); return; }
     if (!(await confirmAction("Fermare il PLC?", "Lo scan si ferma e le uscite vanno in stato sicuro (spente).", "Sì, ferma"))) return;
     try {
       const r = await postJson("/api/plc/stop");
@@ -8412,7 +8459,7 @@
     document.getElementById("offline-banner").classList.add("hidden");
     if (s.clients === undefined && liveStatus && liveStatus.clients) s.clients = liveStatus.clients;   // dall'ultima lettura completa
     liveStatus = s;
-    if (!devTabsAsked) { devTabsAsked = true; refreshDevTabs(); }   // schede dei moduli: una volta, appena collegati
+    if (!ioModsAsked) { ioModsAsked = true; refreshIoMods(); }   // buttons of the I/O modules: once, just connected
     showState(s);
     hwCheck(s);
     if (liveMonitoring) {
@@ -8500,6 +8547,11 @@
   }
   function onlineLine(s) {
     if (!liveMonitoring) return;
+    if (document.getElementById("btn-online").classList.contains("online-diff")) {
+      const d = blocksDiff() || [];
+      setStatusLine("Online NON allineato al PLC" + (d.length ? ": " + d.join(", ") : "") + ". Upload from cpu o Download per allineare", "warn", true);
+      return;
+    }
     setStatusLine(`Online · ${s.state} · scansioni ${s.scan_count}${liveMemory && liveMemory.scan_interval_ms ? ` (una ogni ${liveMemory.scan_interval_ms} ms)` : ""} · esecuzione ${s.scan_avg_us} µs (max ultimi 6 s ${s.scan_max_us})` +
                   (pollEvery > POLL_LIVE ? ` · aggiornamento ogni ${pollEvery / 1000} s (il PLC risponde in ${pollRtt} ms)` : ""),
                   s.state === "running" ? null : "warn", true);
@@ -8517,7 +8569,7 @@
     if (EspSymbols.syncState().state === "offline") EspSymbols.init();
     document.getElementById("offline-banner").classList.add("hidden");
     liveStatus = s;
-    if (!devTabsAsked) { devTabsAsked = true; refreshDevTabs(); }   // schede dei moduli: una volta, appena collegati
+    if (!ioModsAsked) { ioModsAsked = true; refreshIoMods(); }   // buttons of the I/O modules: once, just connected
     showState(s);
     // Aree complete (firmware B1.6+); fallback sulle maschere 8 bit.
     if (s.i_bits_b64) liveBits.I = b64decode(s.i_bits_b64); else liveBits.I[0] = s.inputs_mask | 0;

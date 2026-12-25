@@ -492,3 +492,16 @@ table.cmp tbody tr:last-child .us{border-bottom:2px solid var(--cy);color:var(--
 .storia-oggi li i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
 .storia-oggi li span{color:var(--txt)}
 @media(max-width:700px){.storia canvas{height:540px}}
+
+/* Pagina Hardware: schede a sinistra, moduli a destra */
+.hw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:34px;align-items:start}
+.hw h2{margin:0 0 16px}
+.hw-s{margin-bottom:16px;padding:20px}
+.hw-s h3{margin:6px 0 8px;font-size:1.15rem}
+.hw-s p{margin:0;color:var(--mut);font-size:.95rem}
+.hw-t td.ok{color:var(--ok);white-space:nowrap}
+.hw-t td.att{color:var(--warn)}
+.hw-t small{display:block;color:var(--mut)}
+.hw>div{min-width:0}
+@media(max-width:900px){.hw{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.hw-s{padding:16px}.hw-t th,.hw-t td{padding:8px 8px}}

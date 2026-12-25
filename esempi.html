@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Progetti di esempio — MIAplc</title>
-<meta name="description" content="Progetti ladder di esempio per MIAplc da aprire nel simulatore: marcia e arresto motore, semaforo, musica sui relè.">
+<meta name="description" content="Progetti ladder di esempio per MIAplc da aprire nel simulatore: marcia e arresto motore, semaforo, musica sui relè, Carol of the Bells sul buzzer.">
 <meta property="og:title" content="Progetti di esempio — MIAplc">
-<meta property="og:description" content="Progetti ladder di esempio per MIAplc da aprire nel simulatore: marcia e arresto motore, semaforo, musica sui relè.">
+<meta property="og:description" content="Progetti ladder di esempio per MIAplc da aprire nel simulatore: marcia e arresto motore, semaforo, musica sui relè, Carol of the Bells sul buzzer.">
 <meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
 <meta property="og:url" content="https://www.miaplc.it/esempi.html">
 <meta property="og:type" content="website">
@@ -25,7 +25,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});if(L.indexOf("it")>=0)return;var A=["en", "es", "de", "fr", "pl", "uk"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}location.replace(t+"/esempi.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=1dc010aa">
+<link rel="stylesheet" href="assets/css/style.css?v=c7d6e326">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -34,7 +34,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html" class="on">Esempi</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/esempi.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/esempi.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/esempi.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/esempi.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/esempi.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/esempi.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html" class="on">Esempi</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/esempi.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/esempi.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/esempi.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/esempi.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/esempi.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/esempi.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
 </div></header>
 <main>
 <section><div class="wrap">
@@ -62,6 +62,17 @@
       <p class="small mut">È una rappresentazione per far capire l'idea, non un progetto da scaricare. Prezzi indicativi.</p>
       <p style="margin-top:14px"><span class="btn pri">Apri la villa in 3D ▶</span></p></div>
   </a>
+  <div class="card feature" id="carol">
+    <img src="assets/img/carol-it.jpg" alt="Carol of the Bells in Online nel simulatore: ladder, nota del buzzer e LED acceso" loading="lazy">
+    <div><div class="meta">Musica · ladder, DB e FC in testo · buzzer e LED</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Carol of the Bells: il PLC suona il Natale</h3>
+      <p>Il canto di Natale di Mykola Leontovych, 107 note suonate dal buzzer della scheda, con il LED che cambia colore a ogni nota. C’è un po’ di tutto: tre network in ladder, una funzione in testo per la melodia, una per il LED e due blocchi dati (DB) con tempo, ottava e luce da cambiare mentre suona.</p>
+      <ol><li>Premi <kbd>▶ Apri nel simulatore</kbd>: si carica, va in RUN e Online da solo.</li>
+        <li>Apri <code>DB1 Carol</code> e metti <code>Start</code> a 1 (clic sul valore attuale): la musica esce dal PC e il LED si accende nel riquadro MOCK PLC.</li>
+        <li>Cambia <code>Tempo</code> o <code>Octave</code> e senti la differenza. A fine brano <code>Start</code> torna 0.</li></ol>
+      <p class="small mut">Provato su una Waveshare ESP32-S3-Relay-6CH. Per la scheda vera c’è anche il suo file hardware, da aprire in MiaConfig.</p>
+      <div class="btns" style="margin-top:14px"><a class="btn pri" href="provami/editor/index.html?mock&amp;esempio=carol-of-the-bells-it&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Apri nel simulatore</a><a class="btn" href="esempi/carol-of-the-bells-it.miaplc" download>⭳ Programma</a><a class="btn" href="esempi/esp32-s3-relay-6ch.miadev" download>⭳ Scheda</a></div></div>
+  </div>
   <p class="note" style="margin-bottom:28px">📘 Vuoi rifarli da zero? <a href="guida-esempi.html">Manuale: crea i progetti di esempio passo per passo</a>.
     🔧 Sulla scheda vera: <a href="guida-hardware.html">manuale dell'hardware con MiaConfig</a>.</p>
 
@@ -107,8 +118,7 @@
       <div class="meta">🚧 In arrivo</div>
       <h3>Altri esempi</h3>
       <p>Un contapezzi (contatore CTU). Un serbatoio con sensore di livello analogico (SCALE).
-        Una ricetta salvata in un blocco dati che resta anche a scheda spenta (DB ritentivo).
-        Una funzione scritta in Structured Text.</p>
+        Una ricetta salvata in un blocco dati che resta anche a scheda spenta (DB ritentivo).</p>
       <p class="mut" style="margin-top:10px">Hai un esempio da proporre? <a href="mailto:info@miaplc.it">Scrivimi</a>.</p>
     </div>
   </div>
@@ -128,7 +138,7 @@
       <li><a href="index.html#perche">Perché MIAplc</a></li><li><a href="wiki.html">Wiki</a></li>
       <li><a href="esempi.html">Esempi</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="guida-esempi.html">Manuale: crea gli esempi</a></li><li><a href="guida-hardware.html">Manuale: hardware</a></li><li><a href="prestazioni.html">Prestazioni</a></li><li><a href="provami.html">Simulatore</a></li><li><a href="index.html#prossimi-passi">Prossimi passi</a></li><li><a href="versioni.html">Versioni</a></li><li><a href="sostieni.html">Sostieni il progetto</a></li></ul></div>
     <div><h4>Informazioni</h4><ul>
-      <li><a href="certified.html">MIAplc Certified</a></li><li><a href="partner.html">Partner</a></li><li><a href="marchio.html">Marchio</a></li><li><a href="licenze.html">Licenze</a></li><li><a href="conformita.html">Conformità</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
+      <li><a href="licenze.html">Licenze</a></li><li><a href="sicurezza.html">Sicurezza</a></li><li><a href="privacy.html">Privacy e cookie</a></li></ul></div>
     <div><h4>Contatti</h4><ul>
       <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
       <li>🚧 GitHub (codice pubblico a inizio 2027)</li>
@@ -137,10 +147,10 @@
       <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
     </ul></div>
   </div>
-  <div class="legal">© 2026 Denys Momotenko · MIAplc™ è un <a href="marchio.html">marchio depositato</a> · software sotto <a href="licenze.html">GPLv3</a> ·
+  <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 22 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 25 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

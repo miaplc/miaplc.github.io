@@ -133,7 +133,7 @@
       if (!v || v.arr) return null;                                    // array: solo nelle FC in testo (con l'indice)
       if (v.struct) return struct && o.bit == null ? { od: 0x16, off: d.base + v.off, type: v.type, struct: true, size: v.size } : null;
       if (o.bit != null) {                                            // bit di un campo numerico (Merker.MW3.5)
-        if (v.type === "BOOL" || !Number.isInteger(o.bit) || o.bit < 0 || o.bit >= EspIR.TYPE_W[v.type] * 8) return null;
+        if (v.type === "BOOL" || v.type === EspIR.OBZ || !Number.isInteger(o.bit) || o.bit < 0 || o.bit >= EspIR.TYPE_W[v.type] * 8) return null;
         return { od: 0x16, off: d.base + v.off + (o.bit >> 3), bit: o.bit & 7, type: "BOOL" };
       }
       return { od: 0x16, off: d.base + v.off, bit: v.bit, type: v.type };
@@ -146,6 +146,9 @@
     if (o.ns === "LN" && Number.isInteger(o.off)) return { od: 0x18, off: o.off, bit: o.bit, type: o.type };
     return null;
   }
+  // buzzer output (type OBZ): written by the box BUZZER only
+  const isObz = o => { const m = o && o.ns === "DB" ? memVar(o) : null; return !!m && m.type === EspIR.OBZ; };
+  const OBZ_ERR = "è l'uscita di un buzzer (OBZ): la scrive solo il box BUZZER";
   const isNumVar = o => !!o && typeof o === "object" && (((o.ns in NUM) && Number.isInteger(o.idx)) || (() => { const m = memVar(o); return !!m && m.type !== "BOOL"; })());
   const isConst = o => !!o && typeof o === "object" && (typeof o.k === "number" || typeof o.k === "boolean");
   const numT = o => (o.ns in NUM) ? NUM[o.ns].T : EspIR.TYPE_T[memVar(o).type];
@@ -285,6 +288,7 @@
     // Box con EN/ENO (MOVE, ADD, …, CONV)
     function emitBox(b) {
       const op = b.box;
+      if (isObz(b.out)) { ctx.errors.push(`${ctx.tag}: ${op}: ${numKey(b.out)} ${OBZ_ERR}`); return; }
       if (op === "CTU" || op === "CTD" || op === "CTUD") return emitCounter(b);
       if (op === "RD_LOC_T" || op === "RD_SYS_T") {             // v5.3: data e ora nella variabile DTL (OP_RDT)
         const dv = b.out && (b.out.ns in MEM_OD) ? memVar(b.out, true) : null;
@@ -321,7 +325,7 @@
       if (op === "INC" || op === "DEC") {                     // v5.5 (P07): OUT = OUT ± 1, come ADD / SUB (stesso giro e ENO)
         const T = numT(b.out);
         if (FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (per REAL: ADD / SUB)`); return; }
-        if (LIM.vm && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
+        if (LIM.vm && !LIM.math && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
         const a = odBytes(b.out, T, ctx, `${op} OUT`), one = odBytes({ k: 1 }, T, ctx, `${op} 1`), o = odBytes(b.out, T, ctx, `${op} OUT`);
         if (a && one && o) out.push(op === "INC" ? OP.ADD : OP.SUB, T, ...a, ...one, ...o);
         return;
@@ -330,7 +334,7 @@
       const T = commonType([...ins, b.out], ctx, op);
       if (T == null) return;
       if (op in MATH_FUN && !FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con REAL o LREAL (usa CONV)`); return; }
-      if (MATH_FUN[op] >= 2 && LIM.vm && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
+      if (MATH_FUN[op] >= 2 && LIM.vm && !LIM.math && !(vmAtLeast(5, 5))) { ctx.errors.push(`${ctx.tag}: ${op}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`); return; }
       if (BOX_INT[op] && FL(T)) { ctx.errors.push(`${ctx.tag}: ${op} solo con numeri interi (SINT, USINT, BYTE, INT, UINT, WORD, DINT, UDINT, LINT, ULINT)`); return; }
       if (op === "SWAP" && T === 6) { ctx.errors.push(`${ctx.tag}: SWAP su un BYTE non cambia niente`); return; }
       if (op === "MOD" && FL(T)) { ctx.errors.push(`${ctx.tag}: MOD solo con numeri interi`); return; }
@@ -444,6 +448,8 @@
         // Denys 20-11-2026: l'OUT di una FC va collegato; quello di una FB resta nel DB d'istanza («fc_1.out1»)
         if (a == null && p.dir === "out" && !lay.params.some(q => q.dir === "static")) { ctx.errors.push(`${ctx.tag}: ${what(p)} (OUT) va collegato a una variabile`); continue; }
         if (a == null) continue;
+        if (ctx.buzFc === fc && !EspIR.isBuzzer(ctx.project, a)) { ctx.errors.push(`${ctx.tag}: ${what(p)}: serve un'uscita buzzer della scheda`); continue; }
+        if (ctx.buzFc !== fc && isObz(a)) { ctx.errors.push(`${ctx.tag}: ${what(p)}: ${numKey(a)} ${OBZ_ERR}`); continue; }
         if (isConst(a)) { ctx.errors.push(`${ctx.tag}: ${what(p)}: un'uscita non può essere una costante`); continue; }
         if (p.struct) { structCopy(a, ln(p), p, false); continue; }
         if (p.type === "BOOL") {
@@ -697,7 +703,7 @@
         return { kind: "bit", ns: bns, ix: bix, ro: false, name };
       }
       const off = base + v.off;
-      if (!v.arr) { if (r.index) err(`${name}: non è un array`, r.pos); return { kind: "num", T: v.T, bytes: numEnc(od, off), name }; }
+      if (!v.arr) { if (r.index) err(`${name}: non è un array`, r.pos); return { kind: "num", T: v.T, bytes: numEnc(od, off), name, obz: od === 0x16 && v.type === EspIR.OBZ }; }
       if (!r.index) err(`${name}: è un array, serve l'indice (${name}[${v.arr.lo}])`, r.pos);
       const w = W[v.T], a = v.arr;
       if (r.index.k === "num") {                          // indice costante: l'indirizzo subito, controllato qui
@@ -804,7 +810,7 @@
     function callInto(e, CT, into) {
       const f = e.f;
       if (f in MATH_FUN && !FL(CT)) err(`${f} solo con REAL o LREAL (qui ${T_NAME[CT]})`, e.pos);
-      if (MATH_FUN[f] >= 2 && LIM.vm && !(vmAtLeast(5, 5))) err(`${f}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`, e.pos);
+      if (MATH_FUN[f] >= 2 && LIM.vm && !LIM.math && !(vmAtLeast(5, 5))) err(`${f}: serve la VM 5.5 del PLC (adesso ${LIM.vm}) — aggiorna il firmware`, e.pos);
       if (BOX_INT[f] && FL(CT)) err(`${f} solo con numeri interi (qui ${T_NAME[CT]})`, e.pos);
       if (f === "SWAP" && CT === 6) err("SWAP su un BYTE non cambia niente", e.pos);
       if (f === "ABS" && (CT === 2 || CT === 4 || CT === 6 || CT === 9)) err(`ABS non ha senso su ${T_NAME[CT]} (senza segno)`, e.pos);
@@ -870,7 +876,7 @@
       if (o.kind === "bit") {
         if (o.ro) err(`${o.name}: si legge soltanto`, r.pos);
         cond(e); bitOp(OP.ST, o); out.push(OP.POP); pop();
-      } else numInto(e, o.T, o.bytes);
+      } else { if (o.obz) err(`${o.name} ${OBZ_ERR}`, r.pos); numInto(e, o.T, o.bytes); }
     }
     function stmt(s) {
       pos = s.pos || pos;
@@ -1022,6 +1028,7 @@
       callDepth: L.callDepth > 0 ? L.callDepth : LIM_DEF.callDepth,
       vmStack:   L.vmStack   > 0 ? L.vmStack   : LIM_DEF.vmStack,
       vm:        typeof L.vm === "string" ? L.vm : null,
+      math:      !!L.math,                                  // simulator: the math functions of the VM 5.5, not its types
     };
     AREA_N = (L.areas && typeof L.areas === "object") ? L.areas : {};
     const project = EspIR.migrate(JSON.parse(EspIR.toJSON(programIn)));
@@ -1036,6 +1043,7 @@
     const ctx = { out: [], errors: [], warnings: [], coils: new Map(), timers: new Map(),
                   maxDepth: 0, tag: "", callSites: [], edgeMem: new Map(), ioUsed: new Set(), ifaces: new Map() };
     const fcs = new Map(project.blocks.filter(b => b.type === "fc").map(b => [b.number, b]));
+    ctx.project = project; ctx.buzFc = (project.blocks.find(EspIR.isBuzFc) || {}).number;
     // v4.8: DB nell'area da 8 KB, dati locali di ogni FC (max 1 KB)
     DBL = EspIR.layoutDbs(project);
     // area dei DB, un DB, i ritentivi: dal PLC (P4: 2 MB, 32 KB, 64 KB) o come il firmware di sempre (8 KB)
@@ -1237,7 +1245,7 @@
       if (tm.size) ctx.warnings.push(`StartUp: ${[...tm].join(", ")} — StartUp gira una volta sola (all'avvio e a ogni STOP→RUN): il timer non arriva mai a fine tempo. Mettilo nel Main.`);
     }
     const called = new Set(); for (const { sites } of code.values()) sites.forEach(s => called.add(s.fc));
-    for (const f of fcs.values()) if (!called.has(f.number) && !EspIR.isIrqFc(f)) ctx.warnings.push(`${EspIR.blockLabel(f)} non è chiamata da nessuna parte`);
+    for (const f of fcs.values()) if (!called.has(f.number) && !EspIR.isIrqFc(f) && !EspIR.isHwFc(f)) ctx.warnings.push(`${EspIR.blockLabel(f)} non è chiamata da nessuna parte`);
     if ((project.modules || []).some(m => m.type === "pplc") && project.blocks.some(b => b.type === "fc"))
       ctx.errors.push("picoPlc: niente FC (solo contatti, bobine, confronti, matematica e timer)");
     if (ctx.errors.length) return { bytecode: null, errors: ctx.errors, warnings: ctx.warnings };
@@ -1365,6 +1373,7 @@
         seen.add(r.name);
         if (typeof e === "string") { ctx.errors.push(`${tag}: ${e}`); return; }
         if (r.w && e.area < 2) { ctx.errors.push(`${tag}: si scrivono solo M e campi dei DB`); return; }
+        if (r.w && isObz(r.op)) { ctx.errors.push(`${tag}: ${numKey(r.op)} ${OBZ_ERR}`); return; }
         const lim = r.min !== undefined && r.max !== undefined;
         if (lim && (e.type === 0 || e.type === 16)) { ctx.errors.push(`${tag}: un ${e.T} non ha minimo e massimo`); return; }
         if (lim && !(isFinite(r.min) && isFinite(r.max))) { ctx.errors.push(`${tag}: minimo o massimo non valido`); return; }
@@ -1510,7 +1519,7 @@
         else if (!EspIR.MB_FC.includes(r.fc)) ctx.errors.push(`${tag}: funzione ${r.fc} non prevista (1 2 3 4 5 6 15 16)`);
         else if (!(r.qty >= 1 && r.qty <= (r.fc <= 2 || r.fc === 15 ? 1968 : 123))) ctx.errors.push(`${tag}: quantità fuori dai limiti Modbus`);
         else if (d == null) ctx.errors.push(`${tag}: manca nella DB Modbus (conferma la tabella Modbus)`);
-        else out.push(ni, r.id || 1, r.fc, 0, ...(ip || [0, 0, 0, 0]), ...u16(r.addr || 0), ...u16(r.qty), ...u16(r.period ?? 100), ...u16(d),
+        else out.push(ni, r.id || 1, r.fc, r.keep ? 1 : 0, ...(ip || [0, 0, 0, 0]), ...u16(r.addr || 0), ...u16(r.qty), ...u16(r.period ?? 100), ...u16(d),
                       ...offAt(`${r.name}_addr`), ...offAt(`${r.name}_qty`), ...bitAt(`${r.name}_req`), ...bitAt(`${r.name}_busy`), ...bitAt(`${r.name}_done`), ...bitAt(`${r.name}_err`));
       }
       for (const x of mbm.maps || []) {
