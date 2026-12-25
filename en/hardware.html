@@ -70,7 +70,7 @@
       <h2>Modules</h2>
       <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>Module</th><th>Tested with</th><th>State</th></tr></thead><tbody>
         <tr><td><b>µLink</b><small>remote I/O over Ethernet</small></td><td>P4 + 3 ESP32 + C3</td><td class="ok">tested</td></tr>
-        <tr><td><b>Ethernet</b></td><td>LAN8720 (ESP32), W5100 (C3)</td><td class="ok">tested</td></tr>
+        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3)</td><td class="ok">tested</td></tr>
         <tr><td><b>Ethernet W5500</b></td><td>—</td><td class="att">waiting for hardware</td></tr>
         <tr><td><b>Modbus TCP</b></td><td>P4 and ESP32 as master, 4 slaves in rotation</td><td class="ok">tested</td></tr>
         <tr><td><b>Modbus RTU</b></td><td>two ESP32 boards, wired</td><td class="ok">tested</td></tr>
@@ -84,12 +84,15 @@
         <tr><td><b>Infrared</b></td><td>LED and receiver of the ESP32 board</td><td class="ok">tested</td></tr>
         <tr><td><b>Data exposure</b></td><td>ESP32 as PLC</td><td class="ok">tested</td></tr>
         <tr><td><b>Panel screen and touch</b></td><td>JD9365, GT911 on the P4</td><td class="ok">tested</td></tr>
+        <tr><td><b>Digital inputs and outputs</b></td><td>P4, ESP32, C3</td><td class="ok">tested</td></tr>
         <tr><td><b>CAN</b></td><td>internal loopback only</td><td class="att">to be tested with wires</td></tr>
         <tr><td><b>LED RGB</b></td><td>—</td><td class="att">to be tested</td></tr>
+        <tr><td><b>Shift register I/O</b></td><td>74HC165, 74HC595</td><td class="att">to be tested</td></tr>
+        <tr><td><b>wLink</b><small>wireless µLink, over ESP-NOW</small></td><td>—</td><td class="att">in development</td></tr>
         <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">waiting for hardware</td></tr>
         <tr><td><b>HMI lite</b><small>small screen on the PLC board</small></td><td>ILI9341, XPT2046</td><td class="att">in development</td></tr>
       </tbody></table></div>
-      <p class="small mut" style="margin-top:14px">State of the tests on 24 November 2026. "Tested" means tested on my bench, with these boards: it is not a certification.</p>
+      <p class="small mut" style="margin-top:14px">State of the tests on 25 December 2026. "Tested" means tested on my bench, with these boards: it is not a certification.</p>
     </div>
   </div>
 </div></section>

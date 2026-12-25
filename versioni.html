@@ -41,11 +41,11 @@
   <div class="sec-h"><span class="tag">Versioni</span><h1>Ultimo aggiornamento</h1>
     <p class="mut">Che cosa è cambiato per ultimo in ogni parte di MIAplc. La pagina si aggiorna a ogni pubblicazione del sito.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Componente</th><th>Versione</th><th>Data</th><th>Motivo</th></tr></thead><tbody>
-<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.183</td><td class="d">24/12/2026</td><td>Il PLC si mette in RUN e in STOP anche con due pulsanti sul pannello.</td></tr>
-<tr><td><b>MiaHmi firmware</b><small>firmware del pannello HMI touch (ESP-IDF)</small></td><td class="v">0.1.39.3</td><td class="d">24/12/2026</td><td>Con due pulsanti sulla pagina il pannello mette il PLC in RUN o in STOP; se il PLC rifiuta, lo dice.</td></tr>
-<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.116</td><td class="d">23/12/2026</td><td>I riferimenti incrociati mostrano anche chi scrive la struttura o l&#x27;array intero che contiene la variabile.</td></tr>
-<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.221</td><td class="d">23/12/2026</td><td>«Carica tutto» dice quale PLC è rimasto in STOP e mette il pulsante RUN nella sua riga.</td></tr>
+<tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.117</td><td class="d">25/12/2026</td><td>Una FC o FB si salva in un file e si importa in un altro progetto. Primo blocco pronto: il clima Hisense.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.184</td><td class="d">25/12/2026</td><td>Schede relè con registri a scorrimento attivi bassi: all&#x27;accensione i relè restano fermi.</td></tr>
+<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.223</td><td class="d">25/12/2026</td><td>nuova scheda pronta con 8 relè e 8 ingressi, e shift register «attivi bassi» (0 = acceso).</td></tr>
 <tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>A breve · metà 2027</b> — MiaConfig 0.2.x: integrazione Zephyr, multiprocessore e bare-metal C per il T153 (4 × 1,6 GHz, 128 MB DDR3, 256 MB NAND). La 0.1.x è basata solo su ESP32.</td></tr>
+<tr><td><b>MiaHmi firmware</b><small>firmware del pannello HMI touch (ESP-IDF)</small></td><td class="v">0.1.39.3</td><td class="d">24/12/2026</td><td>Con due pulsanti sulla pagina il pannello mette il PLC in RUN o in STOP; se il PLC rifiuta, lo dice.</td></tr>
 <tr><td><b>µLink</b><small>moduli I/O remoti</small></td><td class="v">0.6.0</td><td class="d">23/12/2026</td><td>wLink: gli stessi frame µLink viaggiano anche via radio, dal sensore al PLC attraverso i moduli ponte.</td></tr>
 <tr><td><b>MiaExamples</b><small>progetti di esempio (Belacqua…)</small></td><td class="v">0.3.3.11</td><td class="d">22/12/2026</td><td>Nuovo esempio Carol of the Bells: il PLC suona col buzzer e il LED cambia colore a ogni nota.</td></tr>
 <tr><td><b>MiaComponents</b><small>componenti comuni</small></td><td class="v">0.1.0.5</td><td class="d">21/12/2026</td><td>Licenze in ordine per la pubblicazione: ogni file dice la sua licenza e c&#x27;è il file del marchio.</td></tr>
@@ -58,7 +58,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="Linea del tempo delle versioni. Con le frecce sinistra e destra ti sposti di un giorno."></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="assets/js/storia-dati.js?v=8947fc3c"></script>
+<script src="assets/js/storia-dati.js?v=16bf8fb3"></script>
 <script src="assets/js/storia.js?v=c7b8a1f6"></script>
 
 </main>
