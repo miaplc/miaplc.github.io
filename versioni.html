@@ -42,8 +42,8 @@
     <p class="mut">Che cosa è cambiato per ultimo in ogni parte di MIAplc. La pagina si aggiorna a ogni pubblicazione del sito.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Componente</th><th>Versione</th><th>Data</th><th>Motivo</th></tr></thead><tbody>
 <tr><td><b>MIAplc editor</b><small>editor web del PLC (ladder, FC, Online, diagnostica)</small></td><td class="v">4.9.117</td><td class="d">25/12/2026</td><td>Una FC o FB si salva in un file e si importa in un altro progetto. Primo blocco pronto: il clima Hisense.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.184</td><td class="d">25/12/2026</td><td>Schede relè con registri a scorrimento attivi bassi: all&#x27;accensione i relè restano fermi.</td></tr>
-<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.223</td><td class="d">25/12/2026</td><td>nuova scheda pronta con 8 relè e 8 ingressi, e shift register «attivi bassi» (0 = acceso).</td></tr>
+<tr><td><b>MIAplc firmware</b><small>firmware del PLC (ESP-IDF)</small></td><td class="v">0.3.185</td><td class="d">25/12/2026</td><td>con l&#x27;Ethernet W5500 il PLC trova e abbina i moduli µLink: prima la ricerca non arrivava.</td></tr>
+<tr><td><b>MiaConfig</b><small>configuratore e compilatore del firmware</small></td><td class="v">0.1.224</td><td class="d">25/12/2026</td><td>il pannello caricato via USB conserva i suoi dati; porte USB senza doppioni; Ethernet W5500 anche insieme al WiFi.</td></tr>
 <tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>A breve · metà 2027</b> — MiaConfig 0.2.x: integrazione Zephyr, multiprocessore e bare-metal C per il T153 (4 × 1,6 GHz, 128 MB DDR3, 256 MB NAND). La 0.1.x è basata solo su ESP32.</td></tr>
 <tr><td><b>MiaHmi firmware</b><small>firmware del pannello HMI touch (ESP-IDF)</small></td><td class="v">0.1.39.3</td><td class="d">24/12/2026</td><td>Con due pulsanti sulla pagina il pannello mette il PLC in RUN o in STOP; se il PLC rifiuta, lo dice.</td></tr>
 <tr><td><b>µLink</b><small>moduli I/O remoti</small></td><td class="v">0.6.0</td><td class="d">23/12/2026</td><td>wLink: gli stessi frame µLink viaggiano anche via radio, dal sensore al PLC attraverso i moduli ponte.</td></tr>
@@ -58,7 +58,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="Linea del tempo delle versioni. Con le frecce sinistra e destra ti sposti di un giorno."></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="assets/js/storia-dati.js?v=16bf8fb3"></script>
+<script src="assets/js/storia-dati.js?v=ed59e6e7"></script>
 <script src="assets/js/storia.js?v=c7b8a1f6"></script>
 
 </main>
@@ -84,7 +84,7 @@
   <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 25 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 26 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>
