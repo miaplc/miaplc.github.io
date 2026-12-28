@@ -29,12 +29,12 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Why</a><a href="wiki.html">Wiki</a><a href="esempi.html">Examples</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Performance</a><a href="versioni.html">Updates</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Try it</a><details class="langs"><summary class="lang" title="English">EN</summary><div class="langs-list"><a href="../hardware.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Why</a><a href="wiki.html">Wiki</a><a href="esempi.html">Examples</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Performance</a><a href="versioni.html">Updates</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Try it</a><details class="langs"><summary class="lang" title="English">EN</summary><div class="langs-list"><a href="../hardware.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../zh/index.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/index.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
 </div></header>
 <main>
 <section><div class="wrap">
   <div class="sec-h"><span class="tag">Hardware</span><h1>What I test MIAplc on</h1>
-    <p class="lead">The boards and modules on my bench. What is written here was flashed, wired and tested by me, not read on a datasheet.</p>
+    <p class="lead">The boards and modules on my bench. The state says what I have already tested on the bench, not read on a datasheet.</p>
     <p class="mut">On the left the boards, with how many I have and what they are for. On the right the modules, with the state of the test.</p></div>
 
   <div class="hw">
@@ -60,39 +60,54 @@
       </div>
 
       <div class="card hw-s">
-        <div class="meta">Spare · 2 boards</div>
-        <h3>ESP32-S3 and ESP32-WROVER</h3>
-        <p>The S3 comes in when a pin is needed that the ESP32 boards do not bring out. The WROVER is waiting for a working Ethernet module: the LAN8720s that arrived were faulty.</p>
+        <div class="meta">PLC, modules and HMI lite · 2 boards</div>
+        <h3>ESP32-S3</h3>
+        <p>One with 6 relays, RS485, buzzer and RGB LED on board: it works as a PLC with its own WiFi network. One with a 2.8" screen for HMI lite. On an S3 I also test the W5500 Ethernet module and the wLink radio bridge.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">I/O module over radio · 1 board</div>
+        <h3>ESP32 with 8 relays and 8 inputs</h3>
+        <p>No Ethernet. Relays and inputs go through shift registers, plus an RS485. It works as an I/O module over radio (wLink) or as a PLC with its own WiFi network.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Spare · 1 board</div>
+        <h3>ESP32-WROVER</h3>
+        <p>Waiting for a working Ethernet module: the LAN8720s that arrived were faulty.</p>
       </div>
     </div>
 
     <div>
       <h2>Modules</h2>
       <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>Module</th><th>Tested with</th><th>State</th></tr></thead><tbody>
-        <tr><td><b>µLink</b><small>remote I/O over Ethernet</small></td><td>P4 + 3 ESP32 + C3</td><td class="ok">tested</td></tr>
-        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3)</td><td class="ok">tested</td></tr>
-        <tr><td><b>Ethernet W5500</b></td><td>—</td><td class="att">waiting for hardware</td></tr>
-        <tr><td><b>Modbus TCP</b></td><td>P4 and ESP32 as master, 4 slaves in rotation</td><td class="ok">tested</td></tr>
+        <tr><td><b>µLink</b><small>remote I/O over Ethernet</small></td><td>P4, 3 ESP32, C3, S3 with W5500</td><td class="ok">tested</td></tr>
+        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3), W5500 (S3)</td><td class="ok">tested</td></tr>
+        <tr><td><b>Modbus TCP</b></td><td>P4 and ESP32 master, 4 slaves in rotation</td><td class="ok">tested</td></tr>
         <tr><td><b>Modbus RTU</b></td><td>two ESP32 boards, wired</td><td class="ok">tested</td></tr>
         <tr><td><b>Serial and software serial</b></td><td>two ESP32 boards, wired</td><td class="ok">tested</td></tr>
-        <tr><td><b>Interrupts and fast counters</b></td><td>P4</td><td class="ok">tested</td></tr>
+        <tr><td><b>WiFi</b><small>the board's own network</small></td><td>ESP32-S3</td><td class="ok">tested</td></tr>
+        <tr><td><b>Interrupts and fast counters</b></td><td>P4 and ESP32</td><td class="ok">tested</td></tr>
+        <tr><td><b>Digital inputs and outputs</b></td><td>ESP32</td><td class="ok">tested</td></tr>
+        <tr><td><b>Shift register I/O</b></td><td>74HC165 and 74HC595 on the 8-relay board</td><td class="ok">tested</td></tr>
         <tr><td><b>Analog inputs</b></td><td>chip ADC and PCF8591</td><td class="ok">tested</td></tr>
+        <tr><td><b>Analog outputs</b></td><td>PCF8591</td><td class="ok">tested</td></tr>
         <tr><td><b>PWM outputs</b></td><td>measured by the counter of another board</td><td class="ok">tested</td></tr>
+        <tr><td><b>RGB LED</b></td><td>WS2812 on ESP32-S3</td><td class="ok">tested</td></tr>
+        <tr><td><b>Passive buzzer</b></td><td>ESP32-S3</td><td class="ok">tested</td></tr>
         <tr><td><b>Clock</b></td><td>DS3231, DS1307</td><td class="ok">tested</td></tr>
         <tr><td><b>EEPROM</b></td><td>24C32</td><td class="ok">tested</td></tr>
         <tr><td><b>SD card</b></td><td>slot of the ESP32 board</td><td class="ok">tested</td></tr>
         <tr><td><b>Infrared</b></td><td>LED and receiver of the ESP32 board</td><td class="ok">tested</td></tr>
+        <tr><td><b>SPI bus, I2C bus, input/output pins</b></td><td>ESP32 and C3</td><td class="ok">tested</td></tr>
         <tr><td><b>Data exposure</b></td><td>ESP32 as PLC</td><td class="ok">tested</td></tr>
         <tr><td><b>Panel screen and touch</b></td><td>JD9365, GT911 on the P4</td><td class="ok">tested</td></tr>
-        <tr><td><b>Digital inputs and outputs</b></td><td>P4, ESP32, C3</td><td class="ok">tested</td></tr>
+        <tr><td><b>wLink</b><small>wireless µLink, over ESP-NOW</small></td><td>8 relays over radio for 6 and a half hours; exchange between two PLCs</td><td class="att">partly tested: range and more than two boards still missing</td></tr>
+        <tr><td><b>WiFi connected to a router</b></td><td>—</td><td class="att">to be tested</td></tr>
         <tr><td><b>CAN</b></td><td>internal loopback only</td><td class="att">to be tested with wires</td></tr>
-        <tr><td><b>LED RGB</b></td><td>—</td><td class="att">to be tested</td></tr>
-        <tr><td><b>Shift register I/O</b></td><td>74HC165, 74HC595</td><td class="att">to be tested</td></tr>
-        <tr><td><b>wLink</b><small>wireless µLink, over ESP-NOW</small></td><td>—</td><td class="att">in development</td></tr>
+        <tr><td><b>Chip DAC, I/O expander, RTD, thermocouple, V/mA channel, power-fail</b></td><td>—</td><td class="att">to be tested</td></tr>
         <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">waiting for hardware</td></tr>
         <tr><td><b>HMI lite</b><small>small screen on the PLC board</small></td><td>ILI9341, XPT2046</td><td class="att">in development</td></tr>
       </tbody></table></div>
-      <p class="small mut" style="margin-top:14px">State of the tests on 25 December 2026. "Tested" means tested on my bench, with these boards: it is not a certification.</p>
+      <p class="small mut" style="margin-top:14px">State of the tests on 28 December 2026. "Tested" means tested on my bench, with these boards: it is not a certification.</p>
     </div>
   </div>
 </div></section>
@@ -120,7 +135,7 @@
   <div class="legal">© 2026 MIAplc™ · software under <a href="licenze.html">GPLv3</a> ·
     MIAplc is an independent project; third-party product names and trademarks belong to their respective owners.
     MIAplc is not a safety device: do not use it for safety functions of machines or plants.
-    Site last updated: 26 December 2026.</div>
+    Site last updated: 28 December 2026.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

@@ -10,7 +10,9 @@ var TX={it:{oggi:'oggi',inizio:'inizio il 26 aprile',vm:'VM del PLC','@fw':'dent
   de:{oggi:'heute',inizio:'Start am 26. April',vm:'SPS-VM','@fw':'in der Firmware','@nonum':'ohne Nummer','@adr':'Architektur festgelegt','@ed1':'erster Ladder-Editor'},
   fr:{oggi:"aujourd'hui",inizio:'début le 26 avril',vm:"VM de l'automate",'@fw':'dans le firmware','@nonum':'sans numéro','@adr':'architecture décidée','@ed1':'premier éditeur ladder'},
   pl:{oggi:'dziś',inizio:'start 26 kwietnia',vm:'VM sterownika','@fw':'w firmware','@nonum':'bez numeru','@adr':'architektura ustalona','@ed1':'pierwszy edytor ladder'},
-  uk:{oggi:'сьогодні',inizio:'початок 26 квітня',vm:'VM ПЛК','@fw':'у прошивці','@nonum':'без номера','@adr':'архітектуру визначено','@ed1':'перший ladder-редактор'}}, TL=TX[LINGUA]||TX.en;
+  uk:{oggi:'сьогодні',inizio:'початок 26 квітня',vm:'VM ПЛК','@fw':'у прошивці','@nonum':'без номера','@adr':'архітектуру визначено','@ed1':'перший ladder-редактор'},
+  zh:{oggi:'今天',inizio:'始于 4 月 26 日',vm:'PLC 虚拟机','@fw':'包含在固件中','@nonum':'无编号','@adr':'架构已确定','@ed1':'第一个梯形图编辑器'},
+  ru:{oggi:'сегодня',inizio:'начало 26 апреля',vm:'VM ПЛК','@fw':'внутри прошивки','@nonum':'без номера','@adr':'архитектура определена','@ed1':'первый ladder-редактор'}}, TL=TX[LINGUA]||TX.en;
 function tv(v){ return v.charAt(0)==='@'?(TL[v]||v):v; }
 // la linea arriva al giorno in cui si guarda la pagina, non a quello dell'ultima pubblicazione
 var T0=Date.UTC(2026,3,1), ADESSO=new Date(), OGGI=Math.max(S.ultimo,Math.floor((Date.UTC(ADESSO.getFullYear(),ADESSO.getMonth(),ADESSO.getDate())-T0)/864e5)), INIZIO=182, NOTE=209;   // giorni dal 1 aprile 2026; 182 = 30 settembre, prima copia datata dell'editor; 209 = 27 ottobre, prime note di versione

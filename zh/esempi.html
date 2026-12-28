@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Example projects — MIAplc</title>
+<meta name="description" content="Ladder example projects for MIAplc to open in the simulator: motor start/stop, traffic light, relay music, Carol of the Bells on the buzzer.">
+<meta property="og:title" content="Example projects — MIAplc">
+<meta property="og:description" content="Ladder example projects for MIAplc to open in the simulator: motor start/stop, traffic light, relay music, Carol of the Bells on the buzzer.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/zh/esempi.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/esempi.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/esempi.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/esempi.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/esempi.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/esempi.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/esempi.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/esempi.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/esempi.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/esempi.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/esempi.html">
+<link rel="canonical" href="https://www.miaplc.it/zh/esempi.html">
+<meta name="theme-color" content="#050c1c">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=c7d6e326">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">为什么</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html" class="on">示例</a><a href="../en/hardware.html">Hardware</a><a href="../en/prestazioni.html">性能</a><a href="versioni.html">更新动态</a><a href="index.html#contatti">联系</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 试用</a><details class="langs"><summary class="lang" title="中文">ZH</summary><div class="langs-list"><a href="../esempi.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/esempi.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/esempi.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/esempi.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/esempi.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/esempi.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/esempi.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../ru/esempi.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">示例</span><h1>示例项目</h1>
+    <p class="lead">现成的程序，打开即可观看运行：从最简单的电机启停，到最大的养鱼场。</p>
+    <p class="mut">它们在浏览器里的模拟器中打开，无需板卡。在模拟器内也可以通过 <b>📂 Open</b> 找到它们。有板卡？下载 <code>.miaplc</code> 文件，在板卡的编辑器中打开即可。</p></div>
+
+
+  <a class="card feature" href="../en/belacqua.html">
+    <img src="../esempi/belacqua/img/hmi-overview.png" alt="Belacqua：显示 20 个养殖池的面板" loading="lazy">
+    <div><div class="meta">完整示例 · PLC + 2 个 µLink 模块 + HMI 面板</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Belacqua：20 个养殖池中的 100 条鲟鱼</h3>
+      <p>一个完整的养殖场，水在闭环中循环流动。PLC 逐池控制溶氧和投喂，在低速足够时让水泵低速运行以节省能源。面板采用工业风格，每个养殖池一个画面。</p>
+      <p class="small mut">这是一个设计示例，尚未在真实设备上测试过。变频水泵、146 条报警；项目、程序、面板、接线和手册均可下载。</p>
+      <p style="margin-top:14px"><span class="btn pri">了解 Belacqua ▶</span></p></div>
+  </a>
+  <a class="card feature" href="../esempi/villa/en.html">
+    <img src="../esempi/villa/anteprima.jpg" alt="楼层打开的 3D 别墅：房间、泳池和温室" loading="lazy">
+    <div><div class="meta">家庭自动化示例 · 1 个控制器 + 10 个模块 + 7 块面板</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">别墅：一台 MIAplc 控制 200 m² 的房子</h3>
+      <p>一座 3D 别墅：滚动页面，从地下室一路走到屋顶，有锅炉、灯光、卷帘、大门、泳池和温室。每块板卡在其工作的位置亮起，最后还可以试用面板画面。</p>
+      <p class="small mut">这是用于展示构想的示意，并非可下载的项目。价格仅供参考。</p>
+      <p style="margin-top:14px"><span class="btn pri">打开 3D 别墅 ▶</span></p></div>
+  </a>
+  <div class="card feature" id="carol">
+    <img src="../assets/img/carol-en.jpg" alt="模拟器中在线运行的 Carol of the Bells：梯形图、蜂鸣器音符和点亮的 LED" loading="lazy">
+    <div><div class="meta">音乐 · 梯形图、DB 和文本 FC · 蜂鸣器和 LED</div>
+      <h3 style="font-size:1.6rem;margin:6px 0 10px">Carol of the Bells：PLC 奏响圣诞乐曲</h3>
+      <p>Mykola Leontovych 创作的圣诞颂歌，由板卡上的蜂鸣器演奏 107 个音符，LED 随每个音符变换颜色。内容样样都有一点：三个梯形图程序段、一个负责旋律的文本函数、一个负责 LED 的文本函数，以及两个数据块 (DB)，其中的速度、八度和亮度可在演奏时修改。</p>
+      <ol><li>点击 <kbd>▶ 在模拟器中打开</kbd>：程序会自动加载、进入 RUN 并转为 Online。</li>
+        <li>打开 <code>DB1 Carol</code>，将 <code>Start</code> 设为 1（点击其实际值）：音乐从你的电脑播放出来，MOCK PLC 框中的 LED 亮起。</li>
+        <li>修改 <code>Tempo</code> 或 <code>Octave</code>，听听有什么不同。结束时 <code>Start</code> 回到 0。</li></ol>
+      <p class="small mut">已在 Waveshare ESP32-S3-Relay-6CH 上试过。针对真实板卡还提供其硬件文件，可在 MiaConfig 中打开。</p>
+      <div class="btns" style="margin-top:14px"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=carol-of-the-bells&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 在模拟器中打开</a><a class="btn" href="../esempi/carol-of-the-bells.miaplc" download>⭳ 程序</a><a class="btn" href="../esempi/esp32-s3-relay-6ch.miadev" download>⭳ 板卡</a></div></div>
+  </div>
+  <p class="note" style="margin-bottom:28px">📘 想从零开始搭建它们？<a href="../en/guida-esempi.html">手册：一步一步搭建示例项目</a>。🔧 在真实板卡上：<a href="../en/guida-hardware.html">使用 MiaConfig 的硬件手册</a>。</p>
+
+  <h3>如何在模拟器中打开示例</h3>
+  <ol class="steps">
+    <li><b>打开</b>点击示例下方的 <kbd>▶ 在模拟器中打开</kbd>（或模拟器内的 <kbd>📂 Open</kbd>）。</li>
+    <li><b>确认</b>如果编辑器询问是否替换项目，请选择“是”。</li>
+    <li><b>下载并运行</b><kbd>Download to cpu</kbd>，确认，然后 <kbd>Run</kbd>。</li>
+    <li><b>在线</b>点击 <kbd>Online</kbd>，在右下角的 MOCK PLC 面板（模拟的 PLC）中接通输入。</li>
+  </ol>
+
+  <div class="ex" style="margin-top:36px">
+    <div class="card">
+      <div class="meta">基础 · 3 个程序段</div>
+      <h3>电机启动/停止</h3>
+      <p>每门自动化课程的第一个程序：自锁电路。Start 启动电机，电机自身的触点使其保持运行，Stop 或热过载继电器（电机保护）使其停止。启动 3 秒后一盏指示灯亮起。</p>
+      <ol><li>点击 <code>I0</code>（Start），再点一次松开：<code>Q0</code> 保持接通。</li>
+        <li>3 秒后 <code>Q1</code> 亮起。</li>
+        <li>点击 <code>I1</code>（Stop）或 <code>I2</code>（过载）：电机停止。</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=motor-start-stop" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 在模拟器中打开</a><a class="btn" href="../esempi/motor-start-stop.miaplc" download>⭳ 下载</a></div>
+    </div>
+    <div class="card">
+      <div class="meta">定时器 · 6 个程序段</div>
+      <h3>红绿灯</h3>
+      <p>三个级联的定时器执行循环：绿灯 5 s、黄灯 2 s、红灯 4 s。红绿灯关闭时黄灯闪烁。程序使用 SM5，这是一个每秒自动通断一次的系统位（1 Hz 时钟）。</p>
+      <ol><li>什么都不操作时：<code>Q1</code> 闪烁。</li>
+        <li>点击 <code>I0</code>（使能）：循环在 <code>Q0</code>、<code>Q1</code>、<code>Q2</code> 上开始。</li>
+        <li>在 Online 模式下，观察 TON 功能框内定时器的计时。</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=traffic-light" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 在模拟器中打开</a><a class="btn" href="../esempi/traffic-light.miaplc" download>⭳ 下载</a></div>
+    </div>
+    <div class="card">
+      <div class="meta">进阶 · FC、DB、比较指令</div>
+      <h3>继电器之歌</h3>
+      <p>继电器奏不出音符，但能打出节奏：在 <code>Q0</code> 和 <code>Q1</code> 上敲出贝多芬《第五交响曲》、《铃儿响叮当》和“Shave and a haircut”。这是一个由函数 (FC)、定时器和比较指令构成的步进顺序控制器。在真实板卡上可以听到继电器的咔嗒声。（注释为意大利语。）</p>
+      <ol><li>Run 之后音乐自动开始。</li>
+        <li><code>I0</code>：从头重新开始。</li>
+        <li>打开 FC10 查看顺序控制器是如何构成的。</li></ol>
+      <div class="btns"><a class="btn pri" href="../provami/editor/index.html?mock&amp;esempio=canzoncina" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 在模拟器中打开</a><a class="btn" href="../esempi/canzoncina.miaplc" download>⭳ 下载</a></div>
+    </div>
+    <div class="card" style="border-style:dashed">
+      <div class="meta">🚧 即将推出</div>
+      <h3>更多示例</h3>
+      <p>零件计数器（CTU 计数器）。带模拟量液位传感器的水箱 (SCALE)。存放在数据块中、断电后不丢失的配方（保持性 DB）。</p>
+      <p class="mut" style="margin-top:10px">有想推荐的示例？<a href="mailto:info@miaplc.it">给我写信</a>。</p>
+    </div>
+  </div>
+
+  <figure class="shot" style="margin:48px 0 0"><img src="../assets/img/simulatore-en.jpg" alt="MIAplc 模拟器在线视图中的红绿灯程序" loading="lazy">
+    <figcaption>模拟器在线视图中的红绿灯：黄灯阶段，黄灯定时器正在计时。</figcaption></figure>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>一台用于以低预算学习真实自动化的 ESP32 PLC。</p>
+    </div>
+    <div><h4>项目</h4><ul>
+      <li><a href="index.html#perche">为什么选择 MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">示例</a></li><li><a href="../en/belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">手册：搭建示例</a></li><li><a href="../en/guida-hardware.html">手册：硬件</a></li><li><a href="../en/prestazioni.html">性能</a></li><li><a href="provami.html">模拟器</a></li><li><a href="index.html#prossimi-passi">下一步</a></li><li><a href="versioni.html">版本</a></li><li><a href="../en/sostieni.html">支持本项目</a></li></ul></div>
+    <div><h4>信息</h4><ul>
+      <li><a href="../en/licenze.html">许可证</a></li><li><a href="../en/sicurezza.html">安全</a></li><li><a href="../en/privacy.html">隐私与 Cookie</a></li></ul></div>
+    <div><h4>联系方式</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub （代码将于 2027 年初公开）</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · 软件采用 <a href="../en/licenze.html">GPLv3</a> 许可证 ·
+    MIAplc 是一个独立项目；第三方产品名称和商标归其各自所有者所有。
+    MIAplc 不是安全装置：请勿将其用于机器或设备系统的安全功能。
+    网站最后更新： 2026年12月28日.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

@@ -29,7 +29,7 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/wiki.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html" class="on">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/wiki.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="zh/index.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="ru/index.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
 </div></header>
 <main>
 <div class="wrap doc">
@@ -378,7 +378,7 @@ funziona attraverso gli switch ma non attraverso i router, e non sul WiFi.</p>
 <h2 id="scambio">Modbus TCP ed esposizione dati</h2>
 <ul>
   <li><b>Modbus TCP</b> master e slave (porta 502, funzioni 1, 2, 3, 4, 5, 6, 15, 16). Dispositivi e registri si impostano nell'editor; i dati stanno nella DB 1100 «Modbus»,
-    con esito, pronto e richiesta per ogni lettura e scrittura. Il master lavora solo in RUN, lo slave risponde anche in STOP. Modbus RTU su seriale non c'è ancora.</li>
+    con esito, pronto e richiesta per ogni lettura e scrittura. Il master lavora solo in RUN, lo slave risponde anche in STOP. Modbus RTU su seriale c'è ed è provato coi fili tra due schede.</li>
   <li><b>Esposizione dati</b>: un altro programma legge e scrive valori del PLC in JSON (<code>/api/data/exposure</code>), fino a 256 valori per richiesta; si scrivono solo merker e campi di DB scelti.
     Dalla rete serve il login con richieste firmate, come per l'editor.</li>
 </ul>
@@ -659,7 +659,7 @@ Provati su scheda: Ethernet (W5100, LAN8720), Orologio DS3231, Ingressi e Uscite
   <tr><th>Modulo</th><th>A cosa serve, impostazioni</th></tr>
   <tr><td>uLink (I/O remoti)</td><td>Moduli I/O sul cavo Ethernet, con frame propri senza TCP/IP: serve l'Ethernet. «Ruolo» «PLC (comanda i moduli)» con «Moduli» da 1 a 8, oppure «Modulo I/O (comandato da un PLC)». Ogni modulo porta 64 ingressi, 64 uscite e 8 REAL.</td></tr>
   <tr><td>Esposizione dati</td><td>I valori del PLC letti e scritti da un altro programma in rete (<code>/api/data/</code>).</td></tr>
-  <tr><td>Modbus</td><td>Fino a 4. «Tipo» RTU o TCP, «Ruolo» master o slave, «Porta» (default 502), «Indirizzo slave» 1–247. Oggi nel firmware c'è solo Modbus TCP, un master e uno slave al più; i registri del master si impostano nell'editor.</td></tr>
+  <tr><td>Modbus</td><td>Fino a 4. «Tipo» RTU o TCP, «Ruolo» master o slave, «Porta» (default 502), «Indirizzo slave» 1–247. Nel firmware ci sono Modbus TCP e RTU, un master e uno slave al più; i registri del master si impostano nell'editor.</td></tr>
   <tr><td>Pannello HMI</td><td>Solo in modalità sviluppatore: i dati verso il pannello (TCP 5050, grafico veloce UDP 5051), con «Anche via WiFi».</td></tr>
 </table></details>
 <details class="g3"><summary>Bus e dispositivi</summary>
@@ -700,7 +700,7 @@ Provati su scheda: Ethernet (W5100, LAN8720), Orologio DS3231, Ingressi e Uscite
   <li>Touch: bus, indirizzo (GT911 automatico 0x5D o 0x14), scambio e specchiatura degli assi, lettura ogni 30 ms.</li>
 </ul></details>
 <details class="g3"><summary>Non ancora nel firmware</summary>
-<p>Seriale, Seriale software, CAN, LoRa, Modbus RTU, Scheda SD e Memoria FRAM si possono già disegnare, ma la compilazione li lascia fuori con un avviso.</p></details>
+</details>
 </div></details>
 
 <details class="g2" id="mc-controlli"><summary>Controlli: gravi, avvisi, info</summary><div class="g-body">
@@ -1621,7 +1621,7 @@ ma chi ha capito queste basi ci si orienta in fretta.</p>
   <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 26 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 28 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

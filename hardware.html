@@ -29,12 +29,12 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="index.html"><img src="assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
   <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
-  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/hardware.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a></div></details></nav>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Perché</a><a href="wiki.html">Wiki</a><a href="esempi.html">Esempi</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Prestazioni</a><a href="versioni.html">Aggiornamenti</a><a href="index.html#contatti">Contatti</a><a class="cta" href="provami/editor/index.html?mock&amp;esempio=semaforo&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','it')}catch(e){}">▶ Provami</a><details class="langs"><summary class="lang" title="Italiano">IT</summary><div class="langs-list"><a href="en/hardware.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="es/index.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="de/index.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="fr/index.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="pl/index.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="uk/index.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="zh/index.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="ru/index.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
 </div></header>
 <main>
 <section><div class="wrap">
   <div class="sec-h"><span class="tag">Hardware</span><h1>Su cosa provo MIAplc</h1>
-    <p class="lead">Le schede e i moduli che ho sul banco. Quello che è scritto qui è stato caricato, collegato e provato da me, non letto su una scheda tecnica.</p>
+    <p class="lead">Le schede e i moduli che ho sul banco. Lo stato dice che cosa è già provato da me sul banco, non letto su una scheda tecnica.</p>
     <p class="mut">A sinistra le schede, con quante ne ho e a cosa servono. A destra i moduli, con lo stato della prova.</p></div>
 
   <div class="hw">
@@ -60,39 +60,54 @@
       </div>
 
       <div class="card hw-s">
-        <div class="meta">Di scorta · 2 schede</div>
-        <h3>ESP32-S3 ed ESP32-WROVER</h3>
-        <p>L'S3 entra quando serve un piedino che le schede ESP32 non portano fuori. Il WROVER aspetta un modulo Ethernet che funzioni: i LAN8720 arrivati erano difettosi.</p>
+        <div class="meta">PLC, moduli e HMI lite · 2 schede</div>
+        <h3>ESP32-S3</h3>
+        <p>Una con 6 relè, RS485, buzzer e LED RGB a bordo: fa da PLC con la propria rete WiFi. Una con schermo da 2,8" per HMI lite. Su una S3 provo anche il modulo Ethernet W5500 e il ponte radio wLink.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Modulo I/O via radio · 1 scheda</div>
+        <h3>ESP32 con 8 relè e 8 ingressi</h3>
+        <p>Senza Ethernet. Relè e ingressi passano da registri a scorrimento, più una RS485. Lavora come modulo I/O via radio (wLink) o come PLC con la propria rete WiFi.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Di scorta · 1 scheda</div>
+        <h3>ESP32-WROVER</h3>
+        <p>Aspetta un modulo Ethernet che funzioni: i LAN8720 arrivati erano difettosi.</p>
       </div>
     </div>
 
     <div>
       <h2>Moduli</h2>
       <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>Modulo</th><th>Provato con</th><th>Stato</th></tr></thead><tbody>
-        <tr><td><b>µLink</b><small>I/O remoti su Ethernet</small></td><td>P4 + 3 ESP32 + C3</td><td class="ok">provato</td></tr>
-        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3)</td><td class="ok">provato</td></tr>
-        <tr><td><b>Ethernet W5500</b></td><td>—</td><td class="att">aspetta l'hardware</td></tr>
+        <tr><td><b>µLink</b><small>I/O remoti su Ethernet</small></td><td>P4, 3 ESP32, C3, S3 con W5500</td><td class="ok">provato</td></tr>
+        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3), W5500 (S3)</td><td class="ok">provato</td></tr>
         <tr><td><b>Modbus TCP</b></td><td>P4 ed ESP32 master, 4 slave a rotazione</td><td class="ok">provato</td></tr>
         <tr><td><b>Modbus RTU</b></td><td>due schede ESP32, coi fili</td><td class="ok">provato</td></tr>
         <tr><td><b>Seriale e seriale software</b></td><td>due schede ESP32, coi fili</td><td class="ok">provato</td></tr>
-        <tr><td><b>Interrupt e contatori veloci</b></td><td>P4</td><td class="ok">provato</td></tr>
+        <tr><td><b>WiFi</b><small>rete propria della scheda</small></td><td>ESP32-S3</td><td class="ok">provato</td></tr>
+        <tr><td><b>Interrupt e contatori veloci</b></td><td>P4 ed ESP32</td><td class="ok">provato</td></tr>
+        <tr><td><b>Ingressi e uscite digitali</b></td><td>ESP32</td><td class="ok">provato</td></tr>
+        <tr><td><b>I/O su shift register</b></td><td>74HC165 e 74HC595 sulla scheda a 8 relè</td><td class="ok">provato</td></tr>
         <tr><td><b>Ingressi analogici</b></td><td>ADC del chip e PCF8591</td><td class="ok">provato</td></tr>
+        <tr><td><b>Uscite analogiche</b></td><td>PCF8591</td><td class="ok">provato</td></tr>
         <tr><td><b>Uscite PWM</b></td><td>misurate dal contatore di un'altra scheda</td><td class="ok">provato</td></tr>
+        <tr><td><b>LED RGB</b></td><td>WS2812 su ESP32-S3</td><td class="ok">provato</td></tr>
+        <tr><td><b>Buzzer passivo</b></td><td>ESP32-S3</td><td class="ok">provato</td></tr>
         <tr><td><b>Orologio</b></td><td>DS3231, DS1307</td><td class="ok">provato</td></tr>
         <tr><td><b>EEPROM</b></td><td>24C32</td><td class="ok">provato</td></tr>
         <tr><td><b>Scheda SD</b></td><td>slot della scheda ESP32</td><td class="ok">provato</td></tr>
         <tr><td><b>Infrarossi</b></td><td>LED e ricevitore della scheda ESP32</td><td class="ok">provato</td></tr>
+        <tr><td><b>Bus SPI, bus I2C, pin ingresso/uscita</b></td><td>ESP32 e C3</td><td class="ok">provato</td></tr>
         <tr><td><b>Esposizione dati</b></td><td>ESP32 come PLC</td><td class="ok">provato</td></tr>
         <tr><td><b>Schermo e touch del pannello</b></td><td>JD9365, GT911 sul P4</td><td class="ok">provato</td></tr>
-        <tr><td><b>Ingressi e uscite digitali</b></td><td>P4, ESP32, C3</td><td class="ok">provato</td></tr>
+        <tr><td><b>wLink</b><small>µLink senza fili, su ESP-NOW</small></td><td>8 relè via radio per 6 ore e mezza; scambio tra due PLC</td><td class="att">provato in parte: mancano distanza e più di due schede</td></tr>
+        <tr><td><b>WiFi collegato a un router</b></td><td>—</td><td class="att">da provare</td></tr>
         <tr><td><b>CAN</b></td><td>solo anello interno</td><td class="att">da provare coi fili</td></tr>
-        <tr><td><b>LED RGB</b></td><td>—</td><td class="att">da provare</td></tr>
-        <tr><td><b>I/O su shift register</b></td><td>74HC165, 74HC595</td><td class="att">da provare</td></tr>
-        <tr><td><b>wLink</b><small>µLink senza fili, su ESP-NOW</small></td><td>—</td><td class="att">in sviluppo</td></tr>
+        <tr><td><b>DAC del chip, espansore di I/O, RTD, termocoppia, canale V/mA, mancanza tensione</b></td><td>—</td><td class="att">da provare</td></tr>
         <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">aspetta l'hardware</td></tr>
         <tr><td><b>HMI lite</b><small>schermo piccolo sulla scheda del PLC</small></td><td>ILI9341, XPT2046</td><td class="att">in sviluppo</td></tr>
       </tbody></table></div>
-      <p class="small mut" style="margin-top:14px">Stato delle prove al 25 dicembre 2026. «Provato» vuol dire provato sul mio banco, con queste schede: non è una certificazione.</p>
+      <p class="small mut" style="margin-top:14px">Stato delle prove al 28 dicembre 2026. «Provato» vuol dire provato sul mio banco, con queste schede: non è una certificazione.</p>
     </div>
   </div>
 </div></section>
@@ -120,7 +135,7 @@
   <div class="legal">© 2026 MIAplc™ · software sotto <a href="licenze.html">GPLv3</a> ·
     MIAplc è un progetto indipendente; i nomi di prodotti e marchi di terzi citati appartengono ai rispettivi proprietari.
     MIAplc non è un dispositivo di sicurezza: non usarlo per funzioni di sicurezza di macchine o impianti.
-    Ultimo aggiornamento del sito: 26 dicembre 2026.</div>
+    Ultimo aggiornamento del sito: 28 dicembre 2026.</div>
 </div></footer>
 <script src="assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>
