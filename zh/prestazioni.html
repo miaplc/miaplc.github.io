@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>性能 — MIAplc</title>
+<meta name="description" content="在真实电路板上测得的 MIAplc 时间，以及三种设备的估算：酒店、灌溉农田和行李输送带。">
+<meta property="og:title" content="性能 — MIAplc">
+<meta property="og:description" content="在真实电路板上测得的 MIAplc 时间，以及三种设备的估算：酒店、灌溉农田和行李输送带。">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/zh/prestazioni.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/prestazioni.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/prestazioni.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/prestazioni.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/prestazioni.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/prestazioni.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/prestazioni.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/prestazioni.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/prestazioni.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/prestazioni.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/prestazioni.html">
+<link rel="canonical" href="https://www.miaplc.it/zh/prestazioni.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="zh")location.replace("../"+(t==="it"?"":t+"/")+"prestazioni.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">为什么</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">示例</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html" class="on">性能</a><a href="versioni.html">更新动态</a><a href="index.html#contatti">联系</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 试用</a><details class="langs"><summary class="lang" title="中文">CH</summary><div class="langs-list"><a href="../prestazioni.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/prestazioni.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/prestazioni.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/prestazioni.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/prestazioni.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/prestazioni.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/prestazioni.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../ru/prestazioni.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section class="hero" style="padding-bottom:30px"><div class="wrap">
+  <div class="sec-h" style="max-width:860px">
+    <span class="kick">性能</span>
+    <h1><span>几欧元的 PLC</span>有多快？</h1>
+    <p class="lead">不作承诺：时间都是在真实电路板上测得的，再据此为两个具体场合做估算，一家酒店和一片灌溉农田。凡是估算的数字，都会注明。</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><em class="m">实测</em><b>0.79 µs</b><span>ESP32 上一个“触点 → 线圈”梯形图网络</span></div>
+    <div class="stat"><em class="m">实测</em><b>0.92 ms</b><span>1000 个梯形图网络，一个完整扫描周期</span></div>
+    <div class="stat"><em class="m">理论值</em><b>5.4×</b><span>在 P4 上使用机器码、运行大型程序时的提速</span></div>
+    <div class="stat"><em class="m">实测</em><b>~1.1 ms</b><span>带签名的 µLink I/O 模块往返一次，ESP32 PLC</span></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">虚拟机</span><h2>逐个功能看耗时</h2>
+    <p class="mut">梯形图程序会变成<b>字节码</b>，由虚拟机在每个扫描周期执行。P4 是更强的处理器，还能把简单的部分转换成<b>机器码</b>，由 CPU 直接执行。时间越短越快。</p></div>
+  <div class="tblwrap"><table class="cmp perf">
+    <thead><tr><th>功能</th><th>ESP32-WROOM</th><th>ESP32-P4</th></tr></thead>
+    <tbody>
+      <tr><td>一个触点 → 线圈网络</td><td>0.79 µs</td><td>≈ 0.4–0.5 µs</td></tr>
+      <tr><td>一个带加法（ADD）的网络</td><td>1.4 µs</td><td>≈ 0.7–0.9 µs</td></tr>
+      <tr><td>简单机器，约 300 条指令</td><td>0.25 ms</td><td>≈ 0.15 ms</td></tr>
+      <tr><td>1000 个触点 → 线圈网络</td><td>0.92 ms</td><td>≈ 0.5 ms</td></tr>
+      <tr><td>含 101 个函数的程序（14.8 KB）</td><td>1.44 ms <small>仅在关闭 WiFi 时</small></td><td>≈ 0.7–1 ms</td></tr>
+      <tr class="big"><td>大型设备：129 个块，4.3 MB</td><td class="no">放不下</td><td><b class="win">38.9 ms</b> <small>使用机器码<br>仅用虚拟机为 209.7 ms</small></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mut">不带“≈”的数值：在电路板上实测。带“≈”的：估算值，同样的虚拟机下 P4 是 ESP32 的 1.5 到 2.2 倍。机器码在大型程序上才划算；在满是循环和跳转的小程序上，它比虚拟机还慢（实测 168 µs 对 136 µs）：所以在 P4 上它是可选项，而不是必须。</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">程序大小</span><h2>能放下多大的程序</h2>
+    <p class="mut">本页所有内存和空间的数值都是<b>PLC 电路板</b>的：程序、DB 和数据都在那里。I/O 模块不保存程序，电脑只用来编写程序。工作内存是电路板上运行字节码的 RAM；在 ESP32 上它与网络共用，仅 WiFi 就占去不少。</p></div>
+  <div class="cards">
+    <div class="card"><h3>ESP32 PLC 板</h3>
+      <ul class="kvlist">
+        <li><span>工作内存，WiFi + 以太网</span><b>11.4 KB</b></li>
+        <li><span>工作内存，仅以太网</span><b>~39 KB</b></li>
+        <li><span>DB 区</span><b>8 KB</b></li>
+        <li><span>装载存储器（闪存）</span><b>256 KB</b></li>
+      </ul>
+      <p class="small">实际上：<b>11 KB</b> 大约是 1000 个简单的梯形图网络，已经是一套真实的设备。39 KB（ESP32 上的最大值）能放下 100 多个函数的程序：含 Main 和 101 个 FC 的测试占 14.8 KB。</p></div>
+    <div class="card"><h3>ESP32-P4 PLC 板</h3>
+      <ul class="kvlist">
+        <li><span>工作内存（带 PSRAM）</span><b>~7.6 MB</b></li>
+        <li><span>程序代码，最多</span><b>8 MB</b></li>
+        <li><span>DB 区</span><b>2 MB</b></li>
+      </ul>
+      <p class="small"><b>4 MB 有多大？</b>一个简单的网络占十来个字节；真实设备中带比较和功能框的网络占 30–60 字节。一台自动化机器有几百个网络，一条完整的生产线有几千个。测试中的 4.3 MB 相当于<b>数万个网络</b>：是整个车间的规模，而不是一台机器。对手写的程序来说，P4 的内存永远用不完：限制变成了输入和输出。</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">通信</span><h2>一台 PLC 和三个 I/O 模块</h2>
+    <p class="mut">一次真实的测试：一台 ESP32-P4 PLC 和三个 ESP32 模块通过 µLink 连接，每一帧都带签名，编辑器处于 Online（HTTP 和 HTTPS），三个模块的页面都打开。每一轮 PLC 向每个模块发送其全部输出的状态，并收回其全部输入。</p></div>
+  <div class="ulink">
+    <div class="ul-io"><b>I/O 模块 1</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>646 µs</span><i><em></em></i><small>往返</small></div>
+    <div class="ul-io"><b>I/O 模块 2</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>651 µs</span><i><em></em></i><small>往返</small></div>
+    <div class="ul-io"><b>I/O 模块 3</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>669 µs</span><i><em></em></i><small>往返</small></div>
+    <div class="ul-plc"><b>PLC</b><small>ESP32-P4</small></div>
+  </div>
+  <p class="small mut" style="text-align:center;margin-top:6px">对每个模块测得的平均往返时间，帧带签名，每 15 ms 交换一次，编辑器处于 Online 且模块页面打开；无人连接时为 548–571 µs。<br>测于 2026-11-16 · µLink 协议 2，带签名 · ESP32-P4 PLC 和 ESP32 模块，固件 0.3.119 · 每个模块 1 路输入和 2 路输出 · 5 次测试，每次 10 分钟。</p>
+  <div class="stats" style="margin-top:26px">
+    <div class="stat"><em class="m">实测</em><b>0.55–0.67 ms</b><span>每个模块的平均往返时间，带签名</span></div>
+    <div class="stat"><em class="m">实测</em><b>每秒约 67 次</b><span>每个模块的交换次数，每 15 ms 一次</span></div>
+    <div class="stat"><em class="m">实测</em><b>199,691</b><span>五次测试中每个模块的交换次数，没有一次签名错误</span></div>
+    <div class="stat"><em class="m">实测</em><b>≤ 0.025 %</b><span>最高负载下迟到的应答</span></div>
+  </div>
+  <p class="small mut" style="margin-top:14px">丢一帧没有妨碍：每一帧都带完整状态，下一轮就全部恢复正常。测到的最差情况是一轮总线迟了 23 ms。</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">实际应用 · 1</span><h2>酒店：能带多少间客房？</h2>
+    <p class="mut">每间客房：<b>10 个按钮、10 盏灯、空调</b>，带温度探头、阀门和风扇。“客房”函数只写一次，每间客房调用一次；楼层配电箱里一个 64 点 I/O 的 µLink 模块可带 5 间客房。</p>
+    <p class="small mut">三个计算器的读法：拖动滑块，看 PLC 是否应付得来。这些是保守的估算：内存按实际需要的<b>两倍</b>计算，所以数字并不乐观。</p></div>
+  <div class="calc" id="calc-hotel">
+    <div class="calc-in">
+      <label>客房: <b class="n">40</b></label>
+      <input type="range" min="5" max="200" step="5" value="40" aria-label="客房数量">
+      <label class="chk"><input type="checkbox"> PLC 开启 WiFi</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">眨一次眼要 100–400 ms：从按钮到灯亮低于 100 ms，客人察觉不到。到 200 间客房时，ESP32 已经达到 I/O 模块的上限，而 P4 只用了一小部分内存：剩下的空间可用于其他功能（报警、历史记录、配方）。更大的酒店通常分给多台 PLC，每层或每翼一台。</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">实际应用 · 2</span><h2>灌溉：RAM 用完之前能带多少公顷？</h2>
+    <p class="mut">每公顷：<b>2 个分区</b>，各有阀门、浇水时间和土壤湿度阈值，外加一个探头。另有一个固定站：水泵、压力、加药器、污泥处理、搅拌器、化学探头。</p></div>
+  <div class="calc" id="calc-campo">
+    <div class="calc-in">
+      <label>公顷: <b class="n">50</b></label>
+      <input type="range" min="5" max="200" step="5" value="50" aria-label="公顷">
+      <label class="chk"><input type="checkbox" checked> PLC 开启 WiFi</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">农田不着急：半秒一个扫描周期也没问题。这里真正的限制是内存和 I/O 点数，而不是速度。模拟量探头用带模拟量输入的模块读取，或者用 Modbus 传感器。</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">实际应用 · 3</span><h2>行李输送带</h2>
+    <p class="mut">每条输送带：<b>4 个光电开关、电机、行李跟踪</b>（每件行李在哪里）、堵塞和分流器。这里速度很重要：以 2 m/s 的速度，行李在 20 ms 内移动 4 cm，所以每条输送带至少每 20 ms 刷新一次。一个 64 点 I/O 的 µLink 模块可带 15 条输送带。</p></div>
+  <div class="calc" id="calc-nastri">
+    <div class="calc-in">
+      <label>输送带: <b class="n">60</b></label>
+      <input type="range" min="5" max="200" step="5" value="60" aria-label="输送带数量">
+      <label class="chk"><input type="checkbox" checked> P4 使用机器码</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">大型机场不会只用一台 PLC：系统分成若干区域，每个区域有自己的 PLC。一台 ESP32 能带一个小区域，一台 P4 能带整个区域并有余量。这些都是估算：真实的行李系统必须在现场设计并测试。</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">小结</span><h2>每种电路板一行</h2></div>
+  <div class="tblwrap"><table class="cmp" id="tab-limiti">
+    <thead><tr><th>电路板</th><th>酒店：200 间客房</th><th>灌溉：200 公顷</th><th>行李输送带：200 条，20 ms 以内</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small mut" style="margin-top:10px">与计算器相同的估算，内存按两倍计算。“已用内存”是该示例占用 PLC 工作内存的比例。超过 15 个模块时，P4 使用其扩展配置（🚧 开发中）。</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <details class="geek">
+    <summary>🤓 写给好奇的人：测量数据以及我们的算法</summary>
+    <div class="doc" style="display:block;padding:0"><article>
+    <h3>测量数据（真实电路板，固件 0.3.39–0.3.71，2026 年 11 月）</h3>
+    <table>
+      <tr><th>项目</th><th>数值</th><th>位置</th></tr>
+      <tr><td>一个触点 → 线圈网络（3 条虚拟机指令）</td><td>788 ns</td><td>ESP32-WROOM 240 MHz</td></tr>
+      <tr><td>一个对 DB 做加法（ADD）的网络</td><td>1,364–1,460 ns</td><td>ESP32</td></tr>
+      <tr><td>无程序时 PLC 的一个扫描周期（输入、输出、检查）</td><td>~0.13 ms</td><td>ESP32</td></tr>
+      <tr><td>含 101 个函数的测试程序（14.8 KB）</td><td>1.44 ms</td><td>ESP32</td></tr>
+      <tr><td>大型程序（4.3 MB，129 个块）：仅虚拟机 / 使用机器码</td><td>209.7 / 38.9 ms</td><td>ESP32-P4，与解释器的 60 项对比结果一致</td></tr>
+      <tr><td>带循环的小程序：虚拟机 / 机器码</td><td>136 / 168 µs</td><td>ESP32-P4</td></tr>
+      <tr><td>空闲工作内存，WiFi + 以太网</td><td>11,702 字节</td><td>ESP32</td></tr>
+      <tr><td>空闲工作内存</td><td>7,989,150 字节</td><td>带 PSRAM 的 ESP32-P4</td></tr>
+      <tr><td>带签名的 µLink，平均往返（2 个 ESP32 模块）</td><td>1.05–1.11 ms</td><td>ESP32 PLC，周期 5 ms，2026 年 11 月 10 日</td></tr>
+      <tr><td>带签名的 µLink，丢失或迟到的应答（ESP32 模块）</td><td>0.007–0.11 %</td><td>每次测试 10 分钟：单独运行、带 Online 和 Download、带 HTTPS</td></tr>
+      <tr><td>带签名的 µLink，ESP32-C3 / S3 + W5100（SPI）模块</td><td>3.1–3.8 ms</td><td>0.3.92 起使用快速 SPI 驱动；W5100 的周期需 10 ms 或更长</td></tr>
+      <tr><td>带签名的 µLink，平均往返（3 个 ESP32 模块）</td><td>548–669 µs</td><td>P4 PLC，周期 15 ms，固件 0.3.119，2026 年 11 月 16 日</td></tr>
+      <tr><td>带签名的 µLink，迟到的应答（3 个 ESP32 模块）</td><td>0.003–0.025 %</td><td>P4 PLC，5 次测试各 10 分钟：单独运行、Online（HTTP 和 HTTPS）、打开模块页面</td></tr>
+      <tr><td>µLink，8 个模块</td><td>每 5 ms 占用总线约 1.3 ms</td><td>µLink 文档</td></tr>
+      <tr><td>µLink，192 个模块（测试）</td><td>全部发送需 16 ms</td><td>ESP32-P4</td></tr>
+      <tr><td>通过 USB 下载 127 KB（串口线，包括 STOP 和写入闪存）</td><td>~28 s</td><td>ESP32-P4，MiaConfig 自动测量</td></tr>
+      <tr><td>通过以太网 / USB 加载编辑器</td><td>0.7–1.3 s / 33.5 s</td><td>370 KB，18 个文件</td></tr>
+      <tr><td>通过以太网查询状态，PLC 处于 RUN</td><td>31–40 ms</td><td>ESP32 和 P4</td></tr>
+    </table>
+    <p class="small mut">带签名的 µLink（协议 2）：2026 年 11 月 10 日在 Belacqua 的 ESP32 PLC 上用四个模块测得，2026 年 11 月 16 日在 P4 PLC 上用三个模块测得（固件 0.3.119）；8 个和 192 个模块的测量是在加入签名之前做的。</p>
+    <h3>安全的代价（测于 2026 年 11 月 9 日和 10 日）</h3>
+    <table>
+      <tr><th>项目</th><th>数值</th><th>位置</th></tr>
+      <tr><td>HTTPS（TLS 1.2，ECDSA P-256 证书）：一个连接占用的 RAM，最坏情况</td><td>35–40 KB</td><td>不带 PSRAM 的 ESP32</td></tr>
+      <tr><td>HTTPS：新连接的握手</td><td>约 0.7 s（PLC 处于 RUN 时 0.85–0.92 s，每 5 ms 一次带签名 µLink 时 1.07–1.11 s）</td><td>ESP32</td></tr>
+      <tr><td>HTTPS：固件增大</td><td>+119 KB</td><td>ESP32</td></tr>
+      <tr><td>10 次 HTTPS 握手期间的 PLC 周期</td><td>平均 +4 µs，没有超时</td><td>ESP32，运行 Belacqua 程序</td></tr>
+      <tr><td>µLink 报文签名（CMAC），发送 / 接收</td><td>87–102 / 108–127 µs</td><td>ESP32（PLC 和模块），160 MHz</td></tr>
+      <tr><td>µLink 报文签名，发送 / 接收</td><td>55 / 68 µs · 84 / 105 µs · ~27 / ~34 µs</td><td>ESP32-C3 · ESP32-S3 · ESP32-P4</td></tr>
+      <tr><td>PLC ↔ 模块一轮中的签名与校验</td><td>~0.42 ms</td><td>ESP32：占 1.1 ms 往返时间的大部分</td></tr>
+      <tr><td>10 次 HTTPS 握手期间带签名的 µLink</td><td>0.016–0.022 % 的应答丢失，周期没有超时</td><td>ESP32，空闲 RAM 最低降到 32 KB</td></tr>
+      <tr><td>HTTPS 同时进行编辑器 Online 和 Download</td><td>空闲 RAM 最低降到 18–20 KB，周期没有超时</td><td>不带 PSRAM 的 ESP32，测试固件</td></tr>
+    </table>
+    <p class="small mut">TLS 运行在另一个内核上，既不拖慢周期也不拖慢 µLink：限制在于 RAM。11 月 10 日，在一个测试用的 HTTPS 连接、编辑器 Online 和一次 Download 同时进行时，ESP32 PLC 的空闲内存降到 18–20 KB。（那次测试中出现的一次重启与 TLS 无关：是面板与 Download 之间的固件缺陷，已在 0.3.96 中修复。）不带 PSRAM 的 ESP32 在 RUN 状态下大约剩 72 KB：一个 HTTPS 连接会让它只剩 16–20，而浏览器会打开不止一个。因此不带 PSRAM 的电路板使用带登录和签名请求的 HTTP（保证完整性，不加密），并且必须放在隔离的网络中；HTTPS 用在带 PSRAM 的电路板上：P4 面板已经支持，P4 PLC 正在准备中。</p>
+    <h3>我们的算法</h3>
+    <p>对每个示例，我们设想<b>一间</b>客房、<b>一</b>公顷或<b>一条</b>输送带的程序，就像技术人员会写的那样：一个函数只写一次，调用很多次。然后数清它由什么组成，再乘以滑块上的数字。</p>
+    <table>
+      <tr><th>示例</th><th>程序做什么</th><th>每单位时间（ESP32）</th><th>每单位内存（已翻倍）</th></tr>
+      <tr><td>一间酒店客房</td><td>10 个按钮切换 10 盏灯，空调根据温度控制阀门和风扇</td><td>~29 µs</td><td>~0.2 KB 程序 + 48 字节数据</td></tr>
+      <tr><td>一公顷灌溉农田</td><td>两个分区：土壤干燥时按设定时间打开阀门</td><td>~26 µs</td><td>~0.2 KB 程序 + 112 字节数据</td></tr>
+      <tr><td>一条行李输送带</td><td>4 个光电开关、电机、跟踪每件行李的位置、堵塞和分流器</td><td>~34 µs</td><td>~0.1 KB 程序 + 128 字节数据</td></tr>
+    </table>
+    <ul>
+      <li><b>时间</b>：来自上表的测量（简单网络 0.79 µs，加法 1.4 µs）。我们按 P4 比 ESP32 快 1.5 倍计算，这是最保守的估计；使用机器码时，在大型程序上为 5.4 倍（理论值，目前仅限开发者模式）。</li>
+      <li><b>内存</b>：对程序所做的统计已经<b>翻倍</b>，以留出余量。只写一次的函数（1–2 KB）单独计算。</li>
+      <li><b>I/O 模块</b>：一个 µLink 模块有 63 路可用输入和 63 路输出，因此可带 5 间客房或 15 条输送带。PLC 每 5 ms 与模块通信一次；模块很多时一轮会变长（最多占用 60 % 的时间）。</li>
+      <li><b>响应</b>：从按钮到灯亮，最坏情况是两轮 µLink 加一个程序扫描周期。</li>
+      <li><b>P4 超过 15 个模块</b>：扩展配置，🚧 开发中（最多 1000 块 I/O 板）。</li>
+    </ul>
+    <details><summary>所用公式</summary>
+    <pre>扫描周期 = 0.13 ms + N × (网络数 × 0.79 + 功能框数 × 1.4 + 0.3 + 参数数 × 0.25) µs ÷ 速度
+内存     = 固定代码 + N × 每单位字节数      ≤ 工作内存
+数据     = 固定数据 + N × 数据字节数        ≤ DB 区
+周期     = max(5 ms, 模块数 × 每模块时间 ÷ 0.6)</pre></details>
+    <p class="small mut">计算器在网站文件 <code>assets/js/prestazioni.js</code> 中：所有初始数字都在文件开头，并注明了来源。</p>
+    </article></div>
+  </details>
+</div></section>
+
+<script src="../assets/js/prestazioni.js?v=e94877af"></script>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>一台用于以低预算学习真实自动化的 ESP32 PLC。</p>
+    </div>
+    <div><h4>项目</h4><ul>
+      <li><a href="index.html#perche">为什么选择 MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">示例</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">手册：搭建示例</a></li><li><a href="../en/guida-hardware.html">手册：硬件</a></li><li><a href="prestazioni.html">性能</a></li><li><a href="provami.html">模拟器</a></li><li><a href="index.html#prossimi-passi">下一步</a></li><li><a href="versioni.html">版本</a></li><li><a href="sostieni.html">支持本项目</a></li></ul></div>
+    <div><h4>信息</h4><ul>
+      <li><a href="licenze.html">许可证</a></li><li><a href="sicurezza.html">安全</a></li><li><a href="privacy.html">隐私与 Cookie</a></li></ul></div>
+    <div><h4>联系方式</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub （代码将于 2027 年初公开）</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · 软件采用 <a href="licenze.html">GPLv3</a> 许可证 ·
+    MIAplc 是一个独立项目；第三方产品名称和商标归其各自所有者所有。
+    MIAplc 不是安全装置：请勿将其用于机器或设备系统的安全功能。
+    网站最后更新： 2026年12月28日.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belacqua: 100 Störe in 20 Becken — MIAplc-Beispiel</title>
+<meta name="description" content="Vollständiges MIAplc-Beispiel: eine Störzucht mit Kreislaufanlage, mit einer SPS, zwei µLink-Modulen und einem Touchpanel. Projekte, Programm und Handbuch zum Herunterladen.">
+<meta property="og:title" content="Belacqua: 100 Störe in 20 Becken — MIAplc-Beispiel">
+<meta property="og:description" content="Vollständiges MIAplc-Beispiel: eine Störzucht mit Kreislaufanlage, mit einer SPS, zwei µLink-Modulen und einem Touchpanel. Projekte, Programm und Handbuch zum Herunterladen.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/de/belacqua.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/belacqua.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/belacqua.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/belacqua.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/belacqua.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/belacqua.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/belacqua.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/belacqua.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/belacqua.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/belacqua.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/belacqua.html">
+<link rel="canonical" href="https://www.miaplc.it/de/belacqua.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="de")location.replace("../"+(t==="it"?"":t+"/")+"belacqua.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Warum</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html" class="on">Beispiele</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Leistung</a><a href="versioni.html">Neuigkeiten</a><a href="index.html#contatti">Kontakt</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Ausprobieren</a><details class="langs"><summary class="lang" title="Deutsch">DE</summary><div class="langs-list"><a href="../belacqua.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/belacqua.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/belacqua.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../fr/belacqua.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/belacqua.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/belacqua.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../zh/belacqua.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/belacqua.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Vollständiges Beispiel</span><h1>Belacqua: 100 Störe in 20 Becken</h1>
+    <p class="mut">Eine echte Anlage, nicht zwei Lämpchen: eine Kreislaufanlage für Beluga-Störe, gesteuert von einer MIAplc-SPS, zwei µLink-E/A-Modulen an den Beckenreihen und einem 10,1"-Touchpanel. Projekte, Programm, Panel und Handbuch stehen frei zum Herunterladen bereit.</p></div>
+
+  <div class="stats">
+    <div class="stat"><b>20 Becken</b><span>100 Beluga-Störe, 1 t Fisch, 60 m³ Wasser im Kreislauf</span></div>
+    <div class="stat"><b>4 Geräte</b><span>SPS, 2 µLink-E/A-Module und HMI-Panel in einem Ethernet-Netz</span></div>
+    <div class="stat"><b>369 Netzwerke</b><span>Kontaktplan in 13 Funktionen, 30 KB Programm</span></div>
+    <div class="stat"><b>146 · 46</b><span>Alarme und aufgezeichnete Werte auf dem Panel</span></div>
+  </div>
+
+  <div class="btns" style="margin:30px 0 8px">
+    <a class="btn pri" href="../esempi/belacqua/index.html">📘 Vollständiges Handbuch</a>
+    <a class="btn" href="../esempi/belacqua/belacqua-manual.pdf" download>⭳ Handbuch als PDF</a>
+  </div>
+  <p class="note" style="margin-top:14px">Ein Planungsbeispiel, noch nicht an einer echten Anlage erprobt: Die Schaltpläne müssen an die echte Anlage und ihre Vorschriften angepasst werden.</p>
+
+  <figure class="shot" style="margin:40px 0 0"><img src="../esempi/belacqua/img/hmi-overview.png" alt="Belacqua-Panel: Übersicht über die 20 Becken" loading="lazy">
+    <figcaption>Das Panel: die 20 Becken dort, wo sie in der Halle stehen, mit Sauerstoff und Temperatur. Grau heißt, alles ist in Ordnung, Gelb eine Warnung, Rot ein Alarm (blinkend, wenn kritisch). Rechts der Technikraum.</figcaption></figure>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Die Anlage</h2>
+  <p>Beluga-Störe brauchen kühles, sauberes, gut mit Sauerstoff versorgtes Wasser: 16–20 °C, Sauerstoff über 7 mg/l, pH zwischen 7 und 8. Die 20 Becken zu je 3 m³ teilen sich einen Kreislauf: Das Wasser verlässt die Becken, läuft durch Trommelfilter, Biofilter und Pumpensumpf, wird zurückgepumpt, mit UV entkeimt, erwärmt oder gekühlt und fließt in die Becken zurück. Jedes Becken hat eigene Fühler für Sauerstoff und Temperatur, ein Sauerstoffventil, einen Futterautomaten und Schwimmer für Überlauf und Niedrigstand.</p>
+  <ul class="feat">
+    <li>Kreislauf mit 2 Pumpen am Frequenzumrichter, Betrieb und Reserve, Wechsel alle 24 h und sofort bei Störung</li>
+    <li>Pumpendrehzahl nach dem Durchfluss: die kleinste, die ausreicht (die Leistung wächst mit der dritten Potenz der Drehzahl)</li>
+    <li>Sauerstoff Becken für Becken geregelt, Notbelüfter je Reihe</li>
+    <li>pH-Korrektur in Impulsen, Heizen und Kühlen mit breiterem Band in den Stunden des Spitzentarifs</li>
+    <li>8 Mahlzeiten am Tag, ein Fastentag, Portion aus Fischzahl × Gewicht; Mahlzeit entfällt, wenn das Wasser nicht in Ordnung ist</li>
+    <li>Licht, nächtliche Rückspülung, weniger Durchfluss in der Nacht: Energieeinsparung</li>
+    <li>Jeder Aktor in Auto, Hand EIN oder Hand AUS; 26 Anlagenalarme und 6 je Becken</li>
+    <li>Betriebsstunden, Mahlzeiten, Futter und geschätzte Pumpenenergie des Tages</li>
+  </ul>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Das Panel, gestaltet wie die industriellen</h2>
+  <p>Das Panelprojekt folgt ISA-101 für hochwertige HMIs: grauer Hintergrund, Farbe nur, wenn etwas nicht stimmt, Werte als Zeiger auf einer Skala mit dem Normalbereich, Maschinen gefüllt im Betrieb und hohl im Stillstand. Drei Seitenebenen: die Hallenübersicht, die Prozessseiten und eine Seite für jedes Becken.</p>
+  <div class="cards c3" style="margin-top:22px">
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-tank.png" alt="Seite eines Beckens" loading="lazy">
+      <figcaption>Ein Becken: der Alarm in Worten, die Zeichnung, Sauerstoff und Temperatur, 6-Stunden-Trend.</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-process.png" alt="Wasseraufbereitung" loading="lazy">
+      <figcaption>Wasseraufbereitung: der gezeichnete Kreislauf, die Werte und die Betriebsarten der Maschinen.</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-quality.png" alt="Wasserqualität" loading="lazy">
+      <figcaption>Wasserqualität: der Sauerstoff aller Becken auf dem Normalbereich.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">Wie es gemacht ist</span><h2>Drei Programme, eine Anlage</h2>
+    <p class="mut">Belacqua ist mit den drei MIAplc-Programmen gebaut, und jedes hat seine Datei im Projekt-Zip: <b>MiaConfig</b> fasst Anlage und Hardware zusammen, der <b>MIAplc-Editor</b> schreibt das SPS-Programm, der <b>MiaHMI-Editor</b> zeichnet das Panel.</p></div>
+
+  <div class="card feature key">
+    <div><span class="key-n">1 · MiaConfig</span>
+      <h3>Die Anlage und die Hardware</h3>
+      <p>Öffne <code>belacqua.mia</code> („Konfiguration öffnen…“): links die vier Geräte, die SPS mit den zwei µLink-Modulen und darunter das Panel, jedes mit seiner Platine und IP-Adresse. Für jede Platine wählst du, was an ihren Pins hängt und welche Module sie nutzt.</p>
+      <ul class="feat">
+        <li>Schieberegister (32 Eingänge, 32 Ausgänge), 4-20 mA, PWM zu den Frequenzumrichtern</li>
+        <li>Ethernet, µLink mit den 2 Modulen, HMI-Daten für das Panel, Datenfreigabe</li>
+        <li>Erstellt die Firmware jeder Platine</li>
+        <li>„Alles laden…“: Firmware, Programm und Panel auf alle Platinen</li>
+      </ul>
+      <p class="files">Dateien: <code>belacqua.mia</code> und eine <code>.mia</code> im Ordner jedes Geräts</p></div>
+    <img src="../assets/img/mc-belacqua-en.jpg" alt="MiaConfig mit der Belacqua-Konfiguration: SPS, zwei µLink-Module und Panel" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">2 · MIAplc-Editor</span>
+      <h3>Das SPS-Programm</h3>
+      <p>Öffne <code>belacqua_plc_001.miaplc</code> im MIAplc-Editor: 369 Kontaktplan-Netzwerke in 13 Funktionen, eine je Anlagenteil, mit den DBs der Becken und lesbaren Symbolen. Du kannst es auch ohne Platinen im Simulator ausprobieren.</p>
+      <ul class="feat">
+        <li>Uhr und Zeitpläne, Wasserstand, Kreislauf mit den Pumpen am Frequenzumrichter</li>
+        <li>Trommelfilter, Biofilter und UV, Sauerstoff Becken für Becken, pH, Temperatur</li>
+        <li>Fütterung, Becken- und Anlagenalarme, Einstellungen der Becken, Tagesstatistik</li>
+        <li>Jeder Aktor in Auto, Hand EIN oder Hand AUS</li>
+      </ul>
+      <p class="files">Datei: <code>belacqua_plc_001/belacqua_plc_001.miaplc</code></p></div>
+    <img src="../esempi/belacqua/img/plc-editor-oxygen.png" alt="MIAplc-Editor: der Kontaktplan für den Sauerstoff der Becken" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">3 · MiaHMI-Editor</span>
+      <h3>Das Bedienpanel</h3>
+      <p>Öffne <code>belacqua_hmi_010.miahmi</code> im Panel-Editor (Importieren): 29 Seiten, 146 Alarme und 46 aufgezeichnete Werte. Die Variablen kommen über die HMI-Daten von der SPS, mit denselben Namen wie im Programm.</p>
+      <ul class="feat">
+        <li>Hallenübersicht, Prozessseiten, eine Seite je Becken</li>
+        <li>Alarme mit Quittierung, 24-Stunden-Trends, Export auf einen USB-Stick</li>
+        <li>ISA-101-Stil: grau, wenn alles in Ordnung ist, Farbe nur, wenn etwas nicht stimmt</li>
+      </ul>
+      <p class="files">Datei: <code>belacqua_hmi_010/belacqua_hmi_010.miahmi</code></p></div>
+    <img src="../esempi/belacqua/img/hmi-editor.png" alt="MiaHMI-Editor mit dem Belacqua-Projekt" loading="lazy">
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Die Hardware</h2>
+  <div class="cards c3">
+    <div class="card"><h3>PLC</h3><p>ESP32-EVB mit 32 Eingängen und 32 Ausgängen über Schieberegister, 4 analogen Eingängen 4-20 mA, PWM zu den Frequenzumrichtern. µLink-Master, HMI-Daten für das Panel, Datenfreigabe in JSON für andere Programme.</p></div>
+    <div class="card"><h3>µLink-E/A-Module</h3><p>Eines je Reihe, in einem Kasten in der Mitte der 10 Becken: 20 analoge Kanäle (4 interne + 4 ADS1115) für Sauerstoff und Temperatur, Ein- und Ausgänge über Schieberegister. Ein einziges Ethernet-Kabel zurück zum Schaltschrank.</p></div>
+    <div class="card"><h3>HMI-Panel</h3><p>ESP32-P4 mit 10,1"-Touchscreen: 29 Seiten, 146 Alarme, 46 aufgezeichnete Werte (Sauerstoff und Temperatur jedes Beckens), Export auf einen USB-Stick.</p></div>
+  </div>
+  <p style="margin-top:26px">Das Handbuch enthält den Hallenplan mit dem Verlauf des Netzes, dem Schaltschrank und den Modulen, das Netz mit seinen Adressen, den einpoligen Plan des Schaltschranks, die Verdrahtung von Eingängen, Ausgängen, 4-20 mA und Frequenzumrichtern, die E/A-Listen, das Programm, die Alarme, die Einstellungen und die Inbetriebnahme Schritt für Schritt.</p>
+  <div class="btns" style="margin-top:14px"><a class="btn pri" href="../esempi/belacqua/index.html">Handbuch öffnen</a>
+    <a class="btn" href="esempi.html">Alle Beispiele</a></div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Eine SPS auf ESP32, um echte Automatisierung mit kleinem Budget zu lernen.</p>
+    </div>
+    <div><h4>Projekt</h4><ul>
+      <li><a href="index.html#perche">Warum MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Beispiele</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Handbuch: Beispiele erstellen</a></li><li><a href="../en/guida-hardware.html">Handbuch: Hardware</a></li><li><a href="prestazioni.html">Leistung</a></li><li><a href="provami.html">Simulator</a></li><li><a href="index.html#prossimi-passi">Nächste Schritte</a></li><li><a href="versioni.html">Versionen</a></li><li><a href="sostieni.html">Projekt unterstützen</a></li></ul></div>
+    <div><h4>Informationen</h4><ul>
+      <li><a href="licenze.html">Lizenzen</a></li><li><a href="sicurezza.html">Sicherheit</a></li><li><a href="privacy.html">Datenschutz und Cookies</a></li></ul></div>
+    <div><h4>Kontakt</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (Code öffentlich ab Anfang 2027)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · Software unter <a href="licenze.html">GPLv3</a> ·
+    MIAplc ist ein unabhängiges Projekt; Produktnamen und Marken Dritter gehören ihren jeweiligen Inhabern.
+    MIAplc ist kein Sicherheitsgerät: nicht für Sicherheitsfunktionen von Maschinen oder Anlagen verwenden.
+    Website zuletzt aktualisiert: 28. Dezember 2026.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

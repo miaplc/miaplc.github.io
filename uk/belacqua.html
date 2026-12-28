@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belacqua: 100 осетрів у 20 басейнах — приклад MIAplc</title>
+<meta name="description" content="Повний приклад MIAplc: осетрова ферма із замкненим водообміном, з одним ПЛК, двома модулями µLink і сенсорною панеллю. Проєкти, програма і посібник для завантаження.">
+<meta property="og:title" content="Belacqua: 100 осетрів у 20 басейнах — приклад MIAplc">
+<meta property="og:description" content="Повний приклад MIAplc: осетрова ферма із замкненим водообміном, з одним ПЛК, двома модулями µLink і сенсорною панеллю. Проєкти, програма і посібник для завантаження.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/uk/belacqua.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/belacqua.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/belacqua.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/belacqua.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/belacqua.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/belacqua.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/belacqua.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/belacqua.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/belacqua.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/belacqua.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/belacqua.html">
+<link rel="canonical" href="https://www.miaplc.it/uk/belacqua.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="uk")location.replace("../"+(t==="it"?"":t+"/")+"belacqua.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Чому</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html" class="on">Приклади</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">Швидкодія</a><a href="versioni.html">Оновлення</a><a href="index.html#contatti">Контакти</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Спробувати</a><details class="langs"><summary class="lang" title="Українська">UA</summary><div class="langs-list"><a href="../belacqua.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/belacqua.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/belacqua.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/belacqua.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/belacqua.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/belacqua.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../zh/belacqua.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/belacqua.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Повний приклад</span><h1>Belacqua: 100 осетрів у 20 басейнах</h1>
+    <p class="mut">Справжня установка, а не дві лампочки: ферма білуг із замкненим водообміном під керуванням ПЛК MIAplc, з двома модулями вводу-виводу µLink на лініях басейнів і сенсорною панеллю 10,1". Проєкти, програму, панель і посібник можна вільно завантажити.</p></div>
+
+  <div class="stats">
+    <div class="stat"><b>20 басейнів</b><span>100 білуг, 1 т риби, 60 м³ води в обігу</span></div>
+    <div class="stat"><b>4 пристрої</b><span>ПЛК, 2 модулі вводу-виводу µLink і панель HMI в одній мережі Ethernet</span></div>
+    <div class="stat"><b>369 мереж</b><span>ladder у 13 функціях, 30 KB програми</span></div>
+    <div class="stat"><b>146 · 46</b><span>тривог і записуваних значень на панелі</span></div>
+  </div>
+
+  <div class="btns" style="margin:30px 0 8px">
+    <a class="btn pri" href="../esempi/belacqua/index.html">📘 Повний посібник</a>
+    <a class="btn" href="../esempi/belacqua/belacqua-manual.pdf" download>⭳ Посібник у PDF</a>
+  </div>
+  <p class="note" style="margin-top:14px">Це проєктний приклад, ще не перевірений на реальній установці: електричні схеми треба пристосувати до реальної установки та її норм.</p>
+
+  <figure class="shot" style="margin:40px 0 0"><img src="../esempi/belacqua/img/hmi-overview.png" alt="Панель Belacqua: огляд 20 басейнів" loading="lazy">
+    <figcaption>Панель: 20 басейнів там, де вони стоять у цеху, з киснем і температурою. Сірий означає, що все гаразд, бурштиновий попередження, червоний тривогу (блимає, якщо вона критична). Праворуч технічне приміщення.</figcaption></figure>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Установка</h2>
+  <p>Білугам потрібна прохолодна, чиста і добре насичена киснем вода: 16–20 °C, кисень вище 7 мг/л, pH від 7 до 8. 20 басейнів по 3 м³ працюють на одному контурі: вода виходить із басейнів, проходить барабанний фільтр, біофільтр і приямок, перекачується назад, знезаражується ультрафіолетом, підігрівається або охолоджується і повертається в басейни. Кожен басейн має свій датчик кисню і температури, кисневий клапан, автоматичну годівницю та поплавці переливу й низького рівня.</p>
+  <ul class="feat">
+    <li>Циркуляція з 2 насосами на частотних перетворювачах, робочим і резервним, зі зміною кожні 24 год і відразу в разі несправності</li>
+    <li>Швидкість насосів за витратою: найменша з достатніх (потужність зростає як куб швидкості)</li>
+    <li>Кисень регулюється басейн за басейном, аварійний аератор на кожній лінії</li>
+    <li>Корекція pH імпульсами, нагрів і охолодження з ширшою смугою в години пікового тарифу</li>
+    <li>8 годувань на день, один день голодування, порція за кількістю риб × вага; годування пропускається, якщо вода не в нормі</li>
+    <li>Світло, нічне зворотне промивання, менша витрата вночі: економія енергії</li>
+    <li>Кожен виконавчий механізм у режимі Авто, Ручний УВІМК або Ручний ВИМК; 26 тривог установки і 6 на басейн</li>
+    <li>Мотогодини, годування, корм і розрахункова енергія насосів за день</li>
+  </ul>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Панель, спроєктована як промислові</h2>
+  <p>Проєкт панелі дотримується ISA-101 для високоефективних HMI: сіре тло, колір лише коли щось не так, значення у вигляді покажчиків на шкалі з нормальною смугою, машини зафарбовані під час роботи і порожні в зупинці. Три рівні сторінок: огляд цеху, сторінки процесу і по сторінці на кожен басейн.</p>
+  <div class="cards c3" style="margin-top:22px">
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-tank.png" alt="Сторінка басейну" loading="lazy">
+      <figcaption>Басейн: тривога словами, малюнок, кисень і температура, тренд за 6 годин.</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-process.png" alt="Водопідготовка" loading="lazy">
+      <figcaption>Водопідготовка: намальований контур, значення і режими машин.</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-quality.png" alt="Якість води" loading="lazy">
+      <figcaption>Якість води: кисень усіх басейнів на тлі нормальної смуги.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">Як це зроблено</span><h2>Три програми, одна установка</h2>
+    <p class="mut">Belacqua зроблено у трьох програмах MIAplc, і кожна має свій файл у zip-архіві проєктів: <b>MiaConfig</b> збирає установку й обладнання, у <b>редакторі MIAplc</b> пишеться програма ПЛК, у <b>редакторі MiaHMI</b> малюється панель.</p></div>
+
+  <div class="card feature key">
+    <div><span class="key-n">1 · MiaConfig</span>
+      <h3>Установка й обладнання</h3>
+      <p>Відкрийте <code>belacqua.mia</code> («Відкрити конфігурацію…»): ліворуч чотири пристрої, ПЛК із двома модулями µLink і панель під ним, кожен зі своєю платою та IP-адресою. Для кожної плати ви обираєте, що під'єднано до її виводів і які модулі вона використовує.</p>
+      <ul class="feat">
+        <li>Регістри зсуву (32 входи, 32 виходи), 4-20 мА, ШІМ на частотні перетворювачі</li>
+        <li>Ethernet, µLink із 2 модулями, дані HMI для панелі, надання даних</li>
+        <li>Збирає прошивку кожної плати</li>
+        <li>«Завантажити все…»: прошивка, програма і панель на всі плати</li>
+      </ul>
+      <p class="files">Файли: <code>belacqua.mia</code> і по одному <code>.mia</code> у теці кожного пристрою</p></div>
+    <img src="../assets/img/mc-belacqua-en.jpg" alt="MiaConfig із конфігурацією Belacqua: ПЛК, два модулі µLink і панель" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">2 · Редактор MIAplc</span>
+      <h3>Програма ПЛК</h3>
+      <p>Відкрийте <code>belacqua_plc_001.miaplc</code> у редакторі MIAplc: 369 мереж ladder у 13 функціях, по одній на кожну частину установки, з блоками DB басейнів і зрозумілими символами. Її можна спробувати й без плат, у симуляторі.</p>
+      <ul class="feat">
+        <li>Годинник і розклади, рівень води, циркуляція з насосами на частотних перетворювачах</li>
+        <li>Барабанний фільтр, біофільтр і УФ, кисень басейн за басейном, pH, температура</li>
+        <li>Годування, тривоги басейнів і установки, налаштування басейнів, статистика за день</li>
+        <li>Кожен виконавчий механізм у режимі Авто, Ручний УВІМК або Ручний ВИМК</li>
+      </ul>
+      <p class="files">Файл: <code>belacqua_plc_001/belacqua_plc_001.miaplc</code></p></div>
+    <img src="../esempi/belacqua/img/plc-editor-oxygen.png" alt="Редактор MIAplc: ladder кисню в басейнах" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">3 · Редактор MiaHMI</span>
+      <h3>Панель оператора</h3>
+      <p>Відкрийте <code>belacqua_hmi_010.miahmi</code> у редакторі панелі (Імпорт): 29 сторінок, 146 тривог і 46 записуваних значень. Змінні надходять із ПЛК через дані HMI, з тими самими іменами, що в програмі.</p>
+      <ul class="feat">
+        <li>Огляд цеху, сторінки процесу, по сторінці на басейн</li>
+        <li>Тривоги з квитуванням, тренди за 24 години, експорт на USB-накопичувач</li>
+        <li>Стиль ISA-101: сіре, коли все гаразд, колір лише коли щось не так</li>
+      </ul>
+      <p class="files">Файл: <code>belacqua_hmi_010/belacqua_hmi_010.miahmi</code></p></div>
+    <img src="../esempi/belacqua/img/hmi-editor.png" alt="Редактор MiaHMI з проєктом Belacqua" loading="lazy">
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Обладнання</h2>
+  <div class="cards c3">
+    <div class="card"><h3>PLC</h3><p>ESP32-EVB з 32 входами і 32 виходами на регістрах зсуву, 4 аналоговими входами 4-20 мА, ШІМ на частотні перетворювачі. Майстер µLink, дані HMI для панелі, надання даних у JSON для інших програм.</p></div>
+    <div class="card"><h3>Модулі вводу-виводу µLink</h3><p>По одному на лінію, у коробці посередині 10 басейнів: 20 аналогових каналів (4 внутрішні + 4 ADS1115) для кисню і температури, входи та виходи на регістрах зсуву. Один кабель Ethernet назад до шафи.</p></div>
+    <div class="card"><h3>Панель HMI</h3><p>ESP32-P4 із сенсорним екраном 10,1": 29 сторінок, 146 тривог, 46 записуваних значень (кисень і температура кожного басейну), експорт на USB-накопичувач.</p></div>
+  </div>
+  <p style="margin-top:26px">У посібнику є план цеху з трасою мережі, шафою і модулями, мережа з адресами, однолінійна схема шафи керування, під'єднання входів, виходів, 4-20 мА і частотних перетворювачів, списки вводу-виводу, програма, тривоги, налаштування і покрокове введення в експлуатацію.</p>
+  <div class="btns" style="margin-top:14px"><a class="btn pri" href="../esempi/belacqua/index.html">Відкрити посібник</a>
+    <a class="btn" href="esempi.html">Усі приклади</a></div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>ПЛК на ESP32, щоб вивчати справжню автоматику за невеликі гроші.</p>
+    </div>
+    <div><h4>Проєкт</h4><ul>
+      <li><a href="index.html#perche">Чому MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Приклади</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Посібник: створення прикладів</a></li><li><a href="../en/guida-hardware.html">Посібник: апаратна частина</a></li><li><a href="prestazioni.html">Швидкодія</a></li><li><a href="provami.html">Симулятор</a></li><li><a href="index.html#prossimi-passi">Наступні кроки</a></li><li><a href="versioni.html">Версії</a></li><li><a href="sostieni.html">Підтримати проєкт</a></li></ul></div>
+    <div><h4>Інформація</h4><ul>
+      <li><a href="licenze.html">Ліцензії</a></li><li><a href="sicurezza.html">Безпека</a></li><li><a href="privacy.html">Конфіденційність і cookie</a></li></ul></div>
+    <div><h4>Контакти</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (код стане відкритим на початку 2027 р.)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · програмне забезпечення за ліцензією <a href="licenze.html">GPLv3</a> ·
+    MIAplc — незалежний проєкт; назви продуктів і торговельні марки третіх сторін належать їхнім власникам.
+    MIAplc не є пристроєм безпеки: не використовуйте його для функцій безпеки машин або установок.
+    Останнє оновлення сайту: 28 грудня 2026 р.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

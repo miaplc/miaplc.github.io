@@ -1,8 +1,9 @@
-// MiaPLC — calcolatori della pagina Prestazioni (IT/EN).
+// MiaPLC — calcolatori della pagina Prestazioni (italiano, inglese e le altre lingue in ALTRE).
 // Tutti i numeri di partenza sono in DATI qui sotto: misurati sulla scheda dove indicato, il resto è stima.
 (function () {
   "use strict";
-  const EN = document.documentElement.lang === "en";
+  const LINGUA = document.documentElement.lang || "it";
+  const EN = LINGUA !== "it";   // tutte le lingue diverse dall'italiano partono dai testi inglesi
 
   // ── Dati di partenza ────────────────────────────────────────────────
   const DATI = {
@@ -54,7 +55,7 @@
   const OBIETTIVO_MS = 20;
   const MAX = 200;                                         // fondo dei cursori (Denys 11-11-2026: niente numeri esagerati)                                 // a 2 m/s in 20 ms la valigia fa 4 cm
 
-  const fmtN = (n, d = 0) => n.toLocaleString(EN ? "en-GB" : "it-IT", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const fmtN = (n, d = 0) => n.toLocaleString(LINGUA === "it" ? "it-IT" : LINGUA === "en" ? "en-GB" : LINGUA, { maximumFractionDigits: d, minimumFractionDigits: d });
   const ms = us => us >= 1000 ? fmtN(us / 1000, us >= 100000 ? 0 : 1) + " ms" : fmtN(us) + " µs";
   const tondo = n => n >= 10000 ? Math.round(n / 100) * 100 : n;        // niente falsa precisione sui numeri grandi
   const kb = b => b >= 1048576 ? fmtN(b / 1048576, 1) + " MB" : fmtN(b / 1024, 1) + " KB";
@@ -133,6 +134,59 @@
     conv: "nastri", vm: "VM", native: "codice macchina",
     wifiOn: "WiFi acceso", wifiOff: "solo Ethernet",
   };
+  // Altre lingue: partono dai testi inglesi e cambiano le voci qui sotto (28-12-2026)
+  const ALTRE = {
+    es: { T: { cycle: "ciclo del programa", mem: "memoria de trabajo del PLC", data: "datos en los DB del PLC", mods: "módulos µLink", refresh: "todas las habitaciones actualizadas cada",
+        react: "pulsador → luz, en el peor caso", ok: "cabe", over: "demasiado", rooms: "habitaciones", ha: "hectáreas", limitMods: m => `límite de E/S: ${m} módulos`, valves: "válvulas", maxRam: "la RAM se acaba en torno a",
+        testing: "más de 15 módulos: configuración ampliada del P4 (en desarrollo)", dbFull: "área de DB llena", probes: "sondas analógicas (REAL)", probesFull: "valores analógicos (REAL) agotados",
+        slow: "lento para las luces: mejor repartir en más buses o PLC", probeLimit: n => `pero las sondas se acaban en ${n} hectáreas (área REAL)`, roomy: n => `memoria de sobra: mucho más de ${n} hectáreas`,
+        upd: "todas las cintas actualizadas cada", bag: "una maleta a 2 m/s se desplaza", tracking: "seguimiento dentro de 4 cm", tooSlow: "más de 20 ms: mejor dividir en zonas", conv: "cintas", native: "código máquina",
+        wifiOn: "WiFi encendido", wifiOff: "solo Ethernet" },
+      T2: { fits: "cabe", upd: "actualizadas cada", mem: "memoria usada", stops: n => `se detiene en ${n}`, why: { mem: "memoria de trabajo", db: "área de DB", mods: "módulos de E/S", slow: "demasiado lento" }, wifi: "WiFi encendido" } },
+    de: { T: { cycle: "Programmzyklus", mem: "Arbeitsspeicher der SPS", data: "Daten in den DBs der SPS", mods: "µLink-Module", refresh: "alle Zimmer aktualisiert alle",
+        react: "Taster → Licht, im schlechtesten Fall", ok: "passt", over: "zu viel", rooms: "Zimmer", ha: "Hektar", limitMods: m => `E/A-Grenze: ${m} Module`, valves: "Ventile", maxRam: "der RAM ist erschöpft bei etwa",
+        testing: "über 15 Module: erweiterte Konfiguration des P4 (in Entwicklung)", dbFull: "DB-Bereich voll", probes: "analoge Fühler (REAL)", probesFull: "analoge Werte (REAL) erschöpft",
+        slow: "langsam für Licht: besser auf mehrere Busse oder SPS aufteilen", probeLimit: n => `aber die Fühler reichen nur bis ${n} Hektar (REAL-Bereich)`, roomy: n => `reichlich Speicher: weit über ${n} Hektar`,
+        upd: "alle Bänder aktualisiert alle", bag: "ein Koffer bewegt sich bei 2 m/s um", tracking: "Verfolgung innerhalb von 4 cm", tooSlow: "über 20 ms: besser in Zonen aufteilen", conv: "Bänder", native: "Maschinencode",
+        wifiOn: "WLAN an", wifiOff: "nur Ethernet" },
+      T2: { fits: "passt", upd: "aktualisiert alle", mem: "belegter Speicher", stops: n => `endet bei ${n}`, why: { mem: "Arbeitsspeicher", db: "DB-Bereich", mods: "E/A-Module", slow: "zu langsam" }, wifi: "WLAN an" } },
+    fr: { T: { cycle: "cycle du programme", mem: "mémoire de travail de l'automate", data: "données dans les DB de l'automate", mods: "modules µLink", refresh: "toutes les chambres rafraîchies toutes les",
+        react: "bouton → lumière, au pire", ok: "ça tient", over: "trop", rooms: "chambres", ha: "hectares", limitMods: m => `limite d'E/S : ${m} modules`, valves: "vannes", maxRam: "la RAM s'épuise vers",
+        testing: "au-delà de 15 modules : configuration étendue du P4 (en développement)", dbFull: "zone DB pleine", probes: "sondes analogiques (REAL)", probesFull: "valeurs analogiques (REAL) épuisées",
+        slow: "lent pour l'éclairage : mieux vaut répartir sur plusieurs bus ou automates", probeLimit: n => `mais les sondes s'arrêtent à ${n} hectares (zone REAL)`, roomy: n => `mémoire largement suffisante : bien plus de ${n} hectares`,
+        upd: "tous les convoyeurs rafraîchis toutes les", bag: "une valise à 2 m/s se déplace de", tracking: "suivi à 4 cm près", tooSlow: "plus de 20 ms : mieux vaut diviser en zones", conv: "convoyeurs", native: "code machine",
+        wifiOn: "WiFi activé", wifiOff: "Ethernet seul" },
+      T2: { fits: "ça tient", upd: "rafraîchis toutes les", mem: "mémoire utilisée", stops: n => `s'arrête à ${n}`, why: { mem: "mémoire de travail", db: "zone des DB", mods: "modules d'E/S", slow: "trop lent" }, wifi: "WiFi activé" } },
+    pl: { T: { cycle: "cykl programu", mem: "pamięć robocza PLC", data: "dane w DB sterownika", mods: "moduły µLink", refresh: "wszystkie pokoje odświeżane co",
+        react: "przycisk → światło, w najgorszym razie", ok: "mieści się", over: "za dużo", rooms: "pokoi", ha: "hektarów", limitMods: m => `limit we/wy: ${m} modułów`, valves: "zawory", maxRam: "RAM kończy się przy około",
+        testing: "powyżej 15 modułów: rozszerzona konfiguracja P4 (w rozwoju)", dbFull: "obszar DB pełny", probes: "sondy analogowe (REAL)", probesFull: "wartości analogowe (REAL) wyczerpane",
+        slow: "wolno jak na światła: lepiej podzielić na więcej magistral lub PLC", probeLimit: n => `ale sondy kończą się na ${n} hektarach (obszar REAL)`, roomy: n => `pamięci pod dostatkiem: znacznie ponad ${n} hektarów`,
+        upd: "wszystkie taśmy odświeżane co", bag: "walizka przy 2 m/s przesuwa się o", tracking: "śledzenie z dokładnością do 4 cm", tooSlow: "ponad 20 ms: lepiej podzielić na strefy", conv: "taśm", native: "kod maszynowy",
+        wifiOn: "WiFi włączone", wifiOff: "tylko Ethernet" },
+      T2: { fits: "mieści się", upd: "odświeżane co", mem: "zajęta pamięć", stops: n => `kończy się na ${n}`, why: { mem: "pamięć robocza", db: "obszar DB", mods: "moduły we/wy", slow: "za wolno" }, wifi: "WiFi włączone" } },
+    uk: { T: { cycle: "цикл програми", mem: "робоча пам'ять ПЛК", data: "дані в DB ПЛК", mods: "модулі µLink", refresh: "усі кімнати оновлюються кожні",
+        react: "кнопка → світло, у найгіршому разі", ok: "вміщується", over: "забагато", rooms: "кімнат", ha: "гектарів", limitMods: m => `межа вводу-виводу: ${m} модулів`, valves: "клапани", maxRam: "RAM закінчується приблизно на",
+        testing: "понад 15 модулів: розширена конфігурація P4 (у розробці)", dbFull: "область DB заповнена", probes: "аналогові датчики (REAL)", probesFull: "аналогові значення (REAL) вичерпано",
+        slow: "повільно для світла: краще розділити на кілька шин або ПЛК", probeLimit: n => `але датчики закінчуються на ${n} гектарах (область REAL)`, roomy: n => `пам'яті вдосталь: значно більше ніж ${n} гектарів`,
+        upd: "усі конвеєри оновлюються кожні", bag: "валіза на 2 м/с зміщується на", tracking: "відстеження в межах 4 см", tooSlow: "понад 20 мс: краще поділити на зони", conv: "конвеєрів", native: "машинний код",
+        wifiOn: "WiFi увімкнено", wifiOff: "лише Ethernet" },
+      T2: { fits: "вміщується", upd: "оновлюються кожні", mem: "використано пам'яті", stops: n => `зупиняється на ${n}`, why: { mem: "робоча пам'ять", db: "область DB", mods: "модулі вводу-виводу", slow: "надто повільно" }, wifi: "WiFi увімкнено" } },
+    zh: { T: { cycle: "程序周期", mem: "PLC 的工作内存", data: "PLC 中 DB 的数据", mods: "µLink 模块", refresh: "所有房间刷新一次需",
+        react: "按钮 → 灯，最坏情况", ok: "放得下", over: "太多", rooms: "个房间", ha: "公顷", limitMods: m => `I/O 上限：${m} 个模块`, valves: "阀门", maxRam: "RAM 大约用尽于",
+        testing: "超过 15 个模块：P4 的扩展配置（开发中）", dbFull: "DB 区已满", probes: "模拟量探头（REAL）", probesFull: "模拟量值（REAL）已用完",
+        slow: "对灯光来说偏慢：最好分到多条总线或多台 PLC", probeLimit: n => `但探头在 ${n} 公顷处用完（REAL 区）`, roomy: n => `内存绰绰有余：远超 ${n} 公顷`,
+        upd: "所有输送带刷新一次需", bag: "行李以 2 m/s 移动了", tracking: "跟踪误差在 4 cm 以内", tooSlow: "超过 20 ms：最好分区", conv: "条输送带", native: "机器码",
+        wifiOn: "WiFi 开启", wifiOff: "仅以太网" },
+      T2: { fits: "放得下", upd: "刷新一次需", mem: "已用内存", stops: n => `止于 ${n}`, why: { mem: "工作内存", db: "DB 区", mods: "I/O 模块", slow: "太慢" }, wifi: "WiFi 开启" } },
+    ru: { T: { cycle: "цикл программы", mem: "рабочая память ПЛК", data: "данные в DB ПЛК", mods: "модули µLink", refresh: "все комнаты обновляются каждые",
+        react: "кнопка → свет, в худшем случае", ok: "помещается", over: "слишком много", rooms: "комнат", ha: "гектаров", limitMods: m => `предел ввода-вывода: ${m} модулей`, valves: "клапаны", maxRam: "RAM заканчивается примерно на",
+        testing: "более 15 модулей: расширенная конфигурация P4 (в разработке)", dbFull: "область DB заполнена", probes: "аналоговые датчики (REAL)", probesFull: "аналоговые значения (REAL) исчерпаны",
+        slow: "медленно для света: лучше разделить на несколько шин или ПЛК", probeLimit: n => `но датчики заканчиваются на ${n} гектарах (область REAL)`, roomy: n => `памяти с запасом: намного больше ${n} гектаров`,
+        upd: "все конвейеры обновляются каждые", bag: "чемодан на 2 м/с смещается на", tracking: "отслеживание в пределах 4 см", tooSlow: "более 20 мс: лучше разделить на зоны", conv: "конвейеров", native: "машинный код",
+        wifiOn: "WiFi включён", wifiOff: "только Ethernet" },
+      T2: { fits: "помещается", upd: "обновляются каждые", mem: "занято памяти", stops: n => `останавливается на ${n}`, why: { mem: "рабочая память", db: "область DB", mods: "модули ввода-вывода", slow: "слишком медленно" }, wifi: "WiFi включён" } },
+  };
+  if (ALTRE[LINGUA]) Object.assign(T, ALTRE[LINGUA].T);
 
   // «usato / totale» con la percentuale accanto
   function quota(a, b, f) {
@@ -219,6 +273,7 @@
   // Tabella riassuntiva: 200 stanze, 200 ettari, 200 nastri per scheda; se non ci stanno, fin dove si arriva e perché
   const T2 = EN ? { fits: "fits", upd: "refreshed every", mem: "memory used", stops: n => `stops at ${n}`, why: { mem: "work memory", db: "DB area", mods: "I/O modules", slow: "too slow" }, wifi: "WiFi on" }
                : { fits: "ci sta", upd: "aggiornati ogni", mem: "memoria usata", stops: n => `si ferma a ${n}`, why: { mem: "memoria di lavoro", db: "area dei DB", mods: "moduli I/O", slow: "troppo lento" }, wifi: "WiFi acceso" };
+  if (ALTRE[LINGUA]) Object.assign(T2, ALTRE[LINGUA].T2);
   function cella(prova) {
     let ok = 0, perche = "";
     for (let n = 5; n <= MAX; n += 5) { const p = prova(n); if (p.no) { perche = p.no; break; } ok = n; }

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performances — MIAplc</title>
+<meta name="description" content="Les temps mesurés de MIAplc sur des cartes réelles et les calculs pour trois installations : un hôtel, un champ irrigué et des convoyeurs à bagages.">
+<meta property="og:title" content="Performances — MIAplc">
+<meta property="og:description" content="Les temps mesurés de MIAplc sur des cartes réelles et les calculs pour trois installations : un hôtel, un champ irrigué et des convoyeurs à bagages.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/fr/prestazioni.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/prestazioni.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/prestazioni.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/prestazioni.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/prestazioni.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/prestazioni.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/prestazioni.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/prestazioni.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/prestazioni.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/prestazioni.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/prestazioni.html">
+<link rel="canonical" href="https://www.miaplc.it/fr/prestazioni.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="fr")location.replace("../"+(t==="it"?"":t+"/")+"prestazioni.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Pourquoi</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">Exemples</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html" class="on">Performances</a><a href="versioni.html">Nouveautés</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Essayer</a><details class="langs"><summary class="lang" title="Français">FR</summary><div class="langs-list"><a href="../prestazioni.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/prestazioni.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/prestazioni.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/prestazioni.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../pl/prestazioni.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/prestazioni.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../zh/prestazioni.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/prestazioni.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section class="hero" style="padding-bottom:30px"><div class="wrap">
+  <div class="sec-h" style="max-width:860px">
+    <span class="kick">Performances</span>
+    <h1>Quelle vitesse pour <span>un automate qui coûte quelques euros ?</span></h1>
+    <p class="lead">Pas de promesses : des temps mesurés sur des cartes réelles, et à partir de là les calculs pour deux installations concrètes, un hôtel et un champ irrigué. Quand un chiffre est une estimation, c'est écrit.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><em class="m">mesuré</em><b>0,79 µs</b><span>un réseau ladder « contact → bobine » sur ESP32</span></div>
+    <div class="stat"><em class="m">mesuré</em><b>0,92 ms</b><span>1000 réseaux ladder, un cycle complet</span></div>
+    <div class="stat"><em class="m">théorique</em><b>5,4×</b><span>plus rapide sur le P4 avec le code machine, sur un gros programme</span></div>
+    <div class="stat"><em class="m">mesuré</em><b>~1,1 ms</b><span>aller-retour d'un module d'E/S µLink signé, automate ESP32</span></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">La machine virtuelle</span><h2>Combien de temps, fonction par fonction</h2>
+    <p class="mut">Le programme ladder devient du <b>bytecode</b>, que la VM exécute à chaque cycle. Le P4 est un processeur plus puissant et peut aussi transformer les parties simples en <b>code machine</b>, que le processeur exécute directement. Temps plus bas = plus rapide.</p></div>
+  <div class="tblwrap"><table class="cmp perf">
+    <thead><tr><th>Fonction</th><th>ESP32-WROOM</th><th>ESP32-P4</th></tr></thead>
+    <tbody>
+      <tr><td>Un réseau contact → bobine</td><td>0,79 µs</td><td>≈ 0,4–0,5 µs</td></tr>
+      <tr><td>Un réseau avec une addition (ADD)</td><td>1,4 µs</td><td>≈ 0,7–0,9 µs</td></tr>
+      <tr><td>Machine simple, ~300 instructions</td><td>0,25 ms</td><td>≈ 0,15 ms</td></tr>
+      <tr><td>1000 réseaux contact → bobine</td><td>0,92 ms</td><td>≈ 0,5 ms</td></tr>
+      <tr><td>Programme de 101 fonctions (14,8 KB)</td><td>1,44 ms <small>seulement WiFi éteint</small></td><td>≈ 0,7–1 ms</td></tr>
+      <tr class="big"><td>Grande installation : 129 blocs, 4,3 MB</td><td class="no">ne tient pas</td><td><b class="win">38,9 ms</b> <small>avec le code machine<br>209,7 ms avec la VM seule</small></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mut">Valeurs sans « ≈ » : mesurées sur la carte. Avec « ≈ » : estimées, le P4 de 1,5 à 2,2 fois l'ESP32 avec la même VM. Le code machine est payant sur les gros programmes ; sur un petit programme plein de boucles et de sauts, il est plus lent que la VM (168 µs contre 136 µs, mesuré) : c'est pourquoi sur le P4 c'est un choix, pas une obligation.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Taille du programme</span><h2>Combien de programme peut tenir</h2>
+    <p class="mut">Toutes les valeurs de mémoire et d'espace de cette page sont celles <b>de la carte de l'automate</b> : le programme, les DB et les données y résident. Les modules d'E/S ne contiennent pas le programme et le PC ne sert qu'à l'écrire. La mémoire de travail est la RAM de la carte où s'exécute le bytecode ; sur l'ESP32 elle la partage avec le réseau, et le WiFi seul en prend beaucoup.</p></div>
+  <div class="cards">
+    <div class="card"><h3>Carte automate ESP32</h3>
+      <ul class="kvlist">
+        <li><span>mémoire de travail, WiFi + Ethernet</span><b>11,4 KB</b></li>
+        <li><span>mémoire de travail, Ethernet seul</span><b>~39 KB</b></li>
+        <li><span>zone DB</span><b>8 KB</b></li>
+        <li><span>mémoire de chargement (flash)</span><b>256 KB</b></li>
+      </ul>
+      <p class="small">En pratique : <b>11 KB</b>, c'est environ 1000 réseaux ladder simples, déjà une vraie installation. Dans 39 KB (le maximum sur l'ESP32) tient un programme de plus de 100 fonctions : le test avec Main et 101 FC occupe 14,8 KB.</p></div>
+    <div class="card"><h3>Carte automate ESP32-P4</h3>
+      <ul class="kvlist">
+        <li><span>mémoire de travail (avec PSRAM)</span><b>~7,6 MB</b></li>
+        <li><span>code du programme, au maximum</span><b>8 MB</b></li>
+        <li><span>zone DB</span><b>2 MB</b></li>
+      </ul>
+      <p class="small"><b>Que représentent 4 MB ?</b> Un réseau simple occupe une dizaine d'octets ; un réseau d'installation réelle, avec comparaisons et boîtes, 30 à 60 octets. Une machine automatique compte quelques centaines de réseaux ; une ligne de production complète, quelques milliers. Les 4,3 MB du test correspondent à <b>des dizaines de milliers de réseaux</b> : la taille de tout un atelier, pas d'une machine. Pour un programme écrit à la main, la mémoire du P4 ne s'épuise jamais : la limite devient les entrées et les sorties.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">Communication</span><h2>Un automate et trois modules d'E/S</h2>
+    <p class="mut">Un vrai test : un automate ESP32-P4 et trois modules ESP32 sur µLink, chaque trame signée, avec l'éditeur en Online (HTTP et HTTPS) et les pages des trois modules ouvertes. À chaque tour, l'automate envoie à chaque module l'état de toutes ses sorties et reçoit toutes ses entrées.</p></div>
+  <div class="ulink">
+    <div class="ul-io"><b>Module E/S 1</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>646 µs</span><i><em></em></i><small>aller-retour</small></div>
+    <div class="ul-io"><b>Module E/S 2</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>651 µs</span><i><em></em></i><small>aller-retour</small></div>
+    <div class="ul-io"><b>Module E/S 3</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>669 µs</span><i><em></em></i><small>aller-retour</small></div>
+    <div class="ul-plc"><b>PLC</b><small>ESP32-P4</small></div>
+  </div>
+  <p class="small mut" style="text-align:center;margin-top:6px">Aller-retour moyen mesuré pour chaque module, trame signée, échange toutes les 15 ms, avec l'éditeur en Online et les pages des modules ouvertes ; sans personne de connecté, 548–571 µs.<br>Mesuré le 16-11-2026 · protocole µLink 2, signé · automate ESP32-P4 et modules ESP32 avec le firmware 0.3.119 · 1 entrée et 2 sorties par module · 5 tests de 10 minutes.</p>
+  <div class="stats" style="margin-top:26px">
+    <div class="stat"><em class="m">mesuré</em><b>0,55–0,67 ms</b><span>aller-retour moyen, par module, signé</span></div>
+    <div class="stat"><em class="m">mesuré</em><b>~67 par seconde</b><span>échanges par module, un toutes les 15 ms</span></div>
+    <div class="stat"><em class="m">mesuré</em><b>199 691</b><span>échanges par module sur les cinq tests, aucune signature fausse</span></div>
+    <div class="stat"><em class="m">mesuré</em><b>≤ 0,025 %</b><span>réponses arrivées en retard, à la charge la plus forte</span></div>
+  </div>
+  <p class="small mut" style="margin-top:14px">Une trame perdue ne fait pas de mal : chaque trame porte l'état complet, et le tour suivant remet tout en ordre. Le pire point mesuré est un tour de bus en retard de 23 ms.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">En pratique · 1</span><h2>L'hôtel : combien de chambres ?</h2>
+    <p class="mut">Chaque chambre : <b>10 boutons, 10 lumières, climatisation</b> avec sonde de température, vanne et ventilateur. Une fonction « Chambre » écrite une fois et appelée pour chaque chambre ; un module µLink de 64 E/S dans le tableau d'étage dessert 5 chambres.</p>
+    <p class="small mut">Comment lire les trois calculateurs : déplacez le curseur et voyez si l'automate suit. Ce sont des estimations prudentes : pour la mémoire nous comptons <b>le double</b> de ce qui est réellement nécessaire, pour que les chiffres ne soient pas optimistes.</p></div>
+  <div class="calc" id="calc-hotel">
+    <div class="calc-in">
+      <label>Chambres: <b class="n">40</b></label>
+      <input type="range" min="5" max="200" step="5" value="40" aria-label="Nombre de chambres">
+      <label class="chk"><input type="checkbox"> WiFi sur l'automate</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Un clignement d'œil dure 100 à 400 ms : en dessous de 100 ms du bouton à la lumière, aucun client ne remarque rien. Avec 200 chambres, l'ESP32 est déjà à sa limite de modules d'E/S, tandis que le P4 n'utilise qu'une petite partie de sa mémoire : l'espace libre sert à autre chose (alarmes, historiques, recettes). Un hôtel plus grand est en général réparti sur plusieurs automates, un par étage ou par aile.</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">En pratique · 2</span><h2>Irrigation : combien d'hectares avant que la RAM ne s'épuise ?</h2>
+    <p class="mut">Chaque hectare : <b>2 secteurs</b> avec vanne, durée d'arrosage et seuil d'humidité du sol, plus une sonde. Et une station fixe : pompes, pression, doseurs, traitement des boues, mélangeurs, sondes chimiques.</p></div>
+  <div class="calc" id="calc-campo">
+    <div class="calc-in">
+      <label>Hectares: <b class="n">50</b></label>
+      <input type="range" min="5" max="200" step="5" value="50" aria-label="Hectares">
+      <label class="chk"><input type="checkbox" checked> WiFi sur l'automate</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Un champ n'est pas pressé : même un cycle d'une demi-seconde convient. Ici, les vraies limites sont la mémoire et les points d'E/S, pas la vitesse. Les sondes analogiques se lisent avec des modules à entrées analogiques ou avec des capteurs Modbus.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">En pratique · 3</span><h2>Convoyeurs à bagages</h2>
+    <p class="mut">Chaque convoyeur : <b>4 cellules photoélectriques, moteur, suivi des bagages</b> (où se trouve chaque bagage), bourrages et aiguillages. Ici la vitesse compte : à 2 m/s une valise parcourt 4 cm en 20 ms, nous voulons donc chaque convoyeur rafraîchi au moins toutes les 20 ms. Un module µLink de 64 E/S dessert 15 convoyeurs.</p></div>
+  <div class="calc" id="calc-nastri">
+    <div class="calc-in">
+      <label>Convoyeurs: <b class="n">60</b></label>
+      <input type="range" min="5" max="200" step="5" value="60" aria-label="Nombre de convoyeurs">
+      <label class="chk"><input type="checkbox" checked> P4 avec code machine</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Un grand aéroport n'utilise pas un seul automate : le système est divisé en zones, chacune avec son automate. Un ESP32 gère une petite zone, un P4 une zone entière avec de la marge. Ce sont des estimations : un vrai système de bagages doit être conçu et testé sur place.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Résumé</span><h2>Une ligne par carte</h2></div>
+  <div class="tblwrap"><table class="cmp" id="tab-limiti">
+    <thead><tr><th>Carte</th><th>Hôtel : 200 chambres</th><th>Irrigation : 200 hectares</th><th>Convoyeurs à bagages : 200, en 20 ms</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small mut" style="margin-top:10px">Les mêmes estimations que les calculateurs, avec la mémoire comptée deux fois. « Mémoire utilisée » est la part de la mémoire de travail de l'automate que prend l'exemple. Au-delà de 15 modules, le P4 utilise sa configuration étendue (🚧 en développement).</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <details class="geek">
+    <summary>🤓 Pour les curieux : les mesures et comment nous avons fait les calculs</summary>
+    <div class="doc" style="display:block;padding:0"><article>
+    <h3>Mesures (cartes réelles, firmware 0.3.39–0.3.71, novembre 2026)</h3>
+    <table>
+      <tr><th>Quoi</th><th>Valeur</th><th>Où</th></tr>
+      <tr><td>Un réseau contact → bobine (3 instructions de la VM)</td><td>788 ns</td><td>ESP32-WROOM 240 MHz</td></tr>
+      <tr><td>Un réseau avec une addition (ADD) sur un DB</td><td>1 364–1 460 ns</td><td>ESP32</td></tr>
+      <tr><td>Un cycle de l'automate sans programme (entrées, sorties, contrôles)</td><td>~0,13 ms</td><td>ESP32</td></tr>
+      <tr><td>Programme de test de 101 fonctions (14,8 KB)</td><td>1,44 ms</td><td>ESP32</td></tr>
+      <tr><td>Gros programme (4,3 MB, 129 blocs) : VM seule / avec code machine</td><td>209,7 / 38,9 ms</td><td>ESP32-P4, 60 comparaisons avec l'interpréteur identiques</td></tr>
+      <tr><td>Petit programme avec boucles : VM / code machine</td><td>136 / 168 µs</td><td>ESP32-P4</td></tr>
+      <tr><td>Mémoire de travail libre, WiFi + Ethernet</td><td>11 702 octets</td><td>ESP32</td></tr>
+      <tr><td>Mémoire de travail libre</td><td>7 989 150 octets</td><td>ESP32-P4 avec PSRAM</td></tr>
+      <tr><td>µLink signé, aller-retour moyen (2 modules ESP32)</td><td>1,05–1,11 ms</td><td>automate ESP32, période de 5 ms, 10 novembre 2026</td></tr>
+      <tr><td>µLink signé, réponses perdues ou en retard (modules ESP32)</td><td>0,007–0,11 %</td><td>10 minutes par test : seul, avec Online et Download, avec HTTPS</td></tr>
+      <tr><td>µLink signé, module ESP32-C3 / S3 + W5100 (SPI)</td><td>3,1–3,8 ms</td><td>pilote SPI rapide depuis la 0.3.92 ; pour le W5100, périodes de 10 ms ou plus</td></tr>
+      <tr><td>µLink signé, aller-retour moyen (3 modules ESP32)</td><td>548–669 µs</td><td>automate P4, période de 15 ms, firmware 0.3.119, 16 novembre 2026</td></tr>
+      <tr><td>µLink signé, réponses en retard (3 modules ESP32)</td><td>0,003–0,025 %</td><td>automate P4, 5 tests de 10 minutes : seul, Online HTTP et HTTPS, avec les pages des modules</td></tr>
+      <tr><td>µLink, 8 modules</td><td>~1,3 ms de bus toutes les 5 ms</td><td>documentation µLink</td></tr>
+      <tr><td>µLink, 192 modules (test)</td><td>16 ms pour tout envoyer</td><td>ESP32-P4</td></tr>
+      <tr><td>Téléchargement de 127 KB par USB (câble série, STOP et écriture en flash compris)</td><td>~28 s</td><td>ESP32-P4, mesure automatique de MiaConfig</td></tr>
+      <tr><td>Éditeur par Ethernet / USB</td><td>0,7–1,3 s / 33,5 s</td><td>370 KB, 18 fichiers</td></tr>
+      <tr><td>Demande d'état par Ethernet, automate en RUN</td><td>31–40 ms</td><td>ESP32 et P4</td></tr>
+    </table>
+    <p class="small mut">µLink signé (protocole 2) : mesuré le 10 novembre 2026 sur l'automate ESP32 de Belacqua avec quatre modules et le 16 novembre 2026 sur l'automate P4 avec trois modules (firmware 0.3.119) ; les mesures avec 8 ou 192 modules datent d'avant la signature.</p>
+    <h3>Ce que coûte la sécurité (mesuré les 9 et 10 novembre 2026)</h3>
+    <table>
+      <tr><th>Quoi</th><th>Valeur</th><th>Où</th></tr>
+      <tr><td>HTTPS (TLS 1.2, certificat ECDSA P-256) : RAM d'une connexion, au pire moment</td><td>35–40 KB</td><td>ESP32 sans PSRAM</td></tr>
+      <tr><td>HTTPS : handshake d'une nouvelle connexion</td><td>~0,7 s (0,85–0,92 s avec l'automate en RUN, 1,07–1,11 s avec µLink signé toutes les 5 ms)</td><td>ESP32</td></tr>
+      <tr><td>HTTPS : firmware plus gros</td><td>+119 KB</td><td>ESP32</td></tr>
+      <tr><td>Cycle de l'automate pendant 10 handshakes HTTPS</td><td>+4 µs en moyenne, aucun dépassement</td><td>ESP32, programme Belacqua en RUN</td></tr>
+      <tr><td>Signature d'un message µLink (CMAC), sortant / entrant</td><td>87–102 / 108–127 µs</td><td>ESP32 (automate et modules), 160 MHz</td></tr>
+      <tr><td>Signature d'un message µLink, sortant / entrant</td><td>55 / 68 µs · 84 / 105 µs · ~27 / ~34 µs</td><td>ESP32-C3 · ESP32-S3 · ESP32-P4</td></tr>
+      <tr><td>Signatures et vérifications dans un tour automate ↔ module</td><td>~0,42 ms</td><td>ESP32 : la plus grande part des 1,1 ms d'aller-retour</td></tr>
+      <tr><td>µLink signé pendant 10 handshakes HTTPS</td><td>0,016–0,022 % de réponses perdues, cycle sans dépassement</td><td>ESP32, RAM libre jusqu'à 32 KB</td></tr>
+      <tr><td>HTTPS avec l'éditeur en Online et un Download en même temps</td><td>RAM libre jusqu'à 18–20 KB, aucun dépassement de cycle</td><td>ESP32 sans PSRAM, firmware de test</td></tr>
+    </table>
+    <p class="small mut">TLS tourne sur l'autre cœur et ne ralentit ni le cycle ni µLink : la limite est la RAM. Le 10 novembre, avec une connexion HTTPS de test, l'éditeur en Online et un Download ensemble, l'automate ESP32 est descendu à 18–20 KB libres. (Un redémarrage observé pendant ce test ne dépendait pas de TLS : c'était un défaut du firmware entre le pupitre et le Download, corrigé dans la 0.3.96.) Sur l'ESP32 sans PSRAM, en RUN, il reste environ 72 KB : une connexion HTTPS en laisserait 16 à 20, et le navigateur en ouvre plusieurs. C'est pourquoi les cartes sans PSRAM utilisent HTTP avec connexion et requêtes signées (intégrité, pas de chiffrement) et doivent rester sur un réseau isolé ; HTTPS est sur les cartes avec PSRAM : déjà sur le pupitre P4, en préparation sur l'automate P4.</p>
+    <h3>Comment nous avons fait les calculs</h3>
+    <p>Pour chaque exemple, nous avons imaginé le programme d'<b>une</b> chambre, d'<b>un</b> hectare ou d'<b>un</b> convoyeur, comme l'écrirait un technicien : une fonction écrite une fois et appelée de nombreuses fois. Puis nous avons compté de quoi elle est faite et multiplié par le nombre du curseur.</p>
+    <table>
+      <tr><th>Exemple</th><th>Ce que fait le programme</th><th>Temps par unité (ESP32)</th><th>Mémoire par unité (déjà doublée)</th></tr>
+      <tr><td>Une chambre d'hôtel</td><td>10 boutons commandent 10 lumières, la climatisation pilote vanne et ventilateur selon la température</td><td>~29 µs</td><td>~0,2 KB de programme + 48 octets de données</td></tr>
+      <tr><td>Un hectare irrigué</td><td>deux secteurs : ouvre la vanne pendant la durée réglée quand le sol est sec</td><td>~26 µs</td><td>~0,2 KB de programme + 112 octets de données</td></tr>
+      <tr><td>Un convoyeur à bagages</td><td>4 cellules, moteur, suit où se trouve chaque valise, bourrages et aiguillages</td><td>~34 µs</td><td>~0,1 KB de programme + 128 octets de données</td></tr>
+    </table>
+    <ul>
+      <li><b>Temps</b> : d'après les mesures du tableau ci-dessus (un réseau simple 0,79 µs, une addition 1,4 µs). Nous comptons le P4 1,5 fois plus rapide que l'ESP32, l'estimation la plus prudente ; avec le code machine, sur de gros programmes, 5,4 fois (théorique, aujourd'hui seulement en mode développeur).</li>
+      <li><b>Mémoire</b> : le compte fait sur le programme a été <b>doublé</b>, pour rester du côté sûr. La fonction écrite une fois (1 à 2 KB) est comptée à part.</li>
+      <li><b>Modules d'E/S</b> : un module µLink a 63 entrées et 63 sorties utilisables, il dessert donc 5 chambres ou 15 convoyeurs. L'automate parle aux modules toutes les 5 ms ; avec beaucoup de modules le tour s'allonge (au plus 60 % du temps occupé).</li>
+      <li><b>Réaction</b> : du bouton à la lumière, au pire, deux tours de µLink plus un cycle de programme.</li>
+      <li><b>P4 au-delà de 15 modules</b> : configuration étendue, 🚧 en développement (jusqu'à 1000 cartes d'E/S).</li>
+    </ul>
+    <details><summary>Les formules utilisées</summary>
+    <pre>cycle   = 0,13 ms + N × (réseaux × 0,79 + boîtes × 1,4 + 0,3 + paramètres × 0,25) µs ÷ vitesse
+mémoire = code fixe + N × octets par unité        ≤ mémoire de travail
+données = données fixes + N × octets de données   ≤ zone DB
+période = max(5 ms, modules × temps par module ÷ 0,6)</pre></details>
+    <p class="small mut">Le calculateur se trouve dans le fichier du site <code>assets/js/prestazioni.js</code> : tous les chiffres de départ sont en haut, avec leur source.</p>
+    </article></div>
+  </details>
+</div></section>
+
+<script src="../assets/js/prestazioni.js?v=e94877af"></script>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Un automate sur ESP32 pour apprendre la vraie automatisation à petit budget.</p>
+    </div>
+    <div><h4>Projet</h4><ul>
+      <li><a href="index.html#perche">Pourquoi MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Exemples</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Manuel : créer les exemples</a></li><li><a href="../en/guida-hardware.html">Manuel : matériel</a></li><li><a href="prestazioni.html">Performances</a></li><li><a href="provami.html">Simulateur</a></li><li><a href="index.html#prossimi-passi">Prochaines étapes</a></li><li><a href="versioni.html">Versions</a></li><li><a href="sostieni.html">Soutenir le projet</a></li></ul></div>
+    <div><h4>Informations</h4><ul>
+      <li><a href="licenze.html">Licences</a></li><li><a href="sicurezza.html">Sécurité</a></li><li><a href="privacy.html">Confidentialité et cookies</a></li></ul></div>
+    <div><h4>Contact</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (code public début 2027)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · logiciel sous <a href="licenze.html">GPLv3</a> ·
+    MIAplc est un projet indépendant ; les noms de produits et les marques de tiers appartiennent à leurs propriétaires respectifs.
+    MIAplc n'est pas un dispositif de sécurité : ne l'utilisez pas pour les fonctions de sécurité de machines ou d'installations.
+    Dernière mise à jour du site : 28 décembre 2026.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

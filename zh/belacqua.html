@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belacqua：20 个鱼池里的 100 条鲟鱼 — MIAplc 示例</title>
+<meta name="description" content="完整的 MIAplc 示例：一座循环水鲟鱼养殖场，用一台 PLC、两个 µLink 模块和一块触摸面板。项目、程序和手册可供下载。">
+<meta property="og:title" content="Belacqua：20 个鱼池里的 100 条鲟鱼 — MIAplc 示例">
+<meta property="og:description" content="完整的 MIAplc 示例：一座循环水鲟鱼养殖场，用一台 PLC、两个 µLink 模块和一块触摸面板。项目、程序和手册可供下载。">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/zh/belacqua.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/belacqua.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/belacqua.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/belacqua.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/belacqua.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/belacqua.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/belacqua.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/belacqua.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/belacqua.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/belacqua.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/belacqua.html">
+<link rel="canonical" href="https://www.miaplc.it/zh/belacqua.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="zh")location.replace("../"+(t==="it"?"":t+"/")+"belacqua.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">为什么</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html" class="on">示例</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html">性能</a><a href="versioni.html">更新动态</a><a href="index.html#contatti">联系</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 试用</a><details class="langs"><summary class="lang" title="中文">CH</summary><div class="langs-list"><a href="../belacqua.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/belacqua.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/belacqua.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/belacqua.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/belacqua.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/belacqua.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/belacqua.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../ru/belacqua.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">完整示例</span><h1>Belacqua：20 个鱼池里的 100 条鲟鱼</h1>
+    <p class="mut">一套真正的设备，而不是两只灯泡：一座循环水欧鳇养殖场，由一台 MIAplc PLC、鱼池两条线上的两个 µLink I/O 模块和一块 10.1 英寸触摸面板控制。项目、程序、面板和手册都可以自由下载。</p></div>
+
+  <div class="stats">
+    <div class="stat"><b>20 个鱼池</b><span>100 条欧鳇，1 吨鱼，60 m³ 循环水</span></div>
+    <div class="stat"><b>4 台设备</b><span>PLC、2 个 µLink I/O 模块和 HMI 面板在同一个以太网中</span></div>
+    <div class="stat"><b>369 个网络</b><span>梯形图分为 13 个函数，程序 30 KB</span></div>
+    <div class="stat"><b>146 · 46</b><span>面板上的报警数和记录值数</span></div>
+  </div>
+
+  <div class="btns" style="margin:30px 0 8px">
+    <a class="btn pri" href="../esempi/belacqua/index.html">📘 完整手册</a>
+    <a class="btn" href="../esempi/belacqua/belacqua-manual.pdf" download>⭳ 手册 PDF</a>
+  </div>
+  <p class="note" style="margin-top:14px">这是一个设计示例，尚未在真实设备上验证：电气图必须按实际设备及其规范进行调整。</p>
+
+  <figure class="shot" style="margin:40px 0 0"><img src="../esempi/belacqua/img/hmi-overview.png" alt="Belacqua 面板：20 个鱼池的总览" loading="lazy">
+    <figcaption>面板：20 个鱼池按它们在车间里的位置显示，带溶解氧和温度。灰色表示一切正常，琥珀色表示警告，红色表示报警（严重时闪烁）。右侧是设备间。</figcaption></figure>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>设备</h2>
+  <p>欧鳇需要清凉、干净、溶氧充足的水：16–20 °C，溶解氧高于 7 mg/l，pH 在 7 到 8 之间。20 个 3 m³ 的鱼池共用一个回路：水流出鱼池，经过转鼓过滤器、生物过滤器和集水池，被泵回，经紫外线杀菌，加热或冷却后回到鱼池。每个鱼池都有自己的溶氧和温度探头、氧气阀、自动投饵机，以及溢流和低液位浮球。</p>
+  <ul class="feat">
+    <li>用 2 台变频泵循环，一用一备，每 24 小时轮换，故障时立即切换</li>
+    <li>水泵转速随流量调节：够用的最低转速（功率与转速的三次方成正比）</li>
+    <li>逐池控制溶解氧，每条线配应急增氧机</li>
+    <li>脉冲式 pH 校正，加热和冷却在峰值电价时段使用更宽的控制带</li>
+    <li>每天 8 餐，一天禁食，按鱼数 × 体重计算投喂量；水质不好时跳过该餐</li>
+    <li>灯光、夜间反冲洗、夜间降低流量：节能</li>
+    <li>每个执行器都有自动、手动开、手动关；26 个设备报警，每池 6 个</li>
+    <li>当天的运行小时数、餐数、饲料量和估算的水泵能耗</li>
+  </ul>
+</div></section>
+
+<section><div class="wrap">
+  <h2>按工业面板的方式设计的面板</h2>
+  <p>面板项目遵循高性能 HMI 的 ISA-101：灰色背景，只有出问题时才用颜色，数值显示为带正常范围的刻度上的指针，机器运行时填充、停止时空心。页面分三层：车间总览、工艺页面和每个鱼池一页。</p>
+  <div class="cards c3" style="margin-top:22px">
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-tank.png" alt="单个鱼池的页面" loading="lazy">
+      <figcaption>一个鱼池：用文字写出的报警、示意图、溶解氧和温度、6 小时趋势。</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-process.png" alt="水处理" loading="lazy">
+      <figcaption>水处理：画出的回路、数值和各机器的模式。</figcaption></figure>
+    <figure class="shot" style="margin:0"><img src="../esempi/belacqua/img/hmi-quality.png" alt="水质" loading="lazy">
+      <figcaption>水质：所有鱼池的溶解氧与正常范围的对照。</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">它是怎么做的</span><h2>三个程序，一套设备</h2>
+    <p class="mut">Belacqua 用 MIAplc 的三个程序完成，每个程序在项目压缩包里都有自己的文件：<b>MiaConfig</b> 把设备和硬件组合起来，<b>MIAplc 编辑器</b>用来编写 PLC 程序，<b>MiaHMI 编辑器</b>用来绘制面板。</p></div>
+
+  <div class="card feature key">
+    <div><span class="key-n">1 · MiaConfig</span>
+      <h3>设备和硬件</h3>
+      <p>打开 <code>belacqua.mia</code>（“打开配置…”）：左边是四台设备，PLC 带两个 µLink 模块，下面是面板，各有自己的电路板和 IP 地址。对每块电路板，你选择它的引脚上接了什么、使用哪些模块。</p>
+      <ul class="feat">
+        <li>移位寄存器（32 路输入、32 路输出）、4-20 mA、送往变频器的 PWM</li>
+        <li>以太网、连接 2 个模块的 µLink、给面板的 HMI 数据、数据开放</li>
+        <li>编译每块电路板的固件</li>
+        <li>“全部加载…”：把固件、程序和面板加载到所有电路板</li>
+      </ul>
+      <p class="files">文件：<code>belacqua.mia</code>，以及每个设备文件夹中的一个 <code>.mia</code></p></div>
+    <img src="../assets/img/mc-belacqua-en.jpg" alt="带 Belacqua 配置的 MiaConfig：PLC、两个 µLink 模块和面板" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">2 · MIAplc 编辑器</span>
+      <h3>PLC 程序</h3>
+      <p>在 MIAplc 编辑器中打开 <code>belacqua_plc_001.miaplc</code>：369 个梯形图网络分为 13 个函数，设备的每个部分一个，带鱼池的 DB 和易读的符号。也可以不用电路板，在模拟器里试用。</p>
+      <ul class="feat">
+        <li>时钟和时间表、水位、变频泵循环</li>
+        <li>转鼓过滤器、生物过滤器和紫外线、逐池溶解氧、pH、温度</li>
+        <li>投喂、鱼池和设备报警、鱼池设定、当天统计</li>
+        <li>每个执行器都有自动、手动开、手动关</li>
+      </ul>
+      <p class="files">文件： <code>belacqua_plc_001/belacqua_plc_001.miaplc</code></p></div>
+    <img src="../esempi/belacqua/img/plc-editor-oxygen.png" alt="MIAplc 编辑器：鱼池溶解氧的梯形图" loading="lazy">
+  </div>
+
+  <div class="card feature key">
+    <div><span class="key-n">3 · MiaHMI 编辑器</span>
+      <h3>操作面板</h3>
+      <p>在面板编辑器中打开 <code>belacqua_hmi_010.miahmi</code>（导入）：29 个页面、146 个报警和 46 个记录值。变量通过 HMI 数据来自 PLC，名称与程序中的相同。</p>
+      <ul class="feat">
+        <li>车间总览、工艺页面、每个鱼池一页</li>
+        <li>带确认的报警、24 小时趋势、导出到 U 盘</li>
+        <li>ISA-101 风格：一切正常时是灰色，只有出问题时才用颜色</li>
+      </ul>
+      <p class="files">文件： <code>belacqua_hmi_010/belacqua_hmi_010.miahmi</code></p></div>
+    <img src="../esempi/belacqua/img/hmi-editor.png" alt="带 Belacqua 项目的 MiaHMI 编辑器" loading="lazy">
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>硬件</h2>
+  <div class="cards c3">
+    <div class="card"><h3>PLC</h3><p>ESP32-EVB，通过移位寄存器提供 32 路输入和 32 路输出，4 路 4-20 mA 模拟量输入，送往变频器的 PWM。µLink 主站、给面板的 HMI 数据、以 JSON 向其他程序开放数据。</p></div>
+    <div class="card"><h3>µLink I/O 模块</h3><p>每条线一个，装在 10 个鱼池中间的盒子里：20 个模拟量通道（4 个内部 + 4 个 ADS1115）用于溶解氧和温度，输入和输出通过移位寄存器。只用一根以太网线回到电柜。</p></div>
+    <div class="card"><h3>HMI 面板</h3><p>带 10.1 英寸触摸屏的 ESP32-P4：29 个页面、146 个报警、46 个记录值（每个鱼池的溶解氧和温度），导出到 U 盘。</p></div>
+  </div>
+  <p style="margin-top:26px">手册中有车间平面图及网络走线、电柜和模块，带地址的网络，控制柜的单线图，输入、输出、4-20 mA 和变频器的接线，I/O 清单，程序，报警，设定以及逐步的调试过程。</p>
+  <div class="btns" style="margin-top:14px"><a class="btn pri" href="../esempi/belacqua/index.html">打开手册</a>
+    <a class="btn" href="esempi.html">全部示例</a></div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>一台用于以低预算学习真实自动化的 ESP32 PLC。</p>
+    </div>
+    <div><h4>项目</h4><ul>
+      <li><a href="index.html#perche">为什么选择 MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">示例</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">手册：搭建示例</a></li><li><a href="../en/guida-hardware.html">手册：硬件</a></li><li><a href="prestazioni.html">性能</a></li><li><a href="provami.html">模拟器</a></li><li><a href="index.html#prossimi-passi">下一步</a></li><li><a href="versioni.html">版本</a></li><li><a href="sostieni.html">支持本项目</a></li></ul></div>
+    <div><h4>信息</h4><ul>
+      <li><a href="licenze.html">许可证</a></li><li><a href="sicurezza.html">安全</a></li><li><a href="privacy.html">隐私与 Cookie</a></li></ul></div>
+    <div><h4>联系方式</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub （代码将于 2027 年初公开）</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · 软件采用 <a href="licenze.html">GPLv3</a> 许可证 ·
+    MIAplc 是一个独立项目；第三方产品名称和商标归其各自所有者所有。
+    MIAplc 不是安全装置：请勿将其用于机器或设备系统的安全功能。
+    网站最后更新： 2026年12月28日.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

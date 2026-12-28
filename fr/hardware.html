@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware : cartes et modules testés — MIAplc</title>
+<meta name="description" content="Les cartes et les modules avec lesquels MIAplc est testé sur le banc, avec l'état de chaque test.">
+<meta property="og:title" content="Hardware : cartes et modules testés — MIAplc">
+<meta property="og:description" content="Les cartes et les modules avec lesquels MIAplc est testé sur le banc, avec l'état de chaque test.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/fr/hardware.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/hardware.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/hardware.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/hardware.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/hardware.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/hardware.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/hardware.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/hardware.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/hardware.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/hardware.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/hardware.html">
+<link rel="canonical" href="https://www.miaplc.it/fr/hardware.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="fr")location.replace("../"+(t==="it"?"":t+"/")+"hardware.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Pourquoi</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">Exemples</a><a href="gallery.html">Gallery</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">Performances</a><a href="versioni.html">Nouveautés</a><a href="index.html#contatti">Contact</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Essayer</a><details class="langs"><summary class="lang" title="Français">FR</summary><div class="langs-list"><a href="../hardware.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/hardware.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/hardware.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/hardware.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../pl/hardware.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/hardware.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../zh/hardware.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/hardware.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Hardware</span><h1>Sur quoi je teste MIAplc</h1>
+    <p class="lead">Les cartes et les modules que j'ai sur mon banc. L'état dit ce que j'ai déjà testé sur le banc, pas ce qu'on lit dans une fiche technique.</p>
+    <p class="mut">À gauche les cartes, avec leur nombre et leur usage. À droite les modules, avec l'état du test.</p></div>
+
+  <div class="hw">
+    <div>
+      <h2>Cartes</h2>
+
+      <div class="card hw-s">
+        <div class="meta">Automate et pupitre · 1 carte</div>
+        <h3>ESP32-P4 avec Ethernet</h3>
+        <p>Carte avec ESP32-P4, Ethernet et écran tactile de 10,1". Je n'en ai qu'une et elle fait deux métiers, à tour de rôle : automate du banc (programme, µLink, Modbus TCP, interruptions et compteurs) ou pupitre MIAhmi, avec l'écran JD9365 et le tactile GT911.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Modules d'E/S µLink et automate · 3 cartes</div>
+        <h3>ESP32 avec Ethernet et relais</h3>
+        <p>ESP32 avec Ethernet, deux relais, CAN, carte SD et infrarouge déjà à bord. Elles servent de modules d'E/S du P4 et, à tour de rôle, d'automate.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">La plus petite carte · 1 carte</div>
+        <h3>ESP32-C3 compacte avec W5100</h3>
+        <p>Le cas limite : peu de mémoire, Ethernet sur SPI. Elle montre jusqu'où MIAplc tient encore debout. Pour l'étude et le loisir seulement.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Automate, modules et HMI lite · 2 cartes</div>
+        <h3>ESP32-S3</h3>
+        <p>Une avec 6 relais, RS485, buzzer et LED RGB à bord : elle sert d'automate avec son propre réseau WiFi. Une avec écran de 2,8" pour HMI lite. Sur une S3 je teste aussi le module Ethernet W5500 et le pont radio wLink.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">Module d'E/S par radio · 1 carte</div>
+        <h3>ESP32 avec 8 relais et 8 entrées</h3>
+        <p>Sans Ethernet. Relais et entrées passent par des registres à décalage, plus une RS485. Elle travaille comme module d'E/S par radio (wLink) ou comme automate avec son propre réseau WiFi.</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">En réserve · 1 carte</div>
+        <h3>ESP32-WROVER</h3>
+        <p>Elle attend un module Ethernet qui fonctionne : les LAN8720 reçus étaient défectueux.</p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Modules</h2>
+      <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>Module</th><th>Testé avec</th><th>État</th></tr></thead><tbody>
+        <tr><td><b>µLink</b><small>E/S déportées sur Ethernet</small></td><td>P4, 3 ESP32, C3, S3 avec W5500</td><td class="ok">testé</td></tr>
+        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3), W5500 (S3)</td><td class="ok">testé</td></tr>
+        <tr><td><b>Modbus TCP</b></td><td>P4 et ESP32 maîtres, 4 esclaves à tour de rôle</td><td class="ok">testé</td></tr>
+        <tr><td><b>Modbus RTU</b></td><td>deux cartes ESP32, câblées</td><td class="ok">testé</td></tr>
+        <tr><td><b>Série et série logicielle</b></td><td>deux cartes ESP32, câblées</td><td class="ok">testé</td></tr>
+        <tr><td><b>WiFi</b><small>réseau propre de la carte</small></td><td>ESP32-S3</td><td class="ok">testé</td></tr>
+        <tr><td><b>Interruptions et compteurs rapides</b></td><td>P4 et ESP32</td><td class="ok">testé</td></tr>
+        <tr><td><b>Entrées et sorties numériques</b></td><td>ESP32</td><td class="ok">testé</td></tr>
+        <tr><td><b>E/S sur registres à décalage</b></td><td>74HC165 et 74HC595 sur la carte à 8 relais</td><td class="ok">testé</td></tr>
+        <tr><td><b>Entrées analogiques</b></td><td>ADC de la puce et PCF8591</td><td class="ok">testé</td></tr>
+        <tr><td><b>Sorties analogiques</b></td><td>PCF8591</td><td class="ok">testé</td></tr>
+        <tr><td><b>Sorties PWM</b></td><td>mesurées par le compteur d'une autre carte</td><td class="ok">testé</td></tr>
+        <tr><td><b>LED RGB</b></td><td>WS2812 sur ESP32-S3</td><td class="ok">testé</td></tr>
+        <tr><td><b>Buzzer passif</b></td><td>ESP32-S3</td><td class="ok">testé</td></tr>
+        <tr><td><b>Horloge</b></td><td>DS3231, DS1307</td><td class="ok">testé</td></tr>
+        <tr><td><b>EEPROM</b></td><td>24C32</td><td class="ok">testé</td></tr>
+        <tr><td><b>Carte SD</b></td><td>emplacement de la carte ESP32</td><td class="ok">testé</td></tr>
+        <tr><td><b>Infrarouge</b></td><td>LED et récepteur de la carte ESP32</td><td class="ok">testé</td></tr>
+        <tr><td><b>Bus SPI, bus I2C, broches d'entrée/sortie</b></td><td>ESP32 et C3</td><td class="ok">testé</td></tr>
+        <tr><td><b>Exposition des données</b></td><td>ESP32 comme automate</td><td class="ok">testé</td></tr>
+        <tr><td><b>Écran et tactile du pupitre</b></td><td>JD9365, GT911 sur le P4</td><td class="ok">testé</td></tr>
+        <tr><td><b>wLink</b><small>µLink sans fil, sur ESP-NOW</small></td><td>8 relais par radio pendant 6 heures et demie ; échange entre deux automates</td><td class="att">testé en partie : il manque la portée et plus de deux cartes</td></tr>
+        <tr><td><b>WiFi relié à un routeur</b></td><td>—</td><td class="att">à tester</td></tr>
+        <tr><td><b>CAN</b></td><td>boucle interne seulement</td><td class="att">à tester avec les fils</td></tr>
+        <tr><td><b>DAC de la puce, extension d'E/S, RTD, thermocouple, canal V/mA, coupure d'alimentation</b></td><td>—</td><td class="att">à tester</td></tr>
+        <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">attend le matériel</td></tr>
+        <tr><td><b>HMI lite</b><small>petit écran sur la carte de l'automate</small></td><td>ILI9341, XPT2046</td><td class="att">en développement</td></tr>
+      </tbody></table></div>
+      <p class="small mut" style="margin-top:14px">État des tests au 28 décembre 2026. « Testé » veut dire testé sur mon banc, avec ces cartes : ce n'est pas une certification.</p>
+    </div>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Un automate sur ESP32 pour apprendre la vraie automatisation à petit budget.</p>
+    </div>
+    <div><h4>Projet</h4><ul>
+      <li><a href="index.html#perche">Pourquoi MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Exemples</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Manuel : créer les exemples</a></li><li><a href="../en/guida-hardware.html">Manuel : matériel</a></li><li><a href="prestazioni.html">Performances</a></li><li><a href="provami.html">Simulateur</a></li><li><a href="index.html#prossimi-passi">Prochaines étapes</a></li><li><a href="versioni.html">Versions</a></li><li><a href="sostieni.html">Soutenir le projet</a></li></ul></div>
+    <div><h4>Informations</h4><ul>
+      <li><a href="licenze.html">Licences</a></li><li><a href="sicurezza.html">Sécurité</a></li><li><a href="privacy.html">Confidentialité et cookies</a></li></ul></div>
+    <div><h4>Contact</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (code public début 2027)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · logiciel sous <a href="licenze.html">GPLv3</a> ·
+    MIAplc est un projet indépendant ; les noms de produits et les marques de tiers appartiennent à leurs propriétaires respectifs.
+    MIAplc n'est pas un dispositif de sécurité : ne l'utilisez pas pour les fonctions de sécurité de machines ou d'installations.
+    Dernière mise à jour du site : 28 décembre 2026.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

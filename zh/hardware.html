@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>硬件：已测试的电路板和模块 — MIAplc</title>
+<meta name="description" content="在测试台上用来测试 MIAplc 的电路板和模块，以及每项测试的状态。">
+<meta property="og:title" content="硬件：已测试的电路板和模块 — MIAplc">
+<meta property="og:description" content="在测试台上用来测试 MIAplc 的电路板和模块，以及每项测试的状态。">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/zh/hardware.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/hardware.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/hardware.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/hardware.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/hardware.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/hardware.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/hardware.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/hardware.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/hardware.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/hardware.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/hardware.html">
+<link rel="canonical" href="https://www.miaplc.it/zh/hardware.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="zh")location.replace("../"+(t==="it"?"":t+"/")+"hardware.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">为什么</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">示例</a><a href="gallery.html">Gallery</a><a href="hardware.html" class="on">Hardware</a><a href="prestazioni.html">性能</a><a href="versioni.html">更新动态</a><a href="index.html#contatti">联系</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ 试用</a><details class="langs"><summary class="lang" title="中文">CH</summary><div class="langs-list"><a href="../hardware.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/hardware.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/hardware.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/hardware.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/hardware.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../pl/hardware.html" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('miaplc.lingua','pl');localStorage.setItem('espplc.lang','en')}catch(e){}">Polski</a><a href="../uk/hardware.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../ru/hardware.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Hardware</span><h1>我用什么测试 MIAplc</h1>
+    <p class="lead">我测试台上的电路板和模块。状态说明的是我已经在测试台上测过的内容，而不是数据手册上写的内容。</p>
+    <p class="mut">左边是电路板，写明数量和用途。右边是模块及其测试状态。</p></div>
+
+  <div class="hw">
+    <div>
+      <h2>电路板</h2>
+
+      <div class="card hw-s">
+        <div class="meta">PLC 与面板 · 1 块</div>
+        <h3>带以太网的 ESP32-P4</h3>
+        <p>带 ESP32-P4、以太网和 10.1 英寸触摸屏的电路板。我只有一块，它轮流做两件事：作为测试台的 PLC（程序、µLink、Modbus TCP、中断和计数器），或作为 MIAhmi 面板，使用 JD9365 屏幕和 GT911 触摸。</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">µLink I/O 模块与 PLC · 3 块</div>
+        <h3>带以太网和继电器的 ESP32</h3>
+        <p>板上已带以太网、两个继电器、CAN、SD 卡和红外的 ESP32。它们作为 P4 的 I/O 模块，也轮流作为 PLC。</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">最小的电路板 · 1 块</div>
+        <h3>带 W5100 的紧凑型 ESP32-C3</h3>
+        <p>极限情况：内存很少，以太网走 SPI。用来看 MIAplc 最低能在什么硬件上站得住。仅用于学习和爱好。</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">PLC、模块与 HMI lite · 2 块</div>
+        <h3>ESP32-S3</h3>
+        <p>一块板上带 6 个继电器、RS485、蜂鸣器和 RGB LED：作为带自有 WiFi 网络的 PLC。另一块带 2.8 英寸屏幕，用于 HMI lite。我还在一块 S3 上测试 W5500 以太网模块和 wLink 无线网桥。</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">无线 I/O 模块 · 1 块</div>
+        <h3>带 8 个继电器和 8 路输入的 ESP32</h3>
+        <p>没有以太网。继电器和输入通过移位寄存器，另有一路 RS485。它作为无线 I/O 模块（wLink）或带自有 WiFi 网络的 PLC 工作。</p>
+      </div>
+      <div class="card hw-s">
+        <div class="meta">备用 · 1 块</div>
+        <h3>ESP32-WROVER</h3>
+        <p>在等一个能用的以太网模块：到货的 LAN8720 有故障。</p>
+      </div>
+    </div>
+
+    <div>
+      <h2>模块</h2>
+      <div class="tblwrap"><table class="agg hw-t"><thead><tr><th>模块</th><th>测试所用</th><th>状态</th></tr></thead><tbody>
+        <tr><td><b>µLink</b><small>基于以太网的远程 I/O</small></td><td>P4、3 块 ESP32、C3、带 W5500 的 S3</td><td class="ok">已测试</td></tr>
+        <tr><td><b>Ethernet</b></td><td>IP101 (P4), LAN8720 (ESP32), W5100 (C3), W5500 (S3)</td><td class="ok">已测试</td></tr>
+        <tr><td><b>Modbus TCP</b></td><td>P4 和 ESP32 作主站，4 个从站轮流</td><td class="ok">已测试</td></tr>
+        <tr><td><b>Modbus RTU</b></td><td>两块 ESP32 板，接线</td><td class="ok">已测试</td></tr>
+        <tr><td><b>串口与软件串口</b></td><td>两块 ESP32 板，接线</td><td class="ok">已测试</td></tr>
+        <tr><td><b>WiFi</b><small>电路板自己的网络</small></td><td>ESP32-S3</td><td class="ok">已测试</td></tr>
+        <tr><td><b>中断与高速计数器</b></td><td>P4 和 ESP32</td><td class="ok">已测试</td></tr>
+        <tr><td><b>数字输入与输出</b></td><td>ESP32</td><td class="ok">已测试</td></tr>
+        <tr><td><b>移位寄存器 I/O</b></td><td>8 继电器板上的 74HC165 和 74HC595</td><td class="ok">已测试</td></tr>
+        <tr><td><b>模拟输入</b></td><td>芯片 ADC 和 PCF8591</td><td class="ok">已测试</td></tr>
+        <tr><td><b>模拟输出</b></td><td>PCF8591</td><td class="ok">已测试</td></tr>
+        <tr><td><b>PWM 输出</b></td><td>由另一块板的计数器测量</td><td class="ok">已测试</td></tr>
+        <tr><td><b>RGB LED</b></td><td>ESP32-S3 上的 WS2812</td><td class="ok">已测试</td></tr>
+        <tr><td><b>无源蜂鸣器</b></td><td>ESP32-S3</td><td class="ok">已测试</td></tr>
+        <tr><td><b>时钟</b></td><td>DS3231, DS1307</td><td class="ok">已测试</td></tr>
+        <tr><td><b>EEPROM</b></td><td>24C32</td><td class="ok">已测试</td></tr>
+        <tr><td><b>SD 卡</b></td><td>ESP32 板上的卡槽</td><td class="ok">已测试</td></tr>
+        <tr><td><b>红外</b></td><td>ESP32 板上的 LED 和接收器</td><td class="ok">已测试</td></tr>
+        <tr><td><b>SPI 总线、I2C 总线、输入/输出引脚</b></td><td>ESP32 和 C3</td><td class="ok">已测试</td></tr>
+        <tr><td><b>数据开放</b></td><td>ESP32 作为 PLC</td><td class="ok">已测试</td></tr>
+        <tr><td><b>面板的屏幕与触摸</b></td><td>P4 上的 JD9365、GT911</td><td class="ok">已测试</td></tr>
+        <tr><td><b>wLink</b><small>无线的 µLink，基于 ESP-NOW</small></td><td>8 个继电器通过无线运行 6 个半小时；两台 PLC 之间交换数据</td><td class="att">部分测试：距离和两块以上的板尚未测试</td></tr>
+        <tr><td><b>连接到路由器的 WiFi</b></td><td>—</td><td class="att">待测试</td></tr>
+        <tr><td><b>CAN</b></td><td>仅内部回环</td><td class="att">待接线测试</td></tr>
+        <tr><td><b>芯片 DAC、I/O 扩展器、RTD、热电偶、V/mA 通道、掉电检测</b></td><td>—</td><td class="att">待测试</td></tr>
+        <tr><td><b>LoRa, FRAM</b></td><td>—</td><td class="att">等待硬件</td></tr>
+        <tr><td><b>HMI lite</b><small>PLC 板上的小屏幕</small></td><td>ILI9341, XPT2046</td><td class="att">开发中</td></tr>
+      </tbody></table></div>
+      <p class="small mut" style="margin-top:14px">测试状态截至 2026 年 12 月 28 日。“已测试”是指在我的测试台上用这些电路板测试过：这不是认证。</p>
+    </div>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>一台用于以低预算学习真实自动化的 ESP32 PLC。</p>
+    </div>
+    <div><h4>项目</h4><ul>
+      <li><a href="index.html#perche">为什么选择 MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">示例</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">手册：搭建示例</a></li><li><a href="../en/guida-hardware.html">手册：硬件</a></li><li><a href="prestazioni.html">性能</a></li><li><a href="provami.html">模拟器</a></li><li><a href="index.html#prossimi-passi">下一步</a></li><li><a href="versioni.html">版本</a></li><li><a href="sostieni.html">支持本项目</a></li></ul></div>
+    <div><h4>信息</h4><ul>
+      <li><a href="licenze.html">许可证</a></li><li><a href="sicurezza.html">安全</a></li><li><a href="privacy.html">隐私与 Cookie</a></li></ul></div>
+    <div><h4>联系方式</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub （代码将于 2027 年初公开）</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · 软件采用 <a href="licenze.html">GPLv3</a> 许可证 ·
+    MIAplc 是一个独立项目；第三方产品名称和商标归其各自所有者所有。
+    MIAplc 不是安全装置：请勿将其用于机器或设备系统的安全功能。
+    网站最后更新： 2026年12月28日.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wydajność — MIAplc</title>
+<meta name="description" content="Czasy MIAplc zmierzone na prawdziwych płytkach i obliczenia dla trzech instalacji: hotelu, nawadnianego pola i taśm bagażowych.">
+<meta property="og:title" content="Wydajność — MIAplc">
+<meta property="og:description" content="Czasy MIAplc zmierzone na prawdziwych płytkach i obliczenia dla trzech instalacji: hotelu, nawadnianego pola i taśm bagażowych.">
+<meta property="og:image" content="https://www.miaplc.it/assets/img/og.jpg">
+<meta property="og:url" content="https://www.miaplc.it/pl/prestazioni.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIAplc">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="it" href="https://www.miaplc.it/prestazioni.html">
+<link rel="alternate" hreflang="en" href="https://www.miaplc.it/en/prestazioni.html">
+<link rel="alternate" hreflang="es" href="https://www.miaplc.it/es/prestazioni.html">
+<link rel="alternate" hreflang="de" href="https://www.miaplc.it/de/prestazioni.html">
+<link rel="alternate" hreflang="fr" href="https://www.miaplc.it/fr/prestazioni.html">
+<link rel="alternate" hreflang="pl" href="https://www.miaplc.it/pl/prestazioni.html">
+<link rel="alternate" hreflang="uk" href="https://www.miaplc.it/uk/prestazioni.html">
+<link rel="alternate" hreflang="zh" href="https://www.miaplc.it/zh/prestazioni.html">
+<link rel="alternate" hreflang="ru" href="https://www.miaplc.it/ru/prestazioni.html">
+<link rel="alternate" hreflang="x-default" href="https://www.miaplc.it/prestazioni.html">
+<link rel="canonical" href="https://www.miaplc.it/pl/prestazioni.html">
+<meta name="theme-color" content="#050c1c">
+<script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="pl")location.replace("../"+(t==="it"?"":t+"/")+"prestazioni.html"+location.search+location.hash)}catch(e){}})();</script>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+  <button class="burger" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav"><a href="index.html">Home</a><a href="index.html#perche">Dlaczego</a><a href="../en/wiki.html">Wiki</a><a href="esempi.html">Przykłady</a><a href="gallery.html">Gallery</a><a href="hardware.html">Hardware</a><a href="prestazioni.html" class="on">Wydajność</a><a href="versioni.html">Nowości</a><a href="index.html#contatti">Kontakt</a><a class="cta" href="../provami/editor/index.html?mock&amp;esempio=traffic-light&amp;avvia" target="_blank" rel="noopener" onclick="try{localStorage.setItem('espplc.lang','en')}catch(e){}">▶ Wypróbuj</a><details class="langs"><summary class="lang" title="Polski">PL</summary><div class="langs-list"><a href="../prestazioni.html" hreflang="it" lang="it" onclick="try{localStorage.setItem('miaplc.lingua','it');localStorage.setItem('espplc.lang','it')}catch(e){}">Italiano</a><a href="../en/prestazioni.html" hreflang="en" lang="en" onclick="try{localStorage.setItem('miaplc.lingua','en');localStorage.setItem('espplc.lang','en')}catch(e){}">English</a><a href="../es/prestazioni.html" hreflang="es" lang="es" onclick="try{localStorage.setItem('miaplc.lingua','es');localStorage.setItem('espplc.lang','en')}catch(e){}">Español</a><a href="../de/prestazioni.html" hreflang="de" lang="de" onclick="try{localStorage.setItem('miaplc.lingua','de');localStorage.setItem('espplc.lang','en')}catch(e){}">Deutsch</a><a href="../fr/prestazioni.html" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('miaplc.lingua','fr');localStorage.setItem('espplc.lang','en')}catch(e){}">Français</a><a href="../uk/prestazioni.html" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('miaplc.lingua','uk');localStorage.setItem('espplc.lang','en')}catch(e){}">Українська</a><a href="../zh/prestazioni.html" hreflang="zh" lang="zh" onclick="try{localStorage.setItem('miaplc.lingua','zh');localStorage.setItem('espplc.lang','en')}catch(e){}">中文</a><a href="../ru/prestazioni.html" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('miaplc.lingua','ru');localStorage.setItem('espplc.lang','en')}catch(e){}">Русский</a></div></details></nav>
+</div></header>
+<main>
+<section class="hero" style="padding-bottom:30px"><div class="wrap">
+  <div class="sec-h" style="max-width:860px">
+    <span class="kick">Wydajność</span>
+    <h1>Jak szybki jest <span>PLC, który kosztuje kilka euro?</span></h1>
+    <p class="lead">Bez obietnic: czasy zmierzone na prawdziwych płytkach, a na ich podstawie obliczenia dla dwóch konkretnych instalacji, hotelu i nawadnianego pola. Tam, gdzie liczba jest szacunkiem, jest to napisane.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><em class="m">zmierzone</em><b>0,79 µs</b><span>jedna sieć ladder „styk → cewka” na ESP32</span></div>
+    <div class="stat"><em class="m">zmierzone</em><b>0,92 ms</b><span>1000 sieci ladder, jeden pełny cykl</span></div>
+    <div class="stat"><em class="m">teoretycznie</em><b>5,4×</b><span>szybciej na P4 z kodem maszynowym, przy dużym programie</span></div>
+    <div class="stat"><em class="m">zmierzone</em><b>~1,1 ms</b><span>droga tam i z powrotem podpisanego modułu we/wy µLink, PLC na ESP32</span></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">Maszyna wirtualna</span><h2>Ile to trwa, funkcja po funkcji</h2>
+    <p class="mut">Program ladder staje się <b>kodem bajtowym</b>, który VM wykonuje w każdym cyklu. P4 jest mocniejszym procesorem i potrafi też zamienić proste części na <b>kod maszynowy</b>, który procesor wykonuje bezpośrednio. Krótsze czasy = szybciej.</p></div>
+  <div class="tblwrap"><table class="cmp perf">
+    <thead><tr><th>Funkcja</th><th>ESP32-WROOM</th><th>ESP32-P4</th></tr></thead>
+    <tbody>
+      <tr><td>Jedna sieć styk → cewka</td><td>0,79 µs</td><td>≈ 0,4–0,5 µs</td></tr>
+      <tr><td>Jedna sieć z dodawaniem (ADD)</td><td>1,4 µs</td><td>≈ 0,7–0,9 µs</td></tr>
+      <tr><td>Prosta maszyna, ~300 instrukcji</td><td>0,25 ms</td><td>≈ 0,15 ms</td></tr>
+      <tr><td>1000 sieci styk → cewka</td><td>0,92 ms</td><td>≈ 0,5 ms</td></tr>
+      <tr><td>Program ze 101 funkcjami (14,8 KB)</td><td>1,44 ms <small>tylko przy wyłączonym WiFi</small></td><td>≈ 0,7–1 ms</td></tr>
+      <tr class="big"><td>Duża instalacja: 129 bloków, 4,3 MB</td><td class="no">nie mieści się</td><td><b class="win">38,9 ms</b> <small>z kodem maszynowym<br>209,7 ms z samą VM</small></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mut">Wartości bez „≈”: zmierzone na płytce. Z „≈”: oszacowane, P4 od 1,5 do 2,2 razy szybszy od ESP32 przy tej samej VM. Kod maszynowy opłaca się w dużych programach; w małym programie pełnym pętli i skoków jest wolniejszy od VM (168 µs wobec 136 µs, zmierzone): dlatego na P4 to wybór, a nie konieczność.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Rozmiar programu</span><h2>Ile programu się zmieści</h2>
+    <p class="mut">Wszystkie wartości pamięci i miejsca na tej stronie dotyczą <b>płytki PLC</b>: tam znajdują się program, bloki DB i dane. Moduły we/wy nie przechowują programu, a komputer służy tylko do jego pisania. Pamięć robocza to RAM płytki, w którym działa kod bajtowy; na ESP32 dzieli ją z siecią, a samo WiFi zajmuje dużo.</p></div>
+  <div class="cards">
+    <div class="card"><h3>Płytka PLC ESP32</h3>
+      <ul class="kvlist">
+        <li><span>pamięć robocza, WiFi + Ethernet</span><b>11,4 KB</b></li>
+        <li><span>pamięć robocza, tylko Ethernet</span><b>~39 KB</b></li>
+        <li><span>obszar DB</span><b>8 KB</b></li>
+        <li><span>pamięć ładowania (flash)</span><b>256 KB</b></li>
+      </ul>
+      <p class="small">W praktyce: <b>11 KB</b> to około 1000 prostych sieci ladder, czyli już prawdziwa instalacja. W 39 KB (maksimum na ESP32) mieści się program z ponad 100 funkcjami: test z Main i 101 FC zajmuje 14,8 KB.</p></div>
+    <div class="card"><h3>Płytka PLC ESP32-P4</h3>
+      <ul class="kvlist">
+        <li><span>pamięć robocza (z PSRAM)</span><b>~7,6 MB</b></li>
+        <li><span>kod programu, najwyżej</span><b>8 MB</b></li>
+        <li><span>obszar DB</span><b>2 MB</b></li>
+      </ul>
+      <p class="small"><b>Ile to jest 4 MB?</b> Prosta sieć zajmuje około dziesięciu bajtów; sieć z prawdziwej instalacji, z porównaniami i blokami, 30–60 bajtów. Maszyna automatyczna ma kilkaset sieci, a cała linia produkcyjna kilka tysięcy. 4,3 MB z testu odpowiada <b>dziesiątkom tysięcy sieci</b>: to rozmiar całego wydziału, a nie jednej maszyny. Dla programu pisanego ręcznie pamięć P4 nigdy się nie kończy: ograniczeniem stają się wejścia i wyjścia.</p></div>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">Komunikacja</span><h2>Jeden PLC i trzy moduły we/wy</h2>
+    <p class="mut">Prawdziwy test: PLC na ESP32-P4 i trzy moduły ESP32 na µLink, każda ramka podpisana, z edytorem w trybie Online (HTTP i HTTPS) i otwartymi stronami trzech modułów. W każdym obiegu PLC wysyła każdemu modułowi stan wszystkich jego wyjść i dostaje z powrotem wszystkie jego wejścia.</p></div>
+  <div class="ulink">
+    <div class="ul-io"><b>Moduł we/wy 1</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>646 µs</span><i><em></em></i><small>tam i z powrotem</small></div>
+    <div class="ul-io"><b>Moduł we/wy 2</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>651 µs</span><i><em></em></i><small>tam i z powrotem</small></div>
+    <div class="ul-io"><b>Moduł we/wy 3</b><small>ESP32</small></div>
+    <div class="ul-arrow"><span>669 µs</span><i><em></em></i><small>tam i z powrotem</small></div>
+    <div class="ul-plc"><b>PLC</b><small>ESP32-P4</small></div>
+  </div>
+  <p class="small mut" style="text-align:center;margin-top:6px">Średni czas tam i z powrotem zmierzony dla każdego modułu, ramka podpisana, wymiana co 15 ms, z edytorem w trybie Online i otwartymi stronami modułów; gdy nikt nie jest podłączony, 548–571 µs.<br>Zmierzono 16-11-2026 · protokół µLink 2, podpisany · PLC na ESP32-P4 i moduły ESP32 z firmware 0.3.119 · 1 wejście i 2 wyjścia na moduł · 5 testów po 10 minut.</p>
+  <div class="stats" style="margin-top:26px">
+    <div class="stat"><em class="m">zmierzone</em><b>0,55–0,67 ms</b><span>średnio tam i z powrotem, na moduł, z podpisem</span></div>
+    <div class="stat"><em class="m">zmierzone</em><b>~67 na sekundę</b><span>wymian na moduł, jedna co 15 ms</span></div>
+    <div class="stat"><em class="m">zmierzone</em><b>199 691</b><span>wymian na moduł w pięciu testach, żadnego błędnego podpisu</span></div>
+    <div class="stat"><em class="m">zmierzone</em><b>≤ 0,025 %</b><span>odpowiedzi spóźnionych, przy największym obciążeniu</span></div>
+  </div>
+  <p class="small mut" style="margin-top:14px">Zgubiona ramka nie szkodzi: każda ramka niesie pełny stan, a następny obieg wszystko naprawia. Najgorszy zmierzony punkt to obieg magistrali spóźniony o 23 ms.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">W praktyce · 1</span><h2>Hotel: ile pokoi?</h2>
+    <p class="mut">Każdy pokój: <b>10 przycisków, 10 świateł, klimat</b> z czujnikiem temperatury, zaworem i wentylatorem. Funkcja „Pokój” napisana raz i wywoływana dla każdego pokoju; jeden moduł µLink z 64 we/wy w rozdzielnicy piętrowej obsługuje 5 pokoi.</p>
+    <p class="small mut">Jak czytać trzy kalkulatory: przesuń suwak i zobacz, czy PLC daje radę. To ostrożne szacunki: dla pamięci liczymy <b>dwa razy tyle</b>, ile naprawdę potrzeba, żeby liczby nie były optymistyczne.</p></div>
+  <div class="calc" id="calc-hotel">
+    <div class="calc-in">
+      <label>Pokoje: <b class="n">40</b></label>
+      <input type="range" min="5" max="200" step="5" value="40" aria-label="Liczba pokoi">
+      <label class="chk"><input type="checkbox"> WiFi w PLC</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Mrugnięcie trwa 100–400 ms: poniżej 100 ms od przycisku do światła żaden gość niczego nie zauważy. Przy 200 pokojach ESP32 jest już na granicy liczby modułów we/wy, a P4 używa małej części swojej pamięci: wolne miejsce służy do innych rzeczy (alarmy, historia, receptury). Większy hotel dzieli się zwykle na kilka PLC, po jednym na piętro lub skrzydło.</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <div class="sec-h"><span class="tag">W praktyce · 2</span><h2>Nawadnianie: ile hektarów, zanim skończy się RAM?</h2>
+    <p class="mut">Każdy hektar: <b>2 sektory</b> z zaworem, czasem podlewania i progiem wilgotności gleby, do tego jedna sonda. Oraz stała stacja: pompy, ciśnienie, dozowniki, obróbka osadu, mieszalniki, sondy chemiczne.</p></div>
+  <div class="calc" id="calc-campo">
+    <div class="calc-in">
+      <label>Hektary: <b class="n">50</b></label>
+      <input type="range" min="5" max="200" step="5" value="50" aria-label="Hektary">
+      <label class="chk"><input type="checkbox" checked> WiFi w PLC</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Pole się nie spieszy: nawet cykl trwający pół sekundy jest w porządku. Tu prawdziwymi ograniczeniami są pamięć i punkty we/wy, a nie szybkość. Sondy analogowe odczytuje się modułami z wejściami analogowymi albo czujnikami Modbus.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">W praktyce · 3</span><h2>Taśmy bagażowe</h2>
+    <p class="mut">Każda taśma: <b>4 fotokomórki, silnik, śledzenie bagażu</b> (gdzie jest każda sztuka), zatory i zwrotnice. Tu szybkość ma znaczenie: przy 2 m/s walizka pokonuje 4 cm w 20 ms, więc chcemy odświeżać każdą taśmę co najmniej co 20 ms. Jeden moduł µLink z 64 we/wy obsługuje 15 taśm.</p></div>
+  <div class="calc" id="calc-nastri">
+    <div class="calc-in">
+      <label>Taśmy: <b class="n">60</b></label>
+      <input type="range" min="5" max="200" step="5" value="60" aria-label="Liczba taśm">
+      <label class="chk"><input type="checkbox" checked> P4 z kodem maszynowym</label>
+    </div>
+    <div class="calc-out">
+      <div><h4>ESP32</h4><div data-b="esp32"></div></div>
+      <div><h4>ESP32-P4</h4><div data-b="p4"></div></div>
+    </div>
+  </div>
+  <p class="small mut">Duże lotnisko nie używa jednego PLC: system dzieli się na strefy, każda z własnym PLC. ESP32 obsłuży małą strefę, P4 całą strefę z zapasem. To szacunki: prawdziwy system bagażowy trzeba zaprojektować i sprawdzić na miejscu.</p>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-h"><span class="tag">Podsumowanie</span><h2>Jeden wiersz na płytkę</h2></div>
+  <div class="tblwrap"><table class="cmp" id="tab-limiti">
+    <thead><tr><th>Płytka</th><th>Hotel: 200 pokoi</th><th>Nawadnianie: 200 hektarów</th><th>Taśmy bagażowe: 200, w ciągu 20 ms</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small mut" style="margin-top:10px">Te same szacunki co w kalkulatorach, z pamięcią liczoną podwójnie. „Zajęta pamięć” to część pamięci roboczej PLC, którą zajmuje przykład. Powyżej 15 modułów P4 używa konfiguracji rozszerzonej (🚧 w rozwoju).</p>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <details class="geek">
+    <summary>🤓 Dla ciekawych: pomiary i sposób liczenia</summary>
+    <div class="doc" style="display:block;padding:0"><article>
+    <h3>Pomiary (prawdziwe płytki, firmware 0.3.39–0.3.71, listopad 2026)</h3>
+    <table>
+      <tr><th>Co</th><th>Wartość</th><th>Gdzie</th></tr>
+      <tr><td>Jedna sieć styk → cewka (3 instrukcje VM)</td><td>788 ns</td><td>ESP32-WROOM 240 MHz</td></tr>
+      <tr><td>Jedna sieć z dodawaniem (ADD) na DB</td><td>1 364–1 460 ns</td><td>ESP32</td></tr>
+      <tr><td>Jeden cykl PLC bez programu (wejścia, wyjścia, kontrole)</td><td>~0,13 ms</td><td>ESP32</td></tr>
+      <tr><td>Program testowy ze 101 funkcjami (14,8 KB)</td><td>1,44 ms</td><td>ESP32</td></tr>
+      <tr><td>Duży program (4,3 MB, 129 bloków): sama VM / z kodem maszynowym</td><td>209,7 / 38,9 ms</td><td>ESP32-P4, 60 porównań z interpreterem identycznych</td></tr>
+      <tr><td>Mały program z pętlami: VM / kod maszynowy</td><td>136 / 168 µs</td><td>ESP32-P4</td></tr>
+      <tr><td>Wolna pamięć robocza, WiFi + Ethernet</td><td>11 702 bajtów</td><td>ESP32</td></tr>
+      <tr><td>Wolna pamięć robocza</td><td>7 989 150 bajtów</td><td>ESP32-P4 z PSRAM</td></tr>
+      <tr><td>Podpisany µLink, średnio tam i z powrotem (2 moduły ESP32)</td><td>1,05–1,11 ms</td><td>PLC na ESP32, okres 5 ms, 10 listopada 2026</td></tr>
+      <tr><td>Podpisany µLink, odpowiedzi zgubione lub spóźnione (moduły ESP32)</td><td>0,007–0,11 %</td><td>10 minut na test: sam, z Online i Download, z HTTPS</td></tr>
+      <tr><td>Podpisany µLink, moduł ESP32-C3 / S3 + W5100 (SPI)</td><td>3,1–3,8 ms</td><td>szybki sterownik SPI od 0.3.92; dla W5100 okresy 10 ms lub dłuższe</td></tr>
+      <tr><td>Podpisany µLink, średnio tam i z powrotem (3 moduły ESP32)</td><td>548–669 µs</td><td>PLC na P4, okres 15 ms, firmware 0.3.119, 16 listopada 2026</td></tr>
+      <tr><td>Podpisany µLink, odpowiedzi spóźnione (3 moduły ESP32)</td><td>0,003–0,025 %</td><td>PLC na P4, 5 testów po 10 minut: sam, Online przez HTTP i HTTPS, ze stronami modułów</td></tr>
+      <tr><td>µLink, 8 modułów</td><td>~1,3 ms magistrali co 5 ms</td><td>dokumentacja µLink</td></tr>
+      <tr><td>µLink, 192 moduły (test)</td><td>16 ms na wysłanie wszystkiego</td><td>ESP32-P4</td></tr>
+      <tr><td>Download 127 KB przez USB (kabel szeregowy, razem ze STOP i zapisem do flash)</td><td>~28 s</td><td>ESP32-P4, automatyczny pomiar MiaConfig</td></tr>
+      <tr><td>Edytor przez Ethernet / USB</td><td>0,7–1,3 s / 33,5 s</td><td>370 KB, 18 plików</td></tr>
+      <tr><td>Zapytanie o stan przez Ethernet, PLC w RUN</td><td>31–40 ms</td><td>ESP32 i P4</td></tr>
+    </table>
+    <p class="small mut">Podpisany µLink (protokół 2): zmierzono 10 listopada 2026 na PLC ESP32 instalacji Belacqua z czterema modułami oraz 16 listopada 2026 na PLC P4 z trzema modułami (firmware 0.3.119); pomiary z 8 lub 192 modułami pochodzą sprzed wprowadzenia podpisu.</p>
+    <h3>Ile kosztuje bezpieczeństwo (zmierzono 9 i 10 listopada 2026)</h3>
+    <table>
+      <tr><th>Co</th><th>Wartość</th><th>Gdzie</th></tr>
+      <tr><td>HTTPS (TLS 1.2, certyfikat ECDSA P-256): RAM jednego połączenia, w najgorszym momencie</td><td>35–40 KB</td><td>ESP32 bez PSRAM</td></tr>
+      <tr><td>HTTPS: handshake nowego połączenia</td><td>~0,7 s (0,85–0,92 s z PLC w RUN, 1,07–1,11 s z podpisanym µLink co 5 ms)</td><td>ESP32</td></tr>
+      <tr><td>HTTPS: większy firmware</td><td>+119 KB</td><td>ESP32</td></tr>
+      <tr><td>Cykl PLC podczas 10 handshake'ów HTTPS</td><td>średnio +4 µs, bez przekroczeń</td><td>ESP32, program Belacqua w RUN</td></tr>
+      <tr><td>Podpis wiadomości µLink (CMAC), wychodząca / przychodząca</td><td>87–102 / 108–127 µs</td><td>ESP32 (PLC i moduły), 160 MHz</td></tr>
+      <tr><td>Podpis wiadomości µLink, wychodząca / przychodząca</td><td>55 / 68 µs · 84 / 105 µs · ~27 / ~34 µs</td><td>ESP32-C3 · ESP32-S3 · ESP32-P4</td></tr>
+      <tr><td>Podpisy i kontrole w jednym obiegu PLC ↔ moduł</td><td>~0,42 ms</td><td>ESP32: większość z 1,1 ms tam i z powrotem</td></tr>
+      <tr><td>Podpisany µLink podczas 10 handshake'ów HTTPS</td><td>0,016–0,022 % zgubionych odpowiedzi, cykl bez przekroczeń</td><td>ESP32, wolny RAM spada do 32 KB</td></tr>
+      <tr><td>HTTPS razem z edytorem Online i Download</td><td>wolny RAM spada do 18–20 KB, bez przekroczeń cyklu</td><td>ESP32 bez PSRAM, firmware testowy</td></tr>
+    </table>
+    <p class="small mut">TLS działa na drugim rdzeniu i nie spowalnia ani cyklu, ani µLink: ograniczeniem jest RAM. 10 listopada, przy testowym połączeniu HTTPS, edytorze Online i Download jednocześnie, PLC ESP32 zszedł do 18–20 KB wolnej pamięci. (Restart zaobserwowany w tym teście nie zależał od TLS: był to błąd firmware między panelem a Download, poprawiony w 0.3.96.) Na ESP32 bez PSRAM w RUN zostaje około 72 KB: jedno połączenie HTTPS zostawiłoby 16–20, a przeglądarka otwiera więcej niż jedno. Dlatego płytki bez PSRAM używają HTTP z logowaniem i podpisanymi żądaniami (integralność, bez szyfrowania) i muszą pozostać w odizolowanej sieci; HTTPS jest na płytkach z PSRAM: już na panelu P4, w przygotowaniu na PLC P4.</p>
+    <h3>Jak liczyliśmy</h3>
+    <p>Dla każdego przykładu wyobraziliśmy sobie program dla <b>jednego</b> pokoju, <b>jednego</b> hektara lub <b>jednej</b> taśmy, tak jak napisałby go technik: funkcja napisana raz i wywoływana wiele razy. Potem policzyliśmy, z czego się składa, i pomnożyliśmy przez liczbę z suwaka.</p>
+    <table>
+      <tr><th>Przykład</th><th>Co robi program</th><th>Czas na jednostkę (ESP32)</th><th>Pamięć na jednostkę (już podwojona)</th></tr>
+      <tr><td>Jeden pokój hotelowy</td><td>10 przycisków przełącza 10 świateł, klimat steruje zaworem i wentylatorem według temperatury</td><td>~29 µs</td><td>~0,2 KB programu + 48 bajtów danych</td></tr>
+      <tr><td>Jeden nawadniany hektar</td><td>dwa sektory: otwiera zawór na ustawiony czas, gdy gleba jest sucha</td><td>~26 µs</td><td>~0,2 KB programu + 112 bajtów danych</td></tr>
+      <tr><td>Jedna taśma bagażowa</td><td>4 fotokomórki, silnik, śledzi, gdzie jest każda walizka, zatory i zwrotnice</td><td>~34 µs</td><td>~0,1 KB programu + 128 bajtów danych</td></tr>
+    </table>
+    <ul>
+      <li><b>Czas</b>: z pomiarów w tabeli powyżej (prosta sieć 0,79 µs, dodawanie 1,4 µs). Liczymy P4 jako 1,5 raza szybszy od ESP32, to najostrożniejszy szacunek; z kodem maszynowym, w dużych programach, 5,4 raza (teoretycznie, dziś tylko w trybie deweloperskim).</li>
+      <li><b>Pamięć</b>: wynik policzony na programie został <b>podwojony</b>, żeby być po bezpiecznej stronie. Funkcja napisana raz (1–2 KB) jest liczona osobno.</li>
+      <li><b>Moduły we/wy</b>: moduł µLink ma 63 użyteczne wejścia i 63 wyjścia, więc obsługuje 5 pokoi lub 15 taśm. PLC rozmawia z modułami co 5 ms; przy wielu modułach obieg się wydłuża (najwyżej 60 % czasu zajęte).</li>
+      <li><b>Reakcja</b>: od przycisku do światła, w najgorszym razie, dwa obiegi µLink plus jeden cykl programu.</li>
+      <li><b>P4 powyżej 15 modułów</b>: konfiguracja rozszerzona, 🚧 w rozwoju (do 1000 płytek we/wy).</li>
+    </ul>
+    <details><summary>Użyte wzory</summary>
+    <pre>cykl   = 0,13 ms + N × (sieci × 0,79 + bloki × 1,4 + 0,3 + parametry × 0,25) µs ÷ szybkość
+pamięć = stały kod + N × bajty na jednostkę      ≤ pamięć robocza
+dane   = stałe dane + N × bajty danych           ≤ obszar DB
+okres  = max(5 ms, moduły × czas na moduł ÷ 0,6)</pre></details>
+    <p class="small mut">Kalkulator znajduje się w pliku strony <code>assets/js/prestazioni.js</code>: wszystkie liczby wyjściowe są na górze, ze źródłem.</p>
+    </article></div>
+  </details>
+</div></section>
+
+<script src="../assets/js/prestazioni.js?v=e94877af"></script>
+
+</main>
+<footer><div class="wrap">
+  <div class="grid">
+    <div>
+      <a class="brand" href="index.html"><img src="../assets/img/logo-256.png" alt=""><span>MIA<b>plc</b></span></a>
+      <p style="margin-top:12px">Micro Integrated Automation Programmable Logic Controller.<br>Sterownik PLC na ESP32 do nauki prawdziwej automatyki małym kosztem.</p>
+    </div>
+    <div><h4>Projekt</h4><ul>
+      <li><a href="index.html#perche">Dlaczego MIAplc</a></li><li><a href="../en/wiki.html">Wiki</a></li>
+      <li><a href="esempi.html">Przykłady</a></li><li><a href="belacqua.html">Belacqua</a></li><li><a href="../en/guida-esempi.html">Podręcznik: tworzenie przykładów</a></li><li><a href="../en/guida-hardware.html">Podręcznik: sprzęt</a></li><li><a href="prestazioni.html">Wydajność</a></li><li><a href="provami.html">Symulator</a></li><li><a href="index.html#prossimi-passi">Następne kroki</a></li><li><a href="versioni.html">Wersje</a></li><li><a href="sostieni.html">Wesprzyj projekt</a></li></ul></div>
+    <div><h4>Informacje</h4><ul>
+      <li><a href="licenze.html">Licencje</a></li><li><a href="sicurezza.html">Bezpieczeństwo</a></li><li><a href="privacy.html">Prywatność i pliki cookie</a></li></ul></div>
+    <div><h4>Kontakt</h4><ul>
+      <li><a href="mailto:info@miaplc.it">info@miaplc.it</a></li>
+      <li>🚧 GitHub (kod publiczny od początku 2027 r.)</li>
+      <li><a href="https://www.instagram.com/miaplc" rel="noopener">Instagram</a></li>
+      <li><a href="https://www.youtube.com/@MIAplc-eu" rel="noopener">YouTube</a></li>
+      <li><a href="https://www.tiktok.com/@miaplc.eu" rel="noopener">TikTok</a></li>
+    </ul></div>
+  </div>
+  <div class="legal">© 2026 MIAplc™ · oprogramowanie na licencji <a href="licenze.html">GPLv3</a> ·
+    MIAplc jest projektem niezależnym; nazwy produktów i znaki towarowe innych firm należą do ich właścicieli.
+    MIAplc nie jest urządzeniem bezpieczeństwa: nie używaj go do funkcji bezpieczeństwa maszyn ani instalacji.
+    Ostatnia aktualizacja strony: 28 grudnia 2026.</div>
+</div></footer>
+<script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
+</body>
+</html>
