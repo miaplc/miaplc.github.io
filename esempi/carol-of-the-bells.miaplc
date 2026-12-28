@@ -1,0 +1,871 @@
+{
+ "format": "mia-program",
+ "version": 2,
+ "saved": "2026-12-22T22:09:29.301Z",
+ "origin": "editor",
+ "project": {
+  "format": "mia-ir",
+  "version": 3,
+  "uid": "e5a0carolbells02",
+  "name": "Carol of the Bells",
+  "blocks": [
+   {
+    "id": "main",
+    "type": "main",
+    "number": 0,
+    "name": "Main",
+    "segments": [
+     {
+      "id": 1,
+      "order": 0,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Call",
+           "fc": 1
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ],
+      "title": "Melody: Carol.Start = 1 plays"
+     },
+     {
+      "id": 2,
+      "order": 1,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Call",
+           "fc": 899,
+           "args": {
+            "ENABLE": {
+             "ns": "DB",
+             "db": 1,
+             "f": "Play"
+            },
+            "FREQ": {
+             "ns": "DB",
+             "db": 1,
+             "f": "Freq"
+            },
+            "OUT": {
+             "ns": "DB",
+             "db": 1000,
+             "f": "Buzzer_0"
+            }
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ],
+      "title": "Buzzer of the board"
+     },
+     {
+      "id": 3,
+      "order": 2,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Call",
+           "fc": 2,
+           "args": {
+            "Hz": {
+             "ns": "DB",
+             "db": 1000,
+             "f": "Buzzer_0"
+            }
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ],
+      "title": "LED in time: it reads the note of the buzzer"
+     }
+    ]
+   },
+   {
+    "id": "fc1",
+    "type": "fc",
+    "number": 1,
+    "name": "Melody",
+    "segments": [
+     {
+      "id": 1,
+      "order": 0,
+      "language": "LD",
+      "rungs": []
+     }
+    ],
+    "language": "ST",
+    "text": "// Carol of the Bells (Shchedryk), Mykola Leontovych, 1916: melody of the soprano, 3/4, G minor\n// One step = one eighth note, six steps = one bar. Start = 1 plays, at the end Start goes back to 0\nIF NOT \"Carol\".Start THEN\n    \"Carol\".Play := FALSE;\n    \"Carol\".Step := -1;\n    RETURN;\nEND_IF;\nIF \"Carol\".Step < 0 THEN\n    \"Carol\".Step := 0;\n    \"Carol\".Since := \"Sistema\".tick_ms;\nEND_IF;\n\n// end of the step: the next one starts from the planned time, so the tempo does not drift\n\"Carol\".Elapsed := \"Sistema\".tick_ms - \"Carol\".Since;\nIF \"Carol\".Elapsed >= \"Carol\".Dur AND \"Carol\".Dur > 0 THEN\n    \"Carol\".Since := \"Carol\".Since + \"Carol\".Dur;\n    \"Carol\".Elapsed := \"Carol\".Elapsed - \"Carol\".Dur;\n    \"Carol\".Step := \"Carol\".Step + 1;\nEND_IF;\nIF \"Carol\".Step >= 150 THEN\n    \"Carol\".Play := FALSE;\n    \"Carol\".Start := FALSE;\n    \"Carol\".Step := -1;\n    \"Carol\".Dur := 0;\n    RETURN;\nEND_IF;\n\"Carol\".Bar := \"Carol\".Step / 6;\n\"Carol\".Beat := \"Carol\".Step MOD 6;\n\"Carol\".Dur := \"Carol\".Tempo;\n// Hold = the note goes on in the next step (quarter note)\n\"Carol\".Hold := \"Carol\".Beat = 0 OR \"Carol\".Beat = 4;\n\nCASE \"Carol\".Bar OF\n    0..7, 20..23:                                  // Bb A Bb G\n        CASE \"Carol\".Beat OF\n            0, 1, 3: \"Carol\".Note := 466.16;\n            2: \"Carol\".Note := 440.0;\n            4, 5: \"Carol\".Note := 392.0;\n        END_CASE;\n    8..11:                                         // D C D Bb\n        CASE \"Carol\".Beat OF\n            0, 1, 3: \"Carol\".Note := 587.33;\n            2: \"Carol\".Note := 523.25;\n            4, 5: \"Carol\".Note := 466.16;\n        END_CASE;\n    12:                                            // G G G F Eb\n        \"Carol\".Hold := \"Carol\".Beat = 0;\n        CASE \"Carol\".Beat OF\n            0..3: \"Carol\".Note := 783.99;\n            4: \"Carol\".Note := 698.46;\n            5: \"Carol\".Note := 622.25;\n        END_CASE;\n    13:                                            // D D D C Bb\n        \"Carol\".Hold := \"Carol\".Beat = 0;\n        CASE \"Carol\".Beat OF\n            0..3: \"Carol\".Note := 587.33;\n            4: \"Carol\".Note := 523.25;\n            5: \"Carol\".Note := 466.16;\n        END_CASE;\n    14:                                            // C C C D C\n        \"Carol\".Hold := \"Carol\".Beat = 0;\n        CASE \"Carol\".Beat OF\n            0..3, 5: \"Carol\".Note := 523.25;\n            4: \"Carol\".Note := 587.33;\n        END_CASE;\n    15: \"Carol\".Note := 392.0;                     // G G G G\n    16, 18:                                        // D E F# G A Bb\n        \"Carol\".Hold := FALSE;\n        CASE \"Carol\".Beat OF\n            0: \"Carol\".Note := 293.66;\n            1: \"Carol\".Note := 329.63;\n            2: \"Carol\".Note := 369.99;\n            3: \"Carol\".Note := 392.0;\n            4: \"Carol\".Note := 440.0;\n            5: \"Carol\".Note := 466.16;\n        END_CASE;\n    17, 19:                                        // C D C Bb\n        \"Carol\".Hold := \"Carol\".Beat = 2 OR \"Carol\".Beat = 4;\n        CASE \"Carol\".Beat OF\n            0, 2, 3: \"Carol\".Note := 523.25;\n            1: \"Carol\".Note := 587.33;\n            4, 5: \"Carol\".Note := 466.16;\n        END_CASE;\n    24:                                            // last bar, slower: D C D G\n        CASE \"Carol\".Beat OF\n            0, 1, 3: \"Carol\".Note := 587.33;\n            2: \"Carol\".Note := 523.25;\n            4, 5: \"Carol\".Note := 392.0;\n        END_CASE;\n        IF \"Carol\".Beat >= 4 THEN\n            \"Carol\".Dur := \"Carol\".Tempo * 3;\n        ELSE\n            \"Carol\".Dur := \"Carol\".Tempo * 3 / 2;\n        END_IF;\nEND_CASE;\n\n\"Carol\".Freq := \"Carol\".Note * \"Carol\".Octave;\n// a short silence between two notes\n\"Carol\".Play := \"Carol\".Hold OR \"Carol\".Elapsed + \"Carol\".Gap < \"Carol\".Dur;\n"
+   },
+   {
+    "id": "fc2",
+    "type": "fc",
+    "number": 2,
+    "name": "Led",
+    "segments": [
+     {
+      "id": 1,
+      "order": 0,
+      "language": "LD",
+      "rungs": []
+     }
+    ],
+    "iface": {
+     "in": [
+      {
+       "name": "Hz",
+       "type": "REAL",
+       "comment": "note in Hz, 0 = silence"
+      }
+     ]
+    },
+    "language": "ST",
+    "text": "// LED in time with the buzzer: Hz is the value of the buzzer output (OBZ) read as a number, 0 = silent\n// The colour is the note inside its octave, so every note has its own; each new note starts bright, then fades\nIF #Hz <= 0.0 THEN\n    \"Led\".Last := 0.0;\n    \"HWDB\".RGB0 := 0.0;\n    \"HWDB\".rgb_38_1 := 0.0;\n    \"HWDB\".rgb_38_2 := 0.0;\n    RETURN;\nEND_IF;\nIF #Hz <> \"Led\".Last THEN\n    \"Led\".Last := #Hz;\n    \"Led\".Since := \"Sistema\".tick_ms;\n    \"Led\".Hue := LN(#Hz / 27.5) / 0.6931472;             // octaves above the A of 27.5 Hz\n    \"Led\".Hue := (\"Led\".Hue - FLOOR(\"Led\".Hue)) * 6.0;   // place in the octave, 0-6 around the colour wheel\nEND_IF;\n\"Led\".Age := \"Sistema\".tick_ms - \"Led\".Since;\n\"Led\".Level := \"Led\".Light * LIMIT(0.15, 1.0 - \"Led\".Age / \"Led\".Fade, 1.0);\n\"HWDB\".RGB0 := \"Led\".Level * LIMIT(0.0, ABS(\"Led\".Hue - 3.0) - 1.0, 1.0);\n\"HWDB\".rgb_38_1 := \"Led\".Level * LIMIT(0.0, 2.0 - ABS(\"Led\".Hue - 2.0), 1.0);\n\"HWDB\".rgb_38_2 := \"Led\".Level * LIMIT(0.0, 2.0 - ABS(\"Led\".Hue - 4.0), 1.0);\n"
+   },
+   {
+    "id": "fc800",
+    "type": "fc",
+    "number": 800,
+    "name": "SER_uart0",
+    "segments": [
+     {
+      "id": 1,
+      "order": 0,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "ns": "L",
+            "v": "BAUD"
+           },
+           "out": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.baud"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "order": 1,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "ns": "L",
+            "v": "PARITY"
+           },
+           "out": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.parita"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     },
+     {
+      "id": 3,
+      "order": 2,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "ns": "L",
+            "v": "DATA"
+           },
+           "out": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.bit_dati"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     },
+     {
+      "id": 4,
+      "order": 3,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "ns": "L",
+            "v": "STOP"
+           },
+           "out": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.bit_stop"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     },
+     {
+      "id": 5,
+      "order": 4,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Contact",
+           "negated": false,
+           "op": {
+            "ns": "L",
+            "v": "ON"
+           }
+          }
+         ]
+        },
+        "outputs": [
+         {
+          "series": {
+           "type": "Series",
+           "items": []
+          },
+          "coil": {
+           "kind": "coil",
+           "op": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.configura"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 6,
+      "order": 5,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Contact",
+           "negated": false,
+           "op": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.configurata"
+           }
+          }
+         ]
+        },
+        "outputs": [
+         {
+          "series": {
+           "type": "Series",
+           "items": []
+          },
+          "coil": {
+           "kind": "coil",
+           "op": {
+            "ns": "L",
+            "v": "DONE"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 7,
+      "order": 6,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Contact",
+           "negated": false,
+           "op": {
+            "ns": "DB",
+            "db": 1000,
+            "f": "uart0.conf_errata"
+           }
+          }
+         ]
+        },
+        "outputs": [
+         {
+          "series": {
+           "type": "Series",
+           "items": []
+          },
+          "coil": {
+           "kind": "coil",
+           "op": {
+            "ns": "L",
+            "v": "ERR"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "iface": {
+     "in": [
+      {
+       "name": "ON",
+       "type": "BOOL",
+       "def": true,
+       "comment": "1: the port uses these parameters, 0: those of MiaConfig"
+      },
+      {
+       "name": "BAUD",
+       "type": "UDINT",
+       "def": 9600,
+       "comment": "speed, 300-1000000"
+      },
+      {
+       "name": "PARITY",
+       "type": "INT",
+       "def": 0,
+       "comment": "0 none, 1 odd, 2 even"
+      },
+      {
+       "name": "DATA",
+       "type": "INT",
+       "def": 8,
+       "comment": "data bits: 7 or 8 (Modbus RTU: 8)"
+      },
+      {
+       "name": "STOP",
+       "type": "INT",
+       "def": 1,
+       "comment": "stop bits: 1 or 2"
+      }
+     ],
+     "out": [
+      {
+       "name": "DONE",
+       "type": "BOOL",
+       "comment": "the port works with these parameters"
+      },
+      {
+       "name": "ERR",
+       "type": "BOOL",
+       "comment": "wrong parameters: the port stays as it was"
+      }
+     ]
+    }
+   },
+   {
+    "id": "fc899",
+    "type": "fc",
+    "number": 899,
+    "name": "BUZZER",
+    "segments": [
+     {
+      "id": 1,
+      "order": 0,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Contact",
+           "negated": false,
+           "op": {
+            "ns": "L",
+            "v": "ENABLE"
+           }
+          },
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "ns": "L",
+            "v": "FREQ"
+           },
+           "out": {
+            "ns": "L",
+            "v": "OUT"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     },
+     {
+      "id": 2,
+      "order": 1,
+      "language": "LD",
+      "rungs": [
+       {
+        "series": {
+         "type": "Series",
+         "items": [
+          {
+           "type": "Contact",
+           "negated": true,
+           "op": {
+            "ns": "L",
+            "v": "ENABLE"
+           }
+          },
+          {
+           "type": "Box",
+           "box": "MOVE",
+           "a": {
+            "k": 0
+           },
+           "out": {
+            "ns": "L",
+            "v": "OUT"
+           }
+          }
+         ]
+        },
+        "outputs": []
+       }
+      ]
+     }
+    ],
+    "iface": {
+     "in": [
+      {
+       "name": "ENABLE",
+       "type": "BOOL",
+       "def": true,
+       "comment": "1 = plays, 0 = silent"
+      },
+      {
+       "name": "FREQ",
+       "type": "REAL",
+       "def": 2000,
+       "comment": "note in Hz, 100-20000"
+      }
+     ],
+     "out": [
+      {
+       "name": "OUT",
+       "type": "OBZ",
+       "comment": "buzzer output of the board or of a module"
+      }
+     ]
+    }
+   }
+  ],
+  "dbs": [
+   {
+    "number": 1,
+    "name": "Carol",
+    "retain": false,
+    "fields": [
+     {
+      "name": "Start",
+      "type": "BOOL",
+      "comment": "1 = plays; back to 0 at the end; 0 stops at once"
+     },
+     {
+      "name": "Tempo",
+      "type": "UDINT",
+      "init": 185,
+      "comment": "length of an eighth note in ms (lower = faster)"
+     },
+     {
+      "name": "Octave",
+      "type": "REAL",
+      "init": 2,
+      "comment": "1.0 as written, 2.0 one octave up (louder buzzer)"
+     },
+     {
+      "name": "Gap",
+      "type": "UDINT",
+      "init": 25,
+      "comment": "silence between two notes, ms"
+     },
+     {
+      "name": "Play",
+      "type": "BOOL",
+      "comment": "to the buzzer: ENABLE"
+     },
+     {
+      "name": "Freq",
+      "type": "REAL",
+      "comment": "to the buzzer: note in Hz"
+     },
+     {
+      "name": "Step",
+      "type": "INT",
+      "init": -1,
+      "comment": "current eighth note, 0-149"
+     },
+     {
+      "name": "Bar",
+      "type": "INT",
+      "comment": "bar, 0-24"
+     },
+     {
+      "name": "Beat",
+      "type": "INT",
+      "comment": "eighth note in the bar, 0-5"
+     },
+     {
+      "name": "Hold",
+      "type": "BOOL",
+      "comment": "the note goes on in the next eighth"
+     },
+     {
+      "name": "Note",
+      "type": "REAL",
+      "comment": "note of the score in Hz"
+     },
+     {
+      "name": "Since",
+      "type": "UDINT",
+      "comment": "start of the eighth note, ms"
+     },
+     {
+      "name": "Elapsed",
+      "type": "UDINT",
+      "comment": "ms gone in the eighth note"
+     },
+     {
+      "name": "Dur",
+      "type": "UDINT",
+      "comment": "length of the eighth note, ms"
+     }
+    ]
+   },
+   {
+    "number": 2,
+    "name": "Led",
+    "retain": false,
+    "fields": [
+     {
+      "name": "Light",
+      "type": "REAL",
+      "init": 120,
+      "comment": "maximum light, 0-255"
+     },
+     {
+      "name": "Fade",
+      "type": "REAL",
+      "init": 400,
+      "comment": "ms to fade a note"
+     },
+     {
+      "name": "Last",
+      "type": "REAL",
+      "comment": "note now in Hz, 0 = silence"
+     },
+     {
+      "name": "Since",
+      "type": "UDINT",
+      "comment": "start of the note, ms"
+     },
+     {
+      "name": "Age",
+      "type": "REAL",
+      "comment": "ms since the start of the note"
+     },
+     {
+      "name": "Hue",
+      "type": "REAL",
+      "comment": "colour, 0-6 (0 red, 2 green, 4 blue)"
+     },
+     {
+      "name": "Level",
+      "type": "REAL",
+      "comment": "light now, 0-255"
+     }
+    ]
+   },
+   {
+    "number": 1000,
+    "name": "HWDB",
+    "retain": false,
+    "fields": [
+     {
+      "name": "uart0",
+      "type": "SER",
+      "comment": "uart0 · serial port"
+     },
+     {
+      "name": "BOOT_button",
+      "type": "BOOL",
+      "comment": "gpi.0"
+     },
+     {
+      "name": "Relay_1",
+      "type": "BOOL",
+      "comment": "gpo.1"
+     },
+     {
+      "name": "Relay_2",
+      "type": "BOOL",
+      "comment": "gpo.2"
+     },
+     {
+      "name": "Relay_3",
+      "type": "BOOL",
+      "comment": "gpo.41"
+     },
+     {
+      "name": "Relay_4",
+      "type": "BOOL",
+      "comment": "gpo.42"
+     },
+     {
+      "name": "Relay_5",
+      "type": "BOOL",
+      "comment": "gpo.45"
+     },
+     {
+      "name": "Relay_6",
+      "type": "BOOL",
+      "comment": "gpo.46"
+     },
+     {
+      "name": "RGB0",
+      "type": "REAL",
+      "comment": "rgb.38.0"
+     },
+     {
+      "name": "rgb_38_1",
+      "type": "REAL",
+      "comment": "rgb.38.1"
+     },
+     {
+      "name": "rgb_38_2",
+      "type": "REAL",
+      "comment": "rgb.38.2"
+     },
+     {
+      "name": "Buzzer_0",
+      "type": "OBZ",
+      "comment": "buz.21"
+     }
+    ],
+    "hw": true
+   }
+  ],
+  "modules": [
+   {
+    "number": 3,
+    "type": "io",
+    "bi": [
+     {
+      "name": "BOOT_button",
+      "res": "gpi.0"
+     }
+    ],
+    "bo": [
+     {
+      "name": "Relay_1",
+      "res": "gpo.1"
+     },
+     {
+      "name": "Relay_2",
+      "res": "gpo.2"
+     },
+     {
+      "name": "Relay_3",
+      "res": "gpo.41"
+     },
+     {
+      "name": "Relay_4",
+      "res": "gpo.42"
+     },
+     {
+      "name": "Relay_5",
+      "res": "gpo.45"
+     },
+     {
+      "name": "Relay_6",
+      "res": "gpo.46"
+     }
+    ],
+    "ri": [],
+    "ro": [
+     {
+      "name": "RGB0",
+      "res": "rgb.38.0"
+     },
+     {
+      "name": "rgb_38_1",
+      "res": "rgb.38.1"
+     },
+     {
+      "name": "rgb_38_2",
+      "res": "rgb.38.2"
+     },
+     {
+      "name": "Buzzer_0",
+      "res": "buz.21"
+     }
+    ],
+    "stamp": "2026-12-22T21:48:27.582Z",
+    "catalog": [
+     {
+      "id": "gpi.0",
+      "t": "bit",
+      "dir": "in",
+      "i": 0,
+      "name": "BOOT button"
+     },
+     {
+      "id": "gpo.1",
+      "t": "bit",
+      "dir": "out",
+      "o": 0,
+      "name": "Relay 1"
+     },
+     {
+      "id": "gpo.2",
+      "t": "bit",
+      "dir": "out",
+      "o": 1,
+      "name": "Relay 2"
+     },
+     {
+      "id": "gpo.41",
+      "t": "bit",
+      "dir": "out",
+      "o": 2,
+      "name": "Relay 3"
+     },
+     {
+      "id": "gpo.42",
+      "t": "bit",
+      "dir": "out",
+      "o": 3,
+      "name": "Relay 4"
+     },
+     {
+      "id": "gpo.45",
+      "t": "bit",
+      "dir": "out",
+      "o": 4,
+      "name": "Relay 5"
+     },
+     {
+      "id": "gpo.46",
+      "t": "bit",
+      "dir": "out",
+      "o": 5,
+      "name": "Relay 6"
+     },
+     {
+      "id": "rgb.38.0",
+      "t": "real",
+      "dir": "out",
+      "o": 0,
+      "name": "RGB0"
+     },
+     {
+      "id": "rgb.38.1",
+      "t": "real",
+      "dir": "out",
+      "o": 1
+     },
+     {
+      "id": "rgb.38.2",
+      "t": "real",
+      "dir": "out",
+      "o": 2
+     },
+     {
+      "id": "buz.21",
+      "t": "real",
+      "dir": "out",
+      "o": 3,
+      "name": "Buzzer 0"
+     }
+    ],
+    "board": "ESP32-S3-Relay-6CH",
+    "objects": [
+     {
+      "id": "uart0",
+      "k": "ser",
+      "name": "uart0"
+     }
+    ],
+    "obj": true,
+    "tabmax": 5,
+    "hw": "5F6646CF49",
+    "cathw": "5F6646CF49",
+    "devdb": {}
+   }
+  ]
+ },
+ "symbols": {}
+}
