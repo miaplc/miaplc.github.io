@@ -1028,7 +1028,14 @@ body.zones-drag:not(.dragging):not(.has-clip) .dropzone:not(.candidate):not(.ove
   border-right: 1px solid var(--border); overflow: hidden; user-select: none; }
 .text-ed textarea { flex: 1; margin: 0; padding: 8px 10px; border: none; outline: none; resize: none; background: var(--bg); color: var(--fg);
   white-space: pre; overflow: auto; tab-size: 4; }
-.text-ed pre.text-lines, .text-ed textarea { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.text-ed pre.text-lines, .text-ed textarea, .text-ed pre.text-live { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+/* Online: the text with the values after the variables, over the text area (app.js, textLivePaint) */
+.text-ed pre.text-live { position: absolute; top: 0; right: 0; bottom: 0; margin: 0; padding: 8px 10px; overflow: auto; white-space: pre; tab-size: 4;
+  background: var(--bg); color: var(--fg); cursor: text; }
+.text-ed pre.text-live.hidden { display: none; }
+.text-live .tc { color: var(--muted); }
+.text-live .tv[data-v]::after { content: attr(data-v); display: inline-block; min-width: var(--w, 0); margin: 0 1px 0 3px; line-height: 1; color: var(--live-on); font-weight: 600; }
+.text-live .tv.off[data-v]::after { color: var(--muted); font-weight: 400; }
 .text-errs:empty { display: none; }
 .text-errs { border-top: 1px solid var(--border); padding: 4px 10px; max-height: 120px; overflow: auto; }
 .text-err { color: var(--bad); cursor: pointer; font-size: 12px; padding: 2px 0; }

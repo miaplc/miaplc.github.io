@@ -85,7 +85,7 @@
   const SNAP_PX   = 6;           // trascinando: quanto fuori da una zona tratteggiata si può ancora rilasciare
   const HOLD_MS   = 4000;                      // messaggi importanti restano visibili
   const DEBUG     = new URLSearchParams(location.search).has("debug");
-  const EDITOR_VERSION = "4.9.121";                         // versione dell'editor (VERSIONI.md)
+  const EDITOR_VERSION = "4.9.122";                         // versione dell'editor (VERSIONI.md)
   window.ESPPLC_EDITOR_VERSION = EDITOR_VERSION;
   const { series: mkSeries, contact: mkContact, parallel: mkParallel } = EspIR;
 
@@ -1610,6 +1610,112 @@
       list.appendChild(it);
     }
   }
+  // Online in a text FC (Denys 29-12-2026): over the text, the same text with the value after every variable, ⟨13⟩. The values
+  // are drawn by the style sheet (data-v), so the characters of the view stay those of the source. A click goes to the
+  // text to edit it; out of the text the values come back. Values of the end of the scan, as in the ladder
+  let textOpsKey = null, textOpsList = [];
+  // variables of the text with a value to show: { line, a, e (columns), op, bit, type }. Local data, array elements and
+  // whole structures have none
+  function textOps(b) {
+    const fb = fbViewDb(b), key = [b.id, b.text, editorBlk, fb && fb.number], old = textOpsKey;
+    if (old && key.every((x, i) => x === old[i])) return textOpsList;
+    const src = String(b.text || "").split("\n"), own = EspIR.layoutIface(b).vars, out = [];
+    for (const x of EspText.refs(b.text, b.language)) {
+      const s = src[x.line - 1] || "", a = x.col - 1, r = x.r;
+      const m = /^(?:%?(?:SM|[IQMT])\d+(?!\w)|(?:"[^"]*"|#?[A-Za-z_]\w*)(?:\s*\.\s*[A-Za-z_]\w*)*)/.exec(s.slice(a));
+      if (!m || /^\s*\[/.test(s.slice(a + m[0].length))) continue;
+      const inFb = v => fb ? { ns: "DB", db: fb.number, f: v } : null;
+      let op = null;
+      if (r.ns === "DB") {
+        const d = (project.dbs || []).find(d => typeof r.db === "number" ? d.number === r.db : (d.name || "").toLowerCase() === r.db.toLowerCase());
+        if (d) op = { ns: "DB", db: d.number, f: r.f };
+      } else if (r.ns === "L") op = inFb(m[0].replace(/[#\s]/g, ""));
+      else if (r.ns === "SYM") {
+        if (r.bare && own.has(r.name.split(".")[0])) op = inFb(m[0].replace(/\s/g, ""));
+        else op = EspSymbols.lookup(r.name);
+      } else op = { ns: r.ns, idx: r.idx };
+      if (!op) continue;
+      if (op.ns === "DB") {
+        const v = memVar(op);
+        if (!v || Number.isInteger(v.lo) || (EspIR.isStruct(v.type) && v.type !== "DTL")) continue;
+        out.push({ line: x.line, a, e: a + m[0].length, op, type: v.type });
+      } else if (liveBits[op.ns] && op.bit == null && Number.isInteger(op.idx)) out.push({ line: x.line, a, e: a + m[0].length, op, type: "BOOL" });
+    }
+    textOpsKey = key; textOpsList = out;
+    return out;
+  }
+  const textView = () => document.querySelector("#text-fc .text-live");
+  // variables of the lines on screen (and some around them), for the request to the PLC
+  function textOpsSeen() {
+    const v = textView();
+    if (!v || !program || !EspIR.TEXT_LANGS.includes(program.language) || dbPage != null || modPage) return [];
+    const box = v.parentNode.querySelector("textarea"), lh = parseFloat(getComputedStyle(box).lineHeight) || 19.5;
+    const top = (v.classList.contains("hidden") ? box : v).scrollTop / lh - 8, end = top + box.clientHeight / lh + 16;
+    return textOps(program).filter(o => o.line >= top && o.line <= end);
+  }
+  // comments of the text: [from, to) in characters
+  function textComments(text, st) {
+    const out = [], re = st ? /"[^"\n]*"|\/\/[^\n]*|\(\*[\s\S]*?\*\)|\/\*[\s\S]*?\*\//g : /"[^"\n]*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+    for (const m of text.matchAll(re)) if (m[0][0] !== '"') out.push([m.index, m.index + m[0].length]);
+    return out;
+  }
+  function textLiveBuild(v) {
+    const text = String(program.text || ""), ops = textOps(program);
+    if (v.liveOps === ops && v.liveText === text) return;
+    v.liveOps = ops; v.liveText = text;
+    v.textContent = "";
+    const starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    const span = (cls, a, e) => { const x = document.createElement("span"); x.className = cls; x.textContent = text.slice(a, e); v.appendChild(x); return x; };
+    const marks = [...ops.map(o => ({ a: starts[o.line - 1] + o.a, e: starts[o.line - 1] + o.e, o })),
+                   ...textComments(text, program.language === "ST").map(([a, e]) => ({ a, e }))].sort((x, y) => x.a - y.a);
+    let at = 0;
+    v.liveEls = [];
+    for (const m of marks) {
+      if (m.a < at) continue;
+      v.appendChild(document.createTextNode(text.slice(at, m.a)));
+      const el = span(m.o ? "tv" : "tc", m.a, m.e);
+      if (m.o) v.liveEls.push({ el, o: m.o, w: 0, s: "" });
+      at = m.e;
+    }
+    v.appendChild(document.createTextNode(text.slice(at) + "\n"));
+  }
+  function textLiveVal(o) {
+    if (o.op.ns !== "DB") return readBit(o.op) ? "TRUE" : "FALSE";
+    if (o.type === "DTL") return dtlLive(o.op);
+    const x = liveNum.get(opKey(o.op));
+    return x === undefined ? undefined : typeof x === "boolean" ? (x ? "TRUE" : "FALSE") : fmtVal(o.type, x);
+  }
+  function textLivePaint() {
+    const v = textView();
+    if (!v) return;
+    const box = v.parentNode, ta = box.querySelector("textarea"), lines = box.querySelector(".text-lines");
+    const on = !!(liveMonitoring && liveStatus && blockLiveOk(program)) && document.activeElement !== ta, was = !v.classList.contains("hidden");
+    if (!on) { if (was) { ta.scrollTop = v.scrollTop; v.classList.add("hidden"); } return; }
+    textLiveBuild(v);
+    v.style.left = lines.offsetWidth + "px";
+    if (!was) { v.classList.remove("hidden"); v.scrollTop = ta.scrollTop; v.scrollLeft = ta.scrollLeft; }
+    const run = showLive();                            // not executed in the last scan: no values, as in the ladder
+    for (const x of v.liveEls) {
+      const t = run ? textLiveVal(x.o) : undefined, s = t === undefined ? "" : `⟨${t}⟩`;
+      if (s === x.s) continue;
+      x.s = s;
+      if (s.length > x.w) { x.w = s.length; x.el.style.setProperty("--w", s.length + "ch"); }   // the room only grows: the text does not dance
+      if (s) x.el.dataset.v = s; else delete x.el.dataset.v;
+      x.el.classList.toggle("off", t === "FALSE");
+    }
+  }
+  // click in the view: to the text, with the cursor at the same character
+  function textLiveEdit(v, ta, e) {
+    const c = e && document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY);
+    let at = null;
+    if (c && v.contains(c.offsetNode)) { const g = document.createRange(); g.setStart(v, 0); g.setEnd(c.offsetNode, c.offset); at = Math.min(g.toString().length, ta.value.length); }
+    const top = v.scrollTop;
+    ta.focus({ preventScroll: true });
+    if (at != null) ta.setSelectionRange(at, at);
+    ta.scrollTop = top;
+    textLivePaint();                                   // no focus event if the window is behind
+  }
   function renderTextFc() {
     const box = document.getElementById("text-fc");
     const on = !!(program && EspIR.TEXT_LANGS.includes(program.language));
@@ -1622,7 +1728,7 @@
       box.innerHTML = `<div class="text-head"><b>${program.language === "ST" ? "ST — testo strutturato" : "C"}</b>` +
         `<span class="muted small">${program.language === "ST" ? "IF … THEN … ELSIF … ELSE … END_IF;  FOR #i := 0 TO 9 DO … END_FOR;  CASE #n OF 1: …; END_CASE;  WHILE … DO … END_WHILE;"
                                                             : "if (…) { } else { }  for (i = 0; i < 10; i++) { }  switch (n) { case 1: …; break; }  while (…) { }"}</span></div>` +
-        `<div class="text-ed"><pre class="text-lines" aria-hidden="true"></pre><textarea spellcheck="false" translate="no" wrap="off"></textarea></div>` +
+        `<div class="text-ed"><pre class="text-lines" aria-hidden="true"></pre><textarea spellcheck="false" translate="no" wrap="off"></textarea><pre class="text-live hidden" translate="no"></pre></div>` +
         `<div class="text-errs"></div>`;
       const ta = box.querySelector("textarea"), lines = box.querySelector(".text-lines");
       ta.value = program.text || "";
@@ -1716,8 +1822,13 @@
         const at = c && c.offsetNode === ta ? c.offset : ta.selectionStart;
         textSnipUse(ta, blk.language, name, body, at, at, true);
       });
-      ta.addEventListener("scroll", () => { lines.scrollTop = ta.scrollTop; acHide(); });
-      ta.addEventListener("blur", () => setTimeout(acHide, 150));
+      const view = box.querySelector(".text-live");
+      ta.addEventListener("scroll", () => { if (view.classList.contains("hidden")) lines.scrollTop = ta.scrollTop; acHide(); });
+      ta.addEventListener("blur", () => { setTimeout(acHide, 150); setTimeout(() => { if (textEdBlock === blk) textLivePaint(); }, 0); });
+      ta.addEventListener("focus", textLivePaint);
+      view.addEventListener("scroll", () => { if (!view.classList.contains("hidden")) { lines.scrollTop = view.scrollTop; onVisChange(); } });
+      view.addEventListener("click", e => { if (!String(getSelection())) textLiveEdit(view, ta, e); });   // a selection is to copy
+      view.addEventListener("dragenter", () => textLiveEdit(view, ta));   // a template dragged here goes in the text
       ta.addEventListener("keydown", e => {
         if (acList.length) {
           if (e.key === "ArrowDown") { e.preventDefault(); acMove(1); return; }
@@ -1733,6 +1844,7 @@
       });
       check();
     }
+    textLivePaint();
     return true;
   }
   // FC di sistema del Modbus (FC900…, generate dalla pagina Modbus a ogni Conferma): servono solo come box MB_… nel
@@ -5233,6 +5345,7 @@
     // solo i network a vista, e solo se il blocco è Online (modificato o diverso dal PLC: non si chiede niente)
     const nl = program && !blockLiveOk(program) ? netLiveSet(program) : null;   // blocco modificato: solo i network ancora uguali
     if (program && (blockLiveOk(program) || nl)) program.segments.forEach((sg, i) => { if ((!nl || nl.has(i)) && (!netIo || visNets.has(i))) sg.rungs.forEach(node); });
+    if (program && blockLiveOk(program)) for (const o of textOpsSeen()) { add(o.op); bit(o.op); }   // FC in text: the lines on screen
     // byte → intervalli: I0-1,M3,M10 (al PLC le uscite si chiedono come O)
     const b = [];
     for (const ns of BIT_NS) {
