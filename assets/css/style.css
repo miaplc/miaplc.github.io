@@ -501,6 +501,9 @@ table.cmp tbody tr:last-child .us{border-bottom:2px solid var(--cy);color:var(--
 .hw-s p{margin:0;color:var(--mut);font-size:.95rem}
 .hw-t td.ok{color:var(--ok);white-space:nowrap}
 .hw-t td.att{color:var(--warn)}
+table.hw-t td b{white-space:normal}
+table.hw-t td:first-child{width:38%}
+@media(min-width:601px){table.hw-t td.att{min-width:9em}}
 .hw-t small{display:block;color:var(--mut)}
 .hw>div{min-width:0}
 @media(max-width:900px){.hw{grid-template-columns:minmax(0,1fr)}}
