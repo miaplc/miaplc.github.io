@@ -85,7 +85,7 @@
   const SNAP_PX   = 6;           // trascinando: quanto fuori da una zona tratteggiata si può ancora rilasciare
   const HOLD_MS   = 4000;                      // messaggi importanti restano visibili
   const DEBUG     = new URLSearchParams(location.search).has("debug");
-  const EDITOR_VERSION = "4.9.113";                         // versione dell'editor (VERSIONI.md)
+  const EDITOR_VERSION = "4.9.121";                         // versione dell'editor (VERSIONI.md)
   window.ESPPLC_EDITOR_VERSION = EDITOR_VERSION;
   const { series: mkSeries, contact: mkContact, parallel: mkParallel } = EspIR;
 
@@ -3046,6 +3046,7 @@
     const out = [];
     project.blocks.forEach(b => {
       if (b.type === "fc") out.push({ key: "FC" + b.number, b, n: -1, use: b.name && b.name !== "FC" + b.number ? `definizione «${U(b.name)}»` : "definizione", node: null, def: true });
+      if (EspIR.TEXT_LANGS.includes(b.language)) { textRefs(b, out); return; }
       b.segments.forEach((sg, n) => {
         const add = (key, use, node, extra) => out.push(Object.assign({ key, b, n, use, node }, extra || {}));
         // operandi collegati ai parametri della chiamata (le costanti e le # locali restano fuori)
@@ -3076,7 +3077,83 @@
         sg.rungs.forEach(nd);
       });
     });
+    moduleRefs(out);
+    // written through the structure, the array or the number that holds it (Denys 23-12-2026: what the cross references do
+    // not show must never be written). hw: the same use is already counted under its own name; code: what is really written
+    const byDb = new Map(), dbNo = k => (/^DB\d+\./.exec(k) || [""])[0];
+    for (const r of out) { const n = dbNo(r.key); if (n) (byDb.get(n) || byDb.set(n, { keys: new Set(), wr: [] }).get(n)).keys.add(r.key); }
+    for (const r of out) if (r.write && dbNo(r.key)) byDb.get(dbNo(r.key)).wr.push(r);
+    for (const g of byDb.values()) for (const r of g.wr) for (const k of g.keys)
+      if (k !== r.key && EspText.overlap(k, r.key)) out.push(Object.assign({}, r, { key: k, plain: false, hw: true, code: r.code || keyText(r.key) }));
     return out;
+  }
+  // FC in testo: ogni operando con la sua riga; le variabili dell'interfaccia restano fuori
+  function textRefs(b, out) {
+    const own = EspIR.layoutIface(b).vars, seen = new Set();
+    for (const x of EspText.refs(b.text, b.language)) {
+      const r = x.r;
+      let key = "";
+      if (r.ns === "DB") {
+        const d = (project.dbs || []).find(d => typeof r.db === "number" ? d.number === r.db : (d.name || "").toLowerCase() === r.db.toLowerCase());
+        if (d) key = `DB${d.number}.${r.f}`;
+      } else if (r.ns === "SYM") {
+        if (r.bare && own.has(r.name.split(".")[0])) continue;
+        const s = EspSymbols.lookup(r.name);
+        if (s) key = s.key;
+      } else if (r.ns !== "L") key = r.ns + r.idx;
+      const once = `${key} ${x.line} ${x.write}`;            // la stessa variabile due volte nella riga: una volta sola
+      if (key && !seen.has(once) && seen.add(once)) out.push({ key, b, n: -1, node: null, line: x.line, col: x.col, code: x.code, write: x.write, use: x.write ? "scritta nel testo" : "letta nel testo" });
+    }
+  }
+  // Chi scrive una variabile senza essere un blocco: pannello, pagine HMI lite, dati in arrivo, scheda e firmware (Denys 23-12-2026:
+  // i riferimenti dicevano «nessuno» di un dato scritto dalla radio). hw: non conta come uso del programma
+  function moduleRefs(out) {
+    const mods = project.modules || [], put = (key, where, use, extra) => { if (key) out.push(Object.assign({ key, b: null, n: -1, node: null, where, use }, extra)); };
+    for (const m of mods) {
+      const page = m.type === "hmi" ? "Dati HMI" : "Esposizione dati", go = { go: () => openModPage(m.type) };
+      if (m.type === "hmi") (m.rows || []).forEach(r => put(varKey(r.op), page, r.w ? "scritta dal pannello HMI" : "letta dal pannello HMI", { write: !!r.w, ...go }));
+      if (m.type === "data") {
+        (m.tx || []).forEach(r => put(varKey(r.op), page, "letta dalla rete", go));
+        (m.rx || []).forEach(r => put(varKey(r.op), page, "scritta dalla rete", { write: true, ...go }));
+      }
+    }
+    const hl = window.EspHmiLite && EspHmiLite.doc();
+    if (hl) hl.pages.forEach(pg => pg.objs.forEach(o => {
+      if (!o.v) return;
+      const w = o.t === "button" && o.act !== 5, p = parseDataOp(o.v, w ? "rx" : "tx");
+      if (p.o) put(varKey(p.o), "HMI lite", w ? `scritta da un pulsante della pagina «${U(pg.name)}»` : `letta dalla pagina «${U(pg.name)}»`, { write: w });
+    }));
+    // campi scritti dal firmware: solo quelli che il programma o il pannello usano
+    const io = mods.find(m => m.type === "io") || {}, mb = mods.find(m => m.type === "modbus") || {};
+    const points = new Map(), objs = [];
+    for (const k of ["bi", "ri"]) (io[k] || []).forEach(r => points.set(`DB${r.dev ? (io.devdb || {})[r.dev] : EspIR.HWDB_NUMBER}.${r.name}`, r.res));
+    (io.objects || []).forEach(o => objs.push(`DB${o.dev ? (io.devdb || {})[o.dev] : EspIR.HWDB_NUMBER}.${EspIR.objName(o)}.`));
+    // DBs of the wLink exchange: every variable is listed, also the ones the program does not use (the radio writes them all)
+    const wl7 = wlMod(false), wlL = wl7 && !wl7.off ? EspIR.layoutDbs(project).dbs : new Map(), wlKeys = [];
+    if (wl7 && !wl7.off) for (const r of [...wl7.pub, ...wl7.sub]) for (const [n, v] of (wlL.get(r.db) || { vars: [] }).vars) if (!v.struct) wlKeys.push(`DB${r.db}.${n}`);
+    for (const key of new Set([...out.map(r => r.key), ...wlKeys])) {
+      const x = /^DB(\d+)\.(.+)$/.exec(key), d = x && dbOf(+x[1]), f = x && x[2];
+      if (!d) { if (/^(I|SM)\d/.test(key)) put(key, "Firmware", key[0] === "I" ? "scritta dall'ingresso della scheda" : "scritta dal firmware a ogni giro", { write: true, hw: true }); continue; }
+      const fw = use => put(key, "Firmware", use, { write: true, hw: true });
+      const pub = wlRow("pub", d.number), sub = wlRow("sub", d.number), toWl = { go: () => openModPage("wlink") };
+      if (pub) put(key, "Scambio wLink", "trasmessa via radio agli altri PLC", { hw: true, ...toWl });
+      if (sub) { put(key, "Scambio wLink", `scritta dalla radio: arriva da ${sub.from}, DB «${sub.name}»`, { write: true, hw: true, ...toWl }); continue; }
+      const head = ["Ok", "Run", "Count"].every((n, i) => ((d.fields || [])[i] || {}).name === n), wl = io.wdb || {};
+      if (points.has(key)) fw(`scritta dall'ingresso della scheda (${points.get(key)})`);
+      else if (objs.some(o => key.startsWith(o)) && !/\.(reset|preset|carica|confronto)$/.test(key)) fw("scritta dal firmware a ogni giro");
+      else if (d.sys) fw("scritta dal firmware a ogni giro");
+      else if (!wlMod(false) && wl.rx === d.number) fw("scritta dalla radio: DB ricevuto con wLink da un altro PLC");
+      else if (!wlMod(false) && wl.tx === d.number) { if (/^(Ok|Run|Count)$/.test(f)) fw("scritta dal firmware a ogni giro"); }
+      else if (!io.wdb && head) fw("scritta dalla radio, se questo PLC riceve il DB con wLink");
+      else if (d.number === EspIR.MODBUS_DB) {
+        const q = (mb.reqs || []).find(r => f.startsWith(r.name + "_")), s = (mb.maps || []).find(r => f.startsWith(r.name + "_"));
+        if (q ? /_(busy|done|err|esito)$/.test(f) || (q.fc <= 4 && /_\d+(\[|$)/.test(f)) : s && /_dr$/.test(f)) fw("scritta dal firmware: Modbus");
+        else if (s && (s.table === 0 || s.table === 2)) fw("scritta dalla rete: master Modbus");
+      } else if (Number.isInteger(d.inst)) {
+        const fb = fcOf(d.inst), v = fb && EspIR.layoutIface(fb).vars.get(f.split(".")[0]);
+        if (v && v.dir !== "in") put(key, EspIR.blockLabel(fb), "scritta dalla FB: è la memoria della chiamata", { write: true, hw: true, go: () => setBlock(fb.id) });
+      }
+    }
   }
   function numRefs(b, add, sfx) {
     if (isCounter(b)) (CNT_BITS[b.box] || []).forEach(f => { if (b[f]) add(varKey(b[f]), `${b.box} ${f.toUpperCase()}${sfx}`, b); });
@@ -3123,7 +3200,7 @@
       const low = raw.toLowerCase();
       const names = new Set(project.blocks.filter(b => b.type === "fc" && (b.name || "").toLowerCase().includes(low)).map(b => "FC" + b.number));
       EspSymbols.list().forEach(sy => { if (sy.name.toLowerCase().includes(low) || sy.comment.toLowerCase().includes(low)) names.add(sy.key); });
-      hits = all.filter(r => r.key.startsWith(Q) || names.has(r.key) || keyText(r.key).toLowerCase().includes(low));
+      hits = all.filter(r => r.key.toUpperCase().startsWith(Q) || names.has(r.key) || keyText(r.key).toLowerCase().includes(low));
     }
     const groups = new Map();
     hits.forEach(r => { if (!groups.has(r.key)) groups.set(r.key, []); groups.get(r.key).push(r); });
@@ -3139,6 +3216,9 @@
       if (coils.length > 1) warns.push(`⚠ ${coils.length} bobine normali`);
       if (k.startsWith("FC") && !uses.some(r => r.call)) warns.push("⚠ mai chiamata");
       if (/^FC\d+$/.test(k) && !rs.some(r => r.def)) warns.push("⚠ funzione mancante");
+      const nW = uses.filter(r => r.write).length;
+      if (/^(DB|Q|M)/.test(k)) warns.push(nW ? nW === 1 ? "1 scrittura" : `${nW} scritture` : "nel progetto nessuno la scrive");
+      rs.sort((a, b) => (b.def ? 1 : 0) - (a.def ? 1 : 0) || (b.write ? 1 : 0) - (a.write ? 1 : 0));   // prima chi la scrive
       const g = document.createElement("tr"); g.className = "group";
       const sy = EspSymbols.get(k);
       const head = `${keyText(k)}${sy && sy.name ? `  "${U(sy.name)}"` : ""}${sy && sy.comment ? "  · " + U(sy.comment) : ""}`, wt = warns.length ? "   " + warns.join("  ") : "";
@@ -3147,13 +3227,15 @@
       for (const r of rs) {
         const tr = document.createElement("tr");
         tr.appendChild(td(k, "key"));
-        tr.appendChild(td(EspIR.blockLabel(r.b)));
+        tr.appendChild(td(r.b ? EspIR.blockLabel(r.b) : r.where));
         // L8: network con il suo titolo e il commento (come nell'editor)
-        const sg = r.n >= 0 && r.b.segments ? r.b.segments[r.n] : null, nc = td(r.n >= 0 ? String(r.n + 1) : "—", "net");
+        const sg = r.n >= 0 && r.b.segments ? r.b.segments[r.n] : null, nc = td(r.n >= 0 ? String(r.n + 1) : r.line ? `riga ${r.line}` : "—", "net");
         if (sg && sg.title) nc.textContent += " · " + U(sg.title);
         if (sg && sg.comment) { const s = document.createElement("span"); s.className = "sub"; s.textContent = U(sg.comment); nc.appendChild(s); }
         tr.appendChild(nc);
-        tr.appendChild(td(r.use, (r.plain && coils.length > 1) ? "warn" : ""));
+        const uc = td(r.use, (r.plain && coils.length > 1) ? "warn" : r.write ? "wr" : "");
+        if (r.code) { const s = document.createElement("code"); s.className = "sub"; s.setAttribute("translate", "no"); s.textContent = r.code; uc.appendChild(s); }
+        tr.appendChild(uc);
         tr.addEventListener("click", () => {
           tb.querySelectorAll("tr.sel").forEach(x => x.classList.remove("sel"));
           tr.classList.add("sel"); gotoRef(r);
@@ -3189,9 +3271,9 @@
   window.ESPPLC_XREF_DB = name => {
     const d = (project.dbs || []).find(x => (x.name || "").toLowerCase() === String(name || "").toLowerCase());
     if (!d) return [];
-    return collectRefs().filter(r => !r.def && r.key.startsWith(`DB${d.number}.`)).map(r => {
+    return collectRefs().filter(r => !r.def && !r.hw && r.key.startsWith(`DB${d.number}.`)).map(r => {
       const sg = r.n >= 0 && r.b.segments ? r.b.segments[r.n] : null;
-      return { key: keyText(r.key), block: EspIR.blockLabel(r.b), net: r.n + 1, title: sg && sg.title ? sg.title : "", use: r.use };
+      return { key: keyText(r.key), block: r.b ? EspIR.blockLabel(r.b) : r.where, line: r.line, net: r.n + 1, title: sg && sg.title ? sg.title : "", use: r.use };
     });
   };
   // L40: dal buffer diagnostico (doppio clic): blocco (0 Main, 0xFFFF StartUp, n = FCn) e network (da 0); false se il
@@ -3207,12 +3289,23 @@
     return true;
   };
   function gotoRef(r) {
+    if (!r.b) { if (r.go) r.go(); setStatusLine(`${r.key}: ${r.where} — ${r.use}`); return; }
     // si va sempre al blocco: chiude quello che c'è al suo posto (DB, tabella dei simboli, moduli), come aprire un blocco dall'albero
     if (r.b !== program || dbPage != null || modPage || symPageOpen) setBlock(r.b.id);
     flashNode = r.node;
     render();
     const target = flashRect || (r.n >= 0 && netBlocks[r.n] && netBlocks[r.n].el);
     if (target && target.scrollIntoView) target.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+    if (r.line) {                                         // FC in testo: la riga, selezionata e a metà pagina
+      const ta = document.querySelector("#text-fc textarea");
+      if (ta) {
+        const L = ta.value.split("\n"), at = L.slice(0, r.line - 1).reduce((s, l) => s + l.length + 1, 0);
+        ta.focus({ preventScroll: true }); ta.setSelectionRange(at, at + (L[r.line - 1] || "").length);
+        ta.scrollTop = Math.max(0, (r.line - 1) * (parseFloat(getComputedStyle(ta).lineHeight) || 19.5) - ta.clientHeight / 2);
+      }
+      setStatusLine(`${r.key}: ${EspIR.blockLabel(r.b)} riga ${r.line} — ${r.use}`);
+      return;
+    }
     setStatusLine(`${r.key}: ${EspIR.blockLabel(r.b)}${r.n >= 0 ? " network " + (r.n + 1) : ""} — ${r.use}`);
   }
   // Il lampeggio resta finché la finestra Cerca è aperta
@@ -3255,7 +3348,7 @@
   }
   function renderSymPage(focusKey) {
     const uses = new Map();
-    collectRefs().forEach(r => { if (!r.def && !r.key.startsWith("FC")) uses.set(r.key, (uses.get(r.key) || 0) + 1); });
+    collectRefs().forEach(r => { if (!r.def && !r.hw && !r.key.startsWith("FC")) uses.set(r.key, (uses.get(r.key) || 0) + 1); });
     const keys = new Set(EspSymbols.list().map(s => s.key));
     symExtra.forEach(k => keys.add(k));
     uses.forEach((_, k) => keys.add(k));
@@ -3530,6 +3623,7 @@
   function renderBlocks() {
     treeSig = treeSigNow();
     zonesVis();
+    showWlinkBtn();
     renderStructs();
     const tree = document.getElementById("block-tree");
     if (!tree) return;
@@ -3813,6 +3907,7 @@
     }
     items.push({ label: "📋 Incolla FC" + (f ? " qui dentro" : ""), disabled: clip && clip.fc ? null : "negli appunti non c'è una FC: tasto destro su una FC → Copia FC",
                  run: () => pasteFc(f ? f.id : null) });
+    items.push({ label: "⭳ Importa FC/FB da file…", run: () => importFc(f ? f.id : null) });
     if (!f) items.push("-", ...progSettingsItems());
     items.push(...folderAllItems());
     showMenu(x, y, null, items);
@@ -3898,23 +3993,52 @@
     setStatusLine(`${fcs.length} FC rinumerate da 1 a ${fcs.length}: chiamate aggiornate. Compile + Download completo per il PLC`, "warn");
   }
   // FC intera dagli appunti: numero libero, nome «… copia» (unico), stessi network e interfaccia
-  function pasteFc(folderId) {
-    if (!clip || !clip.fc) return;
-    const src = jclone(clip.fc);
+  function pasteFc(folderId) { if (clip && clip.fc) addFc(jclone(clip.fc), folderId, false); }
+  // FC / FB from a .miablock file, or from the clipboard (Denys 25-12-2026)
+  function addFc(src, folderId, fromFile) {
     const used = new Set(project.blocks.filter(b => b.type === "fc").map(b => b.number));
     let n = 1; while (used.has(n) || fcReserved(n)) n++;
     if (n > 1023) { setStatusLine("FC finite (al massimo 1023)", "warn"); return; }
     const names = new Set(project.blocks.filter(b => b.type === "fc").map(b => (b.name || "").toLowerCase()));
-    let nm = src.name && src.name !== "FC" + src.number ? src.name + " copia" : "FC" + n;
+    let nm = !src.name || src.name === "FC" + src.number ? "FC" + n : fromFile && !names.has(src.name.toLowerCase()) ? src.name : src.name + " copia";
     for (let k = 2; names.has(nm.toLowerCase()); k++) nm = `${src.name} copia ${k}`;
-    const b = EspIR.fcBlock(n, nm, src.segments, src.iface);
+    const b = Object.assign(EspIR.fcBlock(n, nm, src.segments, src.iface), src.language ? { language: src.language, text: src.text || "" } : {});   // a text FC keeps its text
     const fx = pasteFix(fn => walkSegs(b.segments, fn), n);
     if (fx.err) { setStatusLine(fx.err, "warn"); return; }
     project.blocks.push(b);
     if (folderId) setPlace(b.id, folderId);
     markEditDirty(); renderBlocks();
     setBlock(b.id);
-    setStatusLine(`incollata ${EspIR.blockLabel(b)}${fx.notes.length ? " — " + fx.notes.join("; ") : ""}`, fx.notes.length ? "warn" : undefined);
+    const note = fx.notes.length ? " — " + fx.notes.join("; ") : "";
+    setStatusLine(fromFile ? `importata ${EspIR.blockLabel(b)}${note}` : `incollata ${EspIR.blockLabel(b)}${note}`, note ? "warn" : undefined);
+  }
+  function exportFc(b) {
+    const block = { name: b.name, ...(b.language ? { language: b.language, text: b.text || "" } : { segments: b.segments }), iface: b.iface || {} };
+    const name = safeName(b.name) + ".miablock";
+    downloadFile(name, JSON.stringify({ format: "mia-block", version: 1, name: b.name, block }, null, 2) + "\n", "application/json");
+    setStatusLine(`${EspIR.blockLabel(b)} salvata in ${name}`);
+  }
+  function importFc(folderId) {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".miablock,.json";
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        let d;
+        try { d = JSON.parse(await f.text()); } catch (e) { throw new Error("non è una FC o FB di MIAplc"); }
+        const why = MiaFormati.perche(d && d.format, "mia-block");
+        if (why) throw new Error(why);
+        if (!d.block || typeof d.block !== "object") throw new Error("non è una FC o FB di MIAplc");
+        // read as the block of a project: the same cleaning of an opened file
+        const p = EspIR.migrate({ format: "mia-ir", version: 3, uid: "import", name: "import", blocks: [{ id: "main", type: "main", number: 0, name: "Main", segments: [] },
+          Object.assign({}, d.block, { id: "fc1", type: "fc", number: 1, irq: undefined, segments: Array.isArray(d.block.segments) ? d.block.segments : [] })] });
+        const src = p && p.blocks.find(x => x.type === "fc");
+        if (!src) throw new Error("non è una FC o FB di MIAplc");
+        addFc(src, folderId, true);
+      } catch (e) { setStatusLine(`${f.name}: ${e.message}`, "warn"); }
+    };
+    inp.click();
   }
   // Blocks that are only on the PLC (Denys 22-12-2026): red rows at the end of the tree, and «≠» on «Programma» while editor
   // and PLC differ, also Offline. The names come from the source on the PLC, read once per program and only when they are needed
@@ -4119,6 +4243,7 @@
           markEditDirty(); renderBlocks(); render(); } },
       { label: "# Rinumera…", run: () => askRenumber(b) },
       { label: `📄 Copia ${K}`, run: () => { setClip({ fc: jclone(b) }); setStatusLine(`copiata ${EspIR.blockLabel(b)}: tasto destro nell'elenco dei blocchi → Incolla FC`); } },
+      { label: `⭱ Esporta ${K} in un file`, disabled: EspIR.isBuzFc(b) || EspIR.isIrqFc(b) || EspIR.isSerFc(b) ? "è una FC di sistema" : null, run: () => exportFc(b) },
       ...moveItems(b),
       "-",
       // Denys 21-11-2026: si elimina anche se è chiamata; le chiamate restano, in rosso («FC1 mancante»), da togliere o rifare
@@ -5378,6 +5503,7 @@
     openDbPage(n);
   }
   function deleteDb(d) {
+    if (wlRow("pub", d.number) || wlRow("sub", d.number)) { setStatusLine(`DB${d.number} è scambiato con wLink: prima rimuovilo da Moduli → wLink`, "warn"); return; }
     project.dbs.splice(project.dbs.indexOf(d), 1);
     if (!project.dbs.length) delete project.dbs;
     setPlace("db" + d.number, null);
@@ -5565,6 +5691,7 @@
     return st;
   }
   function pageCols(key) { if (window.MiaDbCols) window.MiaDbCols(key); }
+  let wlSaid = false;                                    // the message of the DB page is the one of wLink
   function renderDbPage() {
     if (stPage != null) { renderStructPage(); return; }
     const d = dbOf(dbPage);
@@ -5591,6 +5718,11 @@
       if (Number.isInteger(d.inst)) setTimeout(() => { document.getElementById("db-retain").disabled = false; document.getElementById("db-name").disabled = false; }, 0);
     } else {                                             // DB normale: riattiva quello che una HWDB aperta prima aveva spento
       document.querySelectorAll("#db-name, #db-num, #db-retain, #db-add, #db-add2").forEach(x => { x.disabled = false; });
+      const p = wlRow("pub", d.number), r = wlRow("sub", d.number);
+      if (p) dbMsg(`Trasmesso con wLink: ${lay ? lay.size : 0} di ${EspIR.WLINK_MAX.bytes} byte. Chi lo riceve vuole le stesse variabili: dopo una modifica allinealo da MiaConfig`, lay && lay.size > EspIR.WLINK_MAX.bytes ? "warn" : "");
+      else if (r) dbMsg(`Ricevuto con wLink da ${r.from}: le variabili si cambiano su chi trasmette, i valori li scrive la radio`);
+      else if (wlSaid) dbMsg("");
+      wlSaid = !!(p || r);
     }
     const tb = document.querySelector("#db-table tbody");
     tb.innerHTML = "";
@@ -5684,11 +5816,22 @@
     dbMsg("Valori iniziali a 0 (Download per mandarli al PLC).");
   }
   // nome e numero del DB: dalla pagina del DB o dal menu dell'albero (tasto destro). → testo dell'errore, "" = fatto
+  // the FCs in text write the name of the DB: they follow it (found on 28-12-2026: they kept the old one and did not compile any more)
+  function dbTextRename(old, nv) {
+    const q = old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp(`"${q}"(?=\\s*\\.)|(?<![\\w#."])${q}(?=\\s*\\.\\s*[A-Za-z_"])`, "gi");
+    for (const b of project.blocks) {
+      if (!b.text) continue;
+      const own = [...EspIR.layoutIface(b).vars.keys()].some(v => v.toLowerCase() === old.toLowerCase());     // a variable of the FC with the same name
+      b.text = b.text.replace(re, t => t[0] === '"' ? `"${nv}"` : own ? t : nv);
+    }
+  }
   function dbRename(d, nv) {
     nv = String(nv || "").trim();
     if (!d || nv === d.name) return "";
     if (!EspIR.NAME_RE.test(nv)) return "nome del DB: lettere, cifre e _ (max 24, non all'inizio una cifra)";
     if (project.dbs.some(x => x !== d && x.name.toLowerCase() === nv.toLowerCase())) return `c'è già un DB «${U(nv)}»`;
+    if (wlRow("pub", d.number)) { wlChange(() => { dbTextRename(d.name, nv); d.name = nv; }); setStatusLine("DB trasmesso con wLink: chi lo riceve lo cerca col nome vecchio, aggiornalo da MiaConfig", "warn"); return ""; }
+    dbTextRename(d.name, nv);
     d.name = nv; if (Number.isInteger(d.inst)) d.nameSet = true;   // DB d'istanza: il nome scelto resta (fbSync)
     markEditDirty(); renderDbPageIfOpen(); renderBlocks();
     return "";
@@ -5699,6 +5842,7 @@
     if (!(n >= 1 && n < EspIR.HWDB_NUMBER)) return `numero del DB: da 1 a ${EspIR.HWDB_NUMBER - 1}, dal ${EspIR.HWDB_NUMBER} in su sono le DB dell'hardware`;
     if (dbOf(n)) return `c'è già un DB${n}`;
     const old = d.number; d.number = n; project.dbs.sort((a, b) => a.number - b.number);
+    { const r = wlRow("pub", old) || wlRow("sub", old); if (r) r.db = n; }
     if (project.place && project.place["db" + old]) { setPlace("db" + n, project.place["db" + old]); setPlace("db" + old, null); }
     remapOps(o => o.ns === "DB" && o.db === old ? { ns: "DB", db: n, f: o.f } : undefined);
     remapTextKeys(k => k.startsWith(`db:${old}:`) ? `db:${n}:` + k.slice(`db:${old}:`.length) : null);
@@ -6328,7 +6472,7 @@
     if (!m && create) { m = { number: 5, type: "modbus", nets: [], reqs: [], maps: [] }; (project.modules = project.modules || []).push(m); }
     return m || null;
   };
-  const curMod = create => modKind === "hmi" ? hmiMod(create) : modKind === "io" ? ioMod(create) : modKind === "modbus" ? mbMod(create) : dataMod(create);
+  const curMod = create => modKind === "hmi" ? hmiMod(create) : modKind === "io" ? ioMod(create) : modKind === "modbus" ? mbMod(create) : modKind === "wlink" ? wlMod(create) : dataMod(create);
   // testo → operando per una riga: bit I / Q / M (anche col nome del simbolo) o campo di un DB
   function parseDataOp(t, dir) {
     t = String(t || "").trim();
@@ -6447,34 +6591,89 @@
       say(`${mod}: nessuna risposta dall'installazione`, true);
     } catch (e) { say("invio non riuscito: " + e.message, true); }
   }
-  // ── I/O modules of the PLC: a button for each one, its page in a new browser tab ──
-  // (Denys 23-12-2026; before: tabs PLC | io1 | io2 inside this editor). Straight to the IP of the module, which has its
-  // own editor and its own login: nothing passes through the PLC. The address comes with uLink 0.5.3 (GET /api/bus); in
-  // the page of a module the button is the one of its PLC. picoPlc is still off (Denys 23-10-2026): no picoPlc window
+  // ── I/O modules of the PLC: one button «Moduli: n», a window with state and data of each one ──
+  // (Denys 28-12-2026; before: a button per module, with many of them the bar moved). «Apri» goes straight to the IP of
+  // the module, which has its own editor and its own login: nothing passes through the PLC. The address comes with uLink
+  // 0.5.3 (GET /api/bus); in the page of a module the button is the one of its PLC. picoPlc is still off (Denys 23-10-2026)
   const PPLC_ON = false;
-  let ioMods = [], ioModsAsked = false;
+  let ioMods = [], ioModsAsked = false, ioModsErr = false, ioPopT = 0;
+  const ioPop = () => document.getElementById("io-pop");
+  const ioPopOpen = () => !ioPop().classList.contains("hidden");
   async function refreshIoMods() {
     const ipOf = t => /^\d{1,3}(\.\d{1,3}){3}$/.test(t || "") ? t : "";
     try {
       const j = await fetchJson("/api/bus");
-      ioMods = j.role === "io" ? (ipOf(j.master_ip) ? [{ name: "PLC", ip: j.master_ip }] : [])
-             : (j.modules || []).filter(x => x.mac && x.name).map(x => ({ name: x.name, ip: ipOf(x.ip) }));
-    } catch (e) { ioMods = []; }
+      ioMods = j.role === "io" ? (ipOf(j.master_ip) ? [{ name: "PLC", ip: j.master_ip, plc: true }] : [])
+             : (j.modules || []).filter(x => x.mac && x.name).map(x => ({ name: x.name, ip: ipOf(x.ip), d: x }));
+      ioModsErr = false;
+    } catch (e) { ioModsErr = true; if (!ioPopOpen()) ioMods = []; }   // window open: the last list stays, marked as old
     renderIoMods();
+  }
+  // state of a module as the PLC gives it: the same words as the Diagnostics (diag.js, modLive)
+  function ioModState(m) {
+    if (ioModsErr) return ["il PLC non risponde", "off"];
+    if (m.conflict) return ["in conflitto con un doppione", "bad"];
+    if (m.open) return ["⚠ non sicuro: scambia senza chiave", "warn"];
+    if (m.sec_ok === false && m.sec !== "in attesa del modulo") return [m.blocked ? "bloccato: " + m.sec : m.sec, "bad"];
+    if (m.cfg_bad) return ["configurazione cambiata", "bad"];
+    if (m.gone) return ["non raggiungibile", "bad"];
+    if (!m.acked) return ["non risponde", "bad"];
+    if (m.valid) return ["RUN", "ok"];
+    return [{ 0: "RUN", 1: "bloccato", 2: "riarmo", 3: "non configurato" }[m.state] || "?", m.state === 1 ? "bad" : "warn"];
   }
   function renderIoMods() {
     const box = document.getElementById("io-mods");
     if (!box) return;
     box.classList.toggle("hidden", !ioMods.length);
-    box.textContent = "";
-    for (const m of ioMods) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "io-mod"; b.textContent = m.name + " ↗";
-      b.title = m.ip ? `Apre la pagina di ${m.name} (${m.ip}) in una nuova scheda del browser: chiede la sua password`
-                     : `${m.name}: indirizzo IP non ancora ricevuto`;
-      b.onclick = () => openIoMod(m.name);
-      box.appendChild(b);
+    const plc = ioMods.length === 1 && ioMods[0].plc;
+    if (!box.firstChild) box.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "io-mod" }));
+    const b = box.firstChild, t = plc ? "PLC ↗" : `Moduli: ${ioMods.length} ▾`;
+    if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
+    b.title = plc ? `Apre la pagina di ${ioMods[0].name} (${ioMods[0].ip}) in una nuova scheda del browser: chiede la sua password` : "Stato e pagina dei moduli I/O di questo PLC";
+    b.onclick = e => { e.stopPropagation(); if (plc) openIoMod("PLC"); else if (ioPopOpen()) closeIoPop(); else openIoPop(); };
+    if (ioPopOpen()) { if (ioMods.length && !plc) drawIoPop(); else closeIoPop(); }
+  }
+  function openIoPop() {
+    closeMenus(); hideTip();
+    ioPop().classList.remove("hidden");
+    drawIoPop();
+    refreshIoMods();
+    ioPopT = setInterval(() => { if (!document.hidden) refreshIoMods(); }, 2000);   // asked only while the window is open
+  }
+  function closeIoPop() { clearInterval(ioPopT); ioPopT = 0; ioPop().classList.add("hidden"); }
+  function drawIoPop() {
+    const p = ioPop(), mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const sig = JSON.stringify(ioMods.map(m => [m.name, m.ip, ioModState(m.d), ["n_di", "n_do", "n_ai", "n_ao", "radio", "via", "rssi", "bridge"].map(k => m.d[k])]));
+    if (p.dataset.sig !== sig) {                       // redrawn only when something changed: a click is never lost
+      p.dataset.sig = sig; p.textContent = "";
+      for (const m of ioMods) {
+        const d = m.d, [st, c] = ioModState(d), row = mk("div", "io-row");
+        const nm = mk("div", "io-name", m.name); nm.setAttribute("translate", "no");
+        const io = mk("div", "io-sub", [["DI", d.n_di], ["DO", d.n_do], ["AI", d.n_ai], ["AO", d.n_ao]].filter(x => x[1]).map(x => `${x[1]} ${x[0]}`).join(" · ") || "—");
+        io.setAttribute("translate", "no");
+        const a = mk("div"), n = mk("div"), w = mk("div");
+        a.append(nm, io);
+        n.append(mk("div", "io-st " + c, st));
+        if (d.radio) n.append(mk("div", "io-sub", d.via ? `tramite ${d.via}: ${d.rssi} dBm` : "via radio"));
+        else { const ip = mk("div", "io-sub", m.ip || "indirizzo IP non ancora ricevuto"); if (m.ip) ip.setAttribute("translate", "no"); n.append(ip); }
+        if (d.bridge) n.append(mk("div", "io-sub", "ponte wLink"));
+        if (m.ip) {
+          const o = mk("button", "", "Apri ↗"); o.type = "button";
+          o.title = `Apre la pagina di ${m.name} (${m.ip}) in una nuova scheda del browser: chiede la sua password`;
+          o.onclick = () => openIoMod(m.name);
+          w.append(o);
+        }
+        row.append(mk("span", "io-dot " + c), a, n, w);
+        p.append(row);
+      }
+      const g = mk("button", "io-diag", "Moduli I/O nella Diagnostica"); g.type = "button";
+      g.onclick = () => { closeIoPop(); openDiag("card-bus"); };
+      p.append(g);
     }
+    const r = document.getElementById("io-mods").getBoundingClientRect(), q = p.getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - q.width - 8)) + "px";
+    p.style.top = r.bottom + 4 + "px";
+    p.style.maxHeight = Math.max(120, window.innerHeight - r.bottom - 16) + "px";
   }
   async function openIoMod(name) {
     await refreshIoMods();                             // the address of now (DHCP, module replaced)
@@ -6497,10 +6696,11 @@
   showPplcBtn();                                       // all'avvio: nascosto finché non si sa con cosa si parla
   function openModPage(kind) {
     closeMenus();
-    modKind = kind === "hmi" ? "hmi" : kind === "io" ? "io" : kind === "modbus" ? "modbus" : "data";
-    const hmi = modKind === "hmi", io = modKind === "io", mb = modKind === "modbus";
-    document.getElementById("mod-title").textContent = hmi ? "Dati HMI" : io ? "Tabelle I/O" : mb ? "Modbus" : "Esposizione dati";
-    document.querySelectorAll("#mod-page .mod-tab:not(.io-tab), #mod-dl-tx, #mod-dl-rx").forEach(b => b.classList.toggle("hidden", hmi || io || mb));
+    modKind = kind === "hmi" ? "hmi" : kind === "io" ? "io" : kind === "modbus" ? "modbus" : kind === "wlink" ? "wlink" : "data";
+    const hmi = modKind === "hmi", io = modKind === "io", mb = modKind === "modbus", wl = modKind === "wlink";
+    document.getElementById("mod-page").classList.toggle("wl-mode", wl);
+    document.getElementById("mod-title").textContent = hmi ? "Dati HMI" : io ? "Tabelle I/O" : mb ? "Modbus" : wl ? "Scambio wLink" : "Esposizione dati";
+    document.querySelectorAll("#mod-page .mod-tab:not(.io-tab), #mod-dl-tx, #mod-dl-rx").forEach(b => b.classList.toggle("hidden", hmi || io || mb || wl));
     document.querySelectorAll("#io-devs").forEach(b => b.classList.toggle("hidden", !io && !mb));
     document.querySelectorAll("#mod-cat").forEach(b => b.classList.toggle("hidden", !io));
     if (mb && !MB_TABS.includes(mbTab)) mbTab = "devs";
@@ -6527,7 +6727,7 @@
   let modPlcVer = null;                                  // versione sul PLC (GET /api/data/exposure), null = non letta
   async function modReadPlcVer() {
     modPlcVer = null;
-    if (modKind === "modbus") return;                     // Modbus: la versione è quella del programma (Compile e Download)
+    if (modKind === "modbus" || modKind === "wlink") return;                     // Modbus: la versione è quella del programma (Compile e Download)
     if (modKind === "io") {
       try { const j = await fetchJson("/api/io/values", FETCH_TO); modPlcVer = j.stamp || 0; } catch (e) {}
       if (!(ioMod(false) || {}).catalog) ioLoadCatalog(true);
@@ -6674,6 +6874,7 @@
     let hw = j.hw_id;                                    // firmware di prima: l'impronta da /api/fw/info
     if (hw === undefined) try { hw = (await fetchJson("/api/fw/info", FETCH_TO)).hw_id; } catch (e) {}
     if (typeof hw === "string" && hw) m.cathw = hw; else delete m.cathw;
+    if (j.wdb) m.wdb = j.wdb; else delete m.wdb;         // DB dello scambio wLink tra PLC (firmware 0.3.181)
     if (Number.isInteger(j.tab_max)) m.tabmax = j.tab_max; else delete m.tabmax;   // P57: tabelle versione 5 dal firmware 0.3.154
     markEditDirty();
     const awayTxt = away.length ? ` · moduli non collegati ora (punti del progetto): ${away.map(U).join(", ")}` : "";
@@ -7209,7 +7410,113 @@
       c.textContent = on && n ? vs.join(" ") : "";
     });
   }
+  // ── wLink between PLCs (module 7, Denys 28-12-2026): the same table as in the wLink module of MiaConfig. The variables of a
+  // published DB are written in its DB page; the ones of a received DB belong to the board that sends it ──
+  const wlMod = create => {
+    let m = EspIR.wlinkOf(project);
+    if (!m && create) { m = { number: 7, type: "wlink", name: "", pub: [], sub: [] }; (project.modules = project.modules || []).push(m); }
+    return m;
+  };
+  const wlRow = (kind, n) => { const m = wlMod(false); return m && !m.off ? m[kind].find(r => r.db === n) || null : null; };
+  // A change that can give the states new names (board, DB): their uses follow, in the networks and in the texts
+  function wlChange(f) {
+    const old = EspIR.wlinkRows(project).map(x => [x.r, x.st]);
+    f();
+    EspIR.wlinkSync(project);
+    const now = new Map(EspIR.wlinkRows(project).map(x => [x.r, x.st])), map = new Map(old.filter(([r, s]) => now.has(r) && now.get(r) !== s).map(([r, s]) => [s, now.get(r)]));
+    if (map.size) {
+      remapOps(o => {
+        const p = o.ns === "DB" && o.db === EspIR.WLINK_DB && String(o.f).split("."), n = p && map.get(p[0]);
+        return n ? { ns: "DB", db: o.db, f: [n, ...p.slice(1)].join(".") } : undefined;
+      });
+      for (const b of project.blocks) if (b.text) b.text = b.text.replace(/("wLink"|\bwLink|\bDB2001)\.([A-Za-z_][A-Za-z0-9_]*)/gi, (t, d, s) => map.has(s) ? `${d}.${map.get(s)}` : t);
+    }
+    markEditDirty(); renderBlocks(); renderDbPageIfOpen(); if (modPage && modKind === "wlink") renderModPage();
+  }
+  const wlTypeText = f => typeName(f.type) + (Number.isInteger(f.lo) && Number.isInteger(f.hi) ? ` [${f.lo}..${f.hi}]` : "");
+  function renderWlinkPage() {
+    const m = wlMod(false) || { name: "", pub: [], sub: [] }, M = EspIR.WLINK_MAX, L = EspIR.layoutDbs(project).dbs, rows = EspIR.wlinkRows(project);
+    const mk = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const btn = (text, fn, cls) => { const b = mk("button", cls || "", text); b.type = "button"; b.onclick = fn; return b; };
+    const sel = (opts, v, fn) => { const s = mk("select"); s.setAttribute("translate", "no"); for (const [k, t] of opts) { const o = mk("option", "", t); o.value = k; s.append(o); } s.value = v; s.onchange = () => fn(s.value); return s; };
+    document.getElementById("mod-info").textContent = `trasmessi ${m.pub.length} di ${M.pub} · ricevuti ${m.sub.length} di ${M.sub}`;
+    document.getElementById("mod-ver").textContent = "";
+    document.getElementById("mod-hint").textContent = "DB scambiati via radio con gli altri PLC dell'impianto. È la stessa tabella di MiaConfig: lì, scelto chi trasmette, le variabili di chi riceve si copiano da sole. Dopo una modifica: Compile e Download.";
+    document.querySelector("#mod-table thead").innerHTML = ""; document.querySelector("#mod-table tbody").innerHTML = "";
+    const box = document.getElementById("mb-map"); box.innerHTML = "";
+    const errs = EspIR.wlinkCheck(project, L);
+    for (const e of errs) box.append(mk("p", "wl-err", e));
+    const top = mk("div", "wl-bar"), name = mk("input");
+    name.value = m.name; name.maxLength = 24; name.setAttribute("translate", "no");
+    name.onchange = () => {
+      const v = name.value.trim();
+      if (!EspIR.wlinkNameOk(v)) { setStatusLine("nome della scheda: da 1 a 24 byte, senza punto, virgolette e barra", "warn"); name.value = m.name; return; }
+      wlChange(() => { wlMod(true).name = v; });
+      setStatusLine("nome della scheda cambiato: gli altri PLC la leggono col nome vecchio, aggiornali da MiaConfig", "warn");
+    };
+    top.append(mk("label", "", "Nome della scheda"), name);
+    box.append(top);
+    const card = (title, right) => { const c = mk("div", "wl-card"), h = mk("div", "wl-head"); h.append(mk("b", "", title), mk("span", "spacer"), ...right); c.append(h); box.append(c); return c; };
+    const table = (c, r, d, sub) => {
+      const t = mk("table"), hd = mk("tr");
+      for (const x of ["Nome", "Tipo", "Commento", sub ? "Quando la radio torna" : ""]) hd.append(mk("th", "", x));
+      t.append(hd);
+      for (const f of (d && d.fields) || []) {
+        const tr = mk("tr"), n = mk("td", "", f.name), k = mk("td"); n.setAttribute("translate", "no");
+        tr.append(n, mk("td", "", wlTypeText(f)), mk("td", "muted", U(f.comment || "")), k);
+        if (sub && f.type === "BOOL") {
+          const l = mk("label", "", ""), i = mk("input"); i.type = "checkbox"; i.checked = (r.keep || []).includes(f.name);
+          i.onchange = () => { const s = new Set(r.keep || []); if (i.checked) s.add(f.name); else s.delete(f.name); if (s.size) r.keep = [...s]; else delete r.keep; markEditDirty(); };
+          l.title = "Spento: resta a 0 finché chi trasmette non lo porta una volta a 0, così un comando rimasto a 1 non fa ripartire niente";
+          l.append(i, document.createTextNode(" riprende da solo")); k.append(l);
+        }
+        t.append(tr);
+      }
+      if (!d || !d.fields.length) { const tr = mk("tr"), td = mk("td", "muted", d ? "Nessuna variabile" : `manca il DB${r.db}`); td.colSpan = 4; tr.append(td); t.append(tr); }
+      c.append(t);
+    };
+    const state = r => { const x = rows.find(q => q.r === r); return x ? mk("p", "muted", `Stato nel programma: wLink.${x.st}`) : mk("p"); };
+    const del = (kind, r) => btn("Rimuovi", () => {
+      const x = rows.find(q => q.r === r), used = x ? collectRefs().filter(q => q.b && q.key.startsWith(`DB${EspIR.WLINK_DB}.${x.st}`)) : [];
+      if (used.length) { setStatusLine(`wLink.${x.st} è usato in ${EspIR.blockLabel(used[0].b)}: prima toglilo dal programma`, "warn"); return; }
+      wlChange(() => { const l = wlMod(true)[kind]; l.splice(l.indexOf(r), 1); });
+      setStatusLine(`DB${r.db}: scambio tolto, il DB resta nel programma`);
+    });
+    for (const r of m.pub) {
+      const d = dbOf(r.db), l = L.get(r.db), c = card(`Trasmette DB${r.db} «${d ? d.name : "—"}»`, [
+        sel([[1, "Veloce: 100 ms"], [2, "Normale: 500 ms"], [3, "Lenta: 5 s"]], r.speed, v => { r.speed = +v; markEditDirty(); }),
+        mk("span", l && l.size > M.bytes ? "wl-err" : "muted", `${l ? l.size : 0} di ${M.bytes} byte`), btn("✎ Variabili", () => openDbPage(r.db)), del("pub", r)]);
+      table(c, r, d, false); c.append(state(r));
+    }
+    for (const r of m.sub) {
+      const d = dbOf(r.db), c = card(`Riceve da ${r.from}: «${r.name}» nel DB${r.db}`, [btn("Apri DB", () => openDbPage(r.db)), del("sub", r)]);
+      table(c, r, d, true); c.append(state(r));
+    }
+    const busy = new Set([...m.pub, ...m.sub].map(r => r.db)), free = (project.dbs || []).filter(d => !d.hw && !Number.isInteger(d.inst) && d.number !== EspIR.MODBUS_DB && !busy.has(d.number)).map(d => [d.number, `DB${d.number} ${d.name}`]);
+    const add = mk("div", "wl-bar");
+    if (m.pub.length < M.pub) add.append(mk("label", "", "Trasmetti"), sel([["", free.length ? "scegli un DB…" : "nessun DB libero: crealo con «+ Nuovo DB»"], ...free], "", v => {
+      if (v) wlChange(() => { const w = wlMod(true); if (!w.name) w.name = (project.name || "PLC").replace(/["\\.]+/g, " ").trim().slice(0, 24).trim() || "PLC"; delete w.off; w.pub.push({ db: +v, speed: 2 }); });
+    }));
+    box.append(add);
+    if (m.sub.length < M.sub && free.length) {
+      const rx = mk("div", "wl-bar"), from = mk("input"), nm = mk("input"); let at = "";
+      from.placeholder = "nome della scheda"; nm.placeholder = "nome del suo DB"; for (const x of [from, nm]) { x.maxLength = 24; x.setAttribute("translate", "no"); }
+      rx.append(mk("label", "", "Ricevi"), from, nm, mk("span", "", "nel"), sel([["", "scegli un DB…"], ...free], "", v => { at = v; }), btn("+ Aggiungi", () => {
+        const f = from.value.trim(), n = nm.value.trim();
+        if (!EspIR.wlinkNameOk(f) || !EspIR.wlinkNameOk(n) || !at) { setStatusLine("ricevi: scrivi il nome della scheda e del suo DB, poi scegli il DB dove arrivano", "warn"); return; }
+        wlChange(() => { const w = wlMod(true); delete w.off; w.sub.push({ from: f, name: n, db: +at }); });
+        setStatusLine("le variabili devono essere uguali a quelle di chi trasmette: stessi nomi, tipi e ordine");
+      }));
+      box.append(rx);
+    }
+  }
+  // «⇄ wLink» only where the exchange is: the program has it, or the board has the module
+  function showWlinkBtn() {
+    const b = document.getElementById("mod-wlink");
+    if (b) b.classList.toggle("hidden", !wlMod(false) && !(ioMod(false) || {}).wdb);
+  }
   function renderModPage() {
+    if (modKind === "wlink") { renderWlinkPage(); return; }
     if (modKind === "io") { renderIoPage(); return; }
     if (modKind === "modbus") { renderMbPage(); return; }
     if (modKind === "hmi") { renderHmiPage(); return; }
@@ -7832,6 +8139,7 @@
                            (project.dbs || []).map(d => `${d.number}:${d.name}:${(d.fields || []).length}`).join("|");
   function markEditDirty() {
     EspIR.fbSync(project);                               // FB: un DB d'istanza per chiamata, campi = le STATIC
+    if (EspIR.wlinkOf(project)) EspIR.wlinkSync(project);  // SDB2001 «wLink»: one state for each link
     if (treeSigNow() !== treeSig) queueMicrotask(() => { if (treeSigNow() !== treeSig) renderBlocks(); });   // es. network aggiunto, DB d'istanza nuovo
     dbLayCache = null;
     if (!EspIR.TEXT_LANGS.includes(program.language)) program.segments.forEach(seg => { seg.rungs = seg.rungs.map(EspIR.tidyRung); });
@@ -7896,6 +8204,8 @@
     ensureUid();
     await ioAutoHwdb(true);                              // la HWDB della scheda c'è sempre nel programma che va al PLC
     await ioRealign();                                   // ... ed è quella della scheda che c'è adesso
+    // «Sistema» of an older editor: its new fields only with a project that has changed. After an Upload it stays the PLC's one
+    if (editorDirty && EspIR.sysDbUpdate(project)) { markEditDirty(); renderBlocks(); }
     { const was = JSON.stringify((project.dbs || []).map(d => d.number));
       EspIR.fbSync(project);                             // DB d'istanza delle FB anche per un progetto appena aperto
       if (JSON.stringify((project.dbs || []).map(d => d.number)) !== was) { renderBlocks(); render(); } }   // il nome del DB d'istanza sopra la FB
@@ -8740,8 +9050,9 @@
 
     document.addEventListener("click", e => {
       if (!e.target.closest("#ctxmenu") && !e.target.closest("#forcemenu")) closeMenus();
+      if (!e.target.closest("#io-pop") && !e.target.closest("#io-mods")) closeIoPop();
     });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenus(); closeIoPop(); } });
 
     on("btn-add-net",  "click", addNetwork);
     on("btn-add-fc",   "click", () => addFunction(null));
@@ -8751,6 +9062,7 @@
     on("mod-hmi",      "click", () => openModPage("hmi"));
     on("mod-io",       "click", () => openModPage("io"));
     on("mod-modbus",   "click", () => openModPage("modbus"));
+    on("mod-wlink",    "click", () => openModPage("wlink"));
     on("mod-pplc",     "click", openPplc);
     on("mod-cat",      "click", () => ioLoadCatalog(false));
     on("mod-dl-hmi",   "click", () => modDownload("hmi"));

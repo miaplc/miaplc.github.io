@@ -341,6 +341,9 @@ button.xref-btn { padding: 2px 10px; }
 #xref-table tr.group td { background: var(--bg); color: var(--accent); font-weight: 700; cursor: default; }
 #xref-table td.key { color: var(--accent); font-weight: 600; }
 #xref-table td.warn { color: var(--warn); }
+#xref-table td.wr { font-weight: 700; }
+#xref-table td.wr::before { content: "✎ "; }
+#xref-table td code.sub { display: block; font-weight: 400; font-size: 11px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 #xref-table td.net .sub { display: block; font-size: 11px; color: var(--muted); white-space: normal; }   /* L8: commento del network */
 #xref-table tr.sel td { background: rgba(77,210,255,.12); }
 /* elemento trovato dai riferimenti incrociati */
@@ -652,6 +655,19 @@ button.icon-lg { font-size: 16px; line-height: 16px; padding: 2px 8px; }
 #mod-table td.mb-fc { font-size: 12px; color: var(--muted); white-space: nowrap; }
 #mod-table td.mb-fc.bad { color: var(--bad); white-space: normal; }
 #mod-page td.mb-val { font-family: var(--mono, monospace); font-size: 12px; white-space: normal; word-break: break-word; }
+/* wLink between PLCs: one card for each DB */
+#mod-page.wl-mode .sym-tools, #mod-page.wl-mode #mod-table { display: none; }
+#mb-map .wl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+#mb-map .wl-bar input, #mb-map .wl-bar select, #mb-map .wl-head select { background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; padding: 5px 7px; font: inherit; }
+#mb-map .wl-bar label { min-width: 9em; }
+#mb-map .wl-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 12px 0; max-width: 1000px; }
+#mb-map .wl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+#mb-map .wl-head .spacer { flex: 1; }
+#mb-map .wl-card table { width: 100%; border-collapse: collapse; }
+#mb-map .wl-card th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 4px 6px; }
+#mb-map .wl-card td { padding: 4px 6px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#mb-map .wl-card p { margin: 8px 0 0; font-size: 12px; }
+#mb-map .wl-err { color: var(--bad); }
 #mb-map h3 { margin: 18px 0 6px; font-size: 14px; }
 #mb-map-t { width: 100%; border-collapse: collapse; }
 #mb-map-t th { background: var(--panel-2); text-align: left; padding: 6px 8px; font-weight: 600; }
@@ -893,9 +909,20 @@ select option:checked { background: var(--accent); color: #0b1220; }
 .dl-dbg th, .dl-dbg td { padding: 1px 8px; text-align: right; }
 .dl-dbg th:first-child, .dl-dbg td:first-child { text-align: left; }
 
-/* I/O modules of the PLC: each button opens the page of the module in a new browser tab */
-.io-mods { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 12px; align-self: center; }
-.io-mods .io-mod { padding: 3px 10px; font-size: 12px; }
+/* I/O modules of the PLC: one button in the bar, a window with state, data and page of each module */
+.io-mods { margin-left: 12px; align-self: center; }
+.io-mods .io-mod { padding: 3px 10px; font-size: 12px; white-space: nowrap; }
+.io-pop { position: fixed; z-index: 200; overflow-y: auto; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.35); font-size: 13px; }
+.io-pop .io-row { display: grid; grid-template-columns: 10px minmax(110px, auto) minmax(150px, 1fr) 76px; gap: 10px; align-items: center; padding: 7px 8px; }
+.io-pop .io-row + .io-row { border-top: 1px solid var(--border); }
+.io-pop .io-name { font-weight: 600; }
+.io-pop .io-sub { color: var(--muted); font-size: 12px; }
+.io-pop .io-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.io-pop .io-dot.ok { background: var(--ok); } .io-pop .io-dot.warn { background: var(--warn); } .io-pop .io-dot.bad { background: var(--bad); }
+.io-pop .io-st.ok { color: var(--ok); } .io-pop .io-st.warn { color: var(--warn); } .io-pop .io-st.bad { color: var(--bad); } .io-pop .io-st.off { color: var(--muted); }
+.io-pop button { padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+.io-pop .io-diag { width: 100%; margin-top: 6px; }
 
 /* Diagnostica a livelli (diag.js, setupLevels): Base, Avanzato, Debug (solo in Avanzato) */
 .diag-root .d-level { display: flex; align-items: center; gap: 2px; margin-left: auto; margin-right: 12vw; }   /* in alto, al centro verso destra */

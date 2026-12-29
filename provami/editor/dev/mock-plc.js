@@ -1399,6 +1399,7 @@
         n_do: (m.cat || []).filter(p => p.t === "bit" && p.dir === "out").length, crc: m.crc || "", dev_crc: m.crc || "", cfg_bad: false, gone: false, stop: !!m.stop,
         acked: !!m.mac, valid: !!m.mac, state: m.mac ? 0 : 3, rtt_us: m.mac ? 560 : 0, rtt_max_us: 900, tx: 1000, rx: 1000, lost: 0, late: 0, echo_bad: 0, dev_drop: 0,
         ip: m.mac ? lsGet("busip") || undefined : undefined,   // no real module here: address only for the tests
+        ...(m.mac && lsGet("buswl") ? { radio: true, rate_ms: 10000, hold_ms: 30000, via: "PLC", rssi: -58 } : {}),   // wLink sensor, for the tests
         age_ms: 2, di: "0500000000000000", echo: "0100000000000000", i_from: 64 + 64 * m.station, q_from: 64 + 64 * m.station, pplc: m.mac ? "on" : undefined })),
       found: busFound.map(f => Object.assign({}, f, { ident: (busIdent[f.mac] || 0) > now })) };
   }

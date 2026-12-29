@@ -584,6 +584,10 @@
   }
   // picoPlc del modulo (dal modulo, nel frame IN): spento, acceso (pronto), in RUN (manca il PLC); — = non si sa
   const ppText = m => !m || !m.pplc ? "—" : m.pplc === "run" ? "in RUN" : m.pplc === "on" ? "acceso" : "spento";
+  // wLink (23-12-2026): sensore = chi lo sente meglio adesso, segnale e ogni quanto trasmette; modulo sul cavo con la radio = ponte
+  const wlEvery = ms => ms < 1000 ? ms + " ms" : ms < 60000 ? ms / 1000 + " s" : ms / 60000 + " min";
+  const wlText = m => !m ? "" : m.radio ? `${m.rate_ms ? `<span class="sub">wLink: ogni ${esc(wlEvery(+m.rate_ms))}</span>` : ""}${m.via ? `<span class="sub">tramite ${esc(m.via)}: ${esc(m.rssi)} dBm</span>` : ""}`
+    : m.bridge ? `<span class="sub">ponte wLink</span>` : "";
   // impronta hardware: CRC del file della scheda del modulo (quello letto all'abbinamento; in rosso se ora il modulo ne ha un altro)
   const fpText = (c, m) => m && m.dev_crc && +("0x" + m.dev_crc) && c.crc && m.dev_crc !== c.crc
     ? `<span class="bad">${esc(m.dev_crc)}</span><span class="sub">era ${esc(c.crc)}</span>` : esc((m && +("0x" + m.dev_crc) ? m.dev_crc : c.crc) || "—");
@@ -618,7 +622,7 @@
       let h = `<tr data-k="${k}"><td>${esc(c.station)}</td>` +   // revisione 12-11: anche i numeri del PLC passano da esc()
         `<td><input type="text" maxlength="16" data-f="name" value="${esc(c.name)}" style="width:110px" translate="no">${c.auto ? `<span class="sub">preabbinato da MiaConfig</span>` : ""}</td>` +
         `<td translate="no">${c.mac ? `${esc(fName(f))}<span class="sub mac">${esc(c.mac)}</span>` : "—"}${noKeyBtn(c, m, k)}</td>` +
-        `<td class="${st[1]}" data-dyn="st">${esc(st[0])}</td>` +
+        `<td class="${st[1]}" data-dyn="st">${esc(st[0])}${wlText(m)}</td>` +
         `<td data-dyn="fp" translate="no">${fpText(c, m)}</td>` +
         (PPLC_ON ? `<td data-dyn="pp">${ppText(m)}</td>` : "") +
         `<td data-layer="adv" data-dyn="rtt">${m && m.rtt_us ? `${esc(m.rtt_us)} µs<span class="sub">max ${esc(m.rtt_max_us)} µs</span>` : "—"}</td>` +
@@ -628,7 +632,7 @@
       if (delAsk === c.station) {                        // avviso d'uso prima di togliere (L7)
         const uses = typeof window.ESPPLC_XREF_DB === "function" ? window.ESPPLC_XREF_DB(c.name) : [];
         h += `<tr class="bus-sub" data-k="${k}"><td colspan="${cols}" class="warn">⚠ «${esc(c.name)}» è usato nel programma in ${uses.length} ${uses.length === 1 ? "punto" : "punti"}:` +
-          `<span class="sub" style="white-space:normal">${uses.slice(0, 12).map(u => `${esc(u.block)} · network ${esc(u.net)}${u.title ? ` «${esc(u.title)}»` : ""} · ${esc(u.key)}: ${esc(u.use)}`).join("<br>")}` +
+          `<span class="sub" style="white-space:normal">${uses.slice(0, 12).map(u => `${esc(u.block)} · ${u.line ? `riga ${esc(u.line)}` : `network ${esc(u.net)}`}${u.title ? ` «${esc(u.title)}»` : ""} · ${esc(u.key)}: ${esc(u.use)}`).join("<br>")}` +
           `${uses.length > 12 ? `<br>e altri ${uses.length - 12} (Riferimenti incrociati: ${esc(c.name)})` : ""}</span>` +
           `<div class="prog-actions"><button data-delok="${k}">Togli comunque</button> <button data-delno="${k}">Annulla</button></div></td></tr>`;
       }
@@ -676,7 +680,7 @@
     document.querySelectorAll("#bus-mods > tbody > tr[data-k]:not(.bus-sub)").forEach(tr => {
       const c = busCfg.modules[+tr.dataset.k]; if (!c) return;
       const { m, st } = modLive(c), q = s => tr.querySelector(`[data-dyn="${s}"]`);
-      if (q("st")) { q("st").textContent = st[0]; q("st").className = st[1]; }
+      if (q("st")) { q("st").innerHTML = esc(st[0]) + wlText(m); q("st").className = st[1]; }
       if (q("pp")) q("pp").textContent = ppText(m);
       if (q("fp")) q("fp").innerHTML = fpText(c, m);
     });
@@ -1467,9 +1471,9 @@
       else row(ap.on ? "ok" : "cfg", "WiFi", ap.on ? `access point attivo · ${ap.ssid}` : "access point chiuso");
     }
     // orologio: il PLC lo cerca all'avvio sui GPIO dell'UEXT1
-    const rp = h.rtc_pins || [], rtcCfg = cfg ? !!cfg.rtc : h.rtc;
-    if (h.rtc) row("ok", "Orologio DS3231", `risponde · SDA GPIO${rp[0]}, SCL GPIO${rp[1]}`);
-    else if (rtcCfg) row("warn", "Orologio DS3231", `non trovato all'avvio (SDA GPIO${rp[0]}, SCL GPIO${rp[1]}): controlla alimentazione e fili; se SDA e SCL sono invertiti scambiali e riavvia il PLC`);
+    const rp = h.rtc_pins || [], rtcCfg = cfg ? !!cfg.rtc : h.rtc, rtcChip = (cfg && cfg.rtc && cfg.rtc.chip) || "DS3231";
+    if (h.rtc) row("ok", "Orologio", `${rtcChip} · risponde · SDA GPIO${rp[0]}, SCL GPIO${rp[1]}`);
+    else if (rtcCfg) row("warn", "Orologio", `${rtcChip} · non trovato all'avvio (SDA GPIO${rp[0]}, SCL GPIO${rp[1]}): controlla alimentazione e fili; se SDA e SCL sono invertiti scambiali e riavvia il PLC`);
     if (cfg && cfg.sd) row("cfg", "Scheda SD", "configurata");
     // file della scheda
     if (!h.loaded) row("warn", "File della scheda", h.error || "nessun file della scheda");
@@ -1480,7 +1484,7 @@
       if (hl && b.type === "spi" && ((p[0] === hl.sck && hl.lcd_ok) || (p[0] === hl.tp_sck && hl.touch_ok))) b.up = true;
       const rtcHere = !!h.rtc && b.type === "i2c" && p[0] === rp[0] && p[1] === rp[1];   // l'orologio risponde su questi pin: fili giusti
       const pins = b.type === "i2c" ? `SDA GPIO${p[0]}, SCL GPIO${p[1]}` : `SCK GPIO${p[0]}, MOSI GPIO${p[1]}, MISO GPIO${p[2]}`;
-      const nm = `${b.type.toUpperCase()} ${b.id}`, rtcTxt = rtcHere ? " · orologio DS3231" : "";
+      const nm = `${b.type.toUpperCase()} ${b.id}`, rtcTxt = rtcHere ? " · " + rtcChip : "";
       if (!on.length) { row(b.up || rtcHere ? "ok" : "cfg", nm, `${b.up || rtcHere ? "attiva" : "configurata"}${rtcTxt} · ${pins}`); continue; }
       const c = !b.up ? "bad" : bad.length === on.length ? "bad" : bad.length ? "warn" : "ok";
       const t = !b.up ? "bus non avviato" : bad.length === on.length && b.type === "i2c" && !rtcHere

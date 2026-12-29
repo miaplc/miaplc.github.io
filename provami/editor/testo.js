@@ -348,7 +348,50 @@
     }
   }
 
-  const api = { parse, lex, FUN };
+  // Every operand of a text and whether it is written there, for the cross references (Denys 23-12-2026: a variable set
+  // only in a text FC looked as if nobody wrote it). Words only, no tree: it also answers while the text has errors
+  function refs(text, lang) {
+    const ard = lang === "C", src = String(text || "").split("\n"), out = [];
+    let toks;
+    try { toks = lex(src.join("\n"), ard); }
+    catch (e) {                                           // a line that cannot be read does not hide the others
+      toks = [];
+      src.forEach((l, i) => { try { lex(l, ard).forEach(t => { if (t.t !== "end") toks.push(Object.assign(t, { pos: { line: i + 1, col: t.pos.col } })); }); } catch (x) {} });
+    }
+    const is = (i, v) => toks[i] && toks[i].t === "sym" && toks[i].v === v;
+    const WR = ard ? ["=", "+=", "-=", "++", "--"] : [":="];
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      let r = null, j = i + 1;
+      if (t.t === "adr") r = { ns: t.ns, idx: t.idx };
+      else if ((t.t === "qname" || (t.t === "id" && !t.hash && /^DB\d+$/i.test(t.v))) && is(j, ".") && toks[j + 1] && toks[j + 1].t === "id") {
+        r = { ns: "DB", db: t.t === "qname" ? t.v : +t.v.slice(2), f: toks[j + 1].v }; j += 2;
+      } else if (t.t === "qname") r = { ns: "SYM", name: t.v };
+      else if (t.t === "id" && !is(j, "(")) r = t.hash ? { ns: "L", v: t.v } : { ns: "SYM", name: t.v, bare: true };
+      if (!r) continue;
+      while (is(j, ".") && toks[j + 1] && toks[j + 1].t === "id") { if (r.ns === "DB") r.f += "." + toks[j + 1].v; j += 2; }
+      const next = j;                                     // the index is read by the next turns of this loop
+      if (is(j, "[")) { let d = 0; do { if (is(j, "[")) d++; else if (is(j, "]")) d--; j++; } while (d && j < toks.length); }
+      out.push({ r, write: !!(toks[j] && toks[j].t === "sym" && WR.includes(toks[j].v)), line: t.pos.line, col: t.pos.col, code: (src[t.pos.line - 1] || "").trim() });
+      i = next - 1;
+    }
+    return out;
+  }
+
+  // Two DB addresses that share bytes: a structure and its field, an array and its element, a number and its bit. Writing
+  // one changes the other. An index not written (or not a number) is any element
+  function overlap(a, b) {
+    const cut = k => k.toLowerCase().replace(/\[/g, ".[").split(".");
+    const x = cut(a), y = cut(b), num = t => /^\[[-\d, ]+\]$/.test(t);
+    for (let i = 0, j = 0; i < x.length && j < y.length; i++, j++) {
+      const p = x[i][0] === "[", q = y[j][0] === "[";
+      if (p !== q) { if (p) j--; else i--; continue; }
+      if (p ? num(x[i]) && num(y[j]) && x[i].replace(/ /g, "") !== y[j].replace(/ /g, "") : x[i] !== y[j]) return false;
+    }
+    return true;
+  }
+
+  const api = { parse, lex, refs, overlap, FUN };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EspText = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -22,6 +22,8 @@
   };
   const lang = () => { try { return localStorage.getItem("espplc.lang") === "en" ? "en" : "it"; } catch (e) { return "it"; } };
 
+  // a file can hold the project inside «project» (mia-program) or be the project itself (mia-ir, as «canzoncina»)
+  const projectOf = txt => { const d = JSON.parse(txt); return d.project || d; };
   async function openExample(name) {
     const input = document.getElementById("file-open");
     if (!input) return;
@@ -30,7 +32,7 @@
       if (!r.ok) throw new Error(r.status);
       const blob = await r.blob();
       // the simulated PLC takes the board of the example (its points, buzzer and LED), or its test board again
-      if (window.__mockPlc && window.__mockPlc.setBoard) window.__mockPlc.setBoard((JSON.parse(await blob.text()).project.modules || []).find(m => m.type === "io") || null);
+      if (window.__mockPlc && window.__mockPlc.setBoard) window.__mockPlc.setBoard((projectOf(await blob.text()).modules || []).find(m => m.type === "io") || null);
       const file = new File([blob], name + ".miaplc", { type: "application/json" });
       // Straight to the editor (21-12-2026): putting a made-up file in the <input type=file> is hooked by the security
       // extensions of some company PCs («Processing…» that never ends). The input stays only for older editors.
@@ -41,7 +43,7 @@
         input.files = dt.files;
         input.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      try { const p = JSON.parse(await blob.text()).project; return { uid: p.uid, name: p.name }; } catch (e) { return null; }
+      try { const p = projectOf(await blob.text()); return { uid: p.uid, name: p.name }; } catch (e) { return null; }
     } catch (e) { alertBox(location.protocol === "file:" ? T[lang()].file : T[lang()].err + name + " (" + (e && e.message || e) + ")"); return null; }
   }
 

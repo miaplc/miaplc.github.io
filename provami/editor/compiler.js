@@ -1550,6 +1550,9 @@
       }
       if (n) objBlk = { id: "mod6", type: "mod", number: 6, _mod: new Uint8Array([1, n, ...out]) };
     }
+    // wLink between PLCs (module 7, 28-12-2026): which DBs are published and which ones are copies (EspIR.wlinkBin)
+    const wlErr = EspIR.wlinkCheck(project, DBL.dbs), wlBin = wlErr.length ? null : EspIR.wlinkBin(project, DBL.dbs);
+    ctx.errors.push(...wlErr);
     if (ctx.errors.length) return { bytecode: null, errors: ctx.errors, warnings: ctx.warnings };
     // v4.8: DB in fondo, in ordine di numero. Area oltre i 64 KB (P4): intestazione 2 con la base a 32 bit
     const far = DBL.size > 0x10000;
@@ -1589,6 +1592,7 @@
     if (ioBlk) order.push(ioBlk);
     if (mbBlk) order.push(mbBlk);
     if (objBlk) order.push(objBlk);
+    if (wlBin) order.push({ id: "mod7", type: "mod", number: 7, _mod: wlBin });
     // picoPlc del modulo I/O (modulo 4, bus_slave.cpp): { u8 1, u8 flag (bit0 uscite spente nel passaggio), u16 ms senza PLC, u16 ms di ritorno }
     const ppm = (project.modules || []).find(m => m.type === "pplc");
     if (ppm) {
@@ -1597,7 +1601,7 @@
     }
     for (const b of order) {
       if (b.type === "mod") {
-        blocks.push({ id: b.id, label: b.number === 2 ? "Dati HMI" : b.number === 6 ? "Interrupt e Counter" : "Esposizione dati", type: 4, number: b.number, db: true,
+        blocks.push({ id: b.id, label: b.number === 2 ? "Dati HMI" : b.number === 6 ? "Interrupt e Counter" : b.number === 7 ? "Scambio wLink" : "Esposizione dati", type: 4, number: b.number, db: true,
                       size: b._mod.length, crc: crc32(b._mod) >>> 0, code: b._mod, src: null, scrc: 0, nets: [] });
         continue;
       }

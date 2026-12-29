@@ -49,6 +49,9 @@
 //            off: true = accesso disattivato (tabella nel programma, il PLC risponde 403), anche per i Dati HMI
 //            { number: 2, type: "hmi", rows: [Riga], period?: ms 250..1000 (500), stamp?, editing?, prev?: {rows} }  Dati HMI,
 //            Riga = { name, op, w?: scrivibile (solo M e DB), unit?, min?, max?, dec? }; l'indice è la posizione
+//            { number: 7, type: "wlink", name: board, pub: [{ db, speed: 1 fast | 2 normal | 3 slow }],
+//              sub: [{ from: board, name: DB, db: number of the copy, keep?: [BOOLs that go on by themselves] }], off? }
+//            exchange between PLCs (standard-wlink.md, 28-12-2026): the variables are the fields of the DBs themselves
 //  texts   = { en: { id: testo } }  testi dell'utente nelle altre lingue (foglio «user» delle lingue); in italiano
 //            valgono quelli scritti nel progetto. id: net:<blocco>:<network>:t|c, fc:<n>, sym:<chiave>, db:<n>:<campo>,
 //            if:<fc>:<variabile>, exp:<tx|rx>:<nome>, hmi:<indice>:n|u
@@ -155,8 +158,14 @@
   const EEPROM_FIELDS = FRAM_FIELDS.map(f => f.name === "indirizzo" ? { ...f, comment: "primo indirizzo nella EEPROM" }
     : f.name === "scrivi" ? { ...f, comment: "fronte di salita: scrive len byte di dati (circa 5 ms per pagina; circa un milione di scritture per cella)" } : f);
   const OBJ_T = { irq: "IRQ", cnt: "CNT", lcnt: "LCNT", ser: "SER", can: "CANM", ir: "IR", sd: "SDLOG", fram: "FRAM", eep: "EEPROM" };   // oggetto del catalogo → tipo della struttura
-  const FIXED_STRUCTS = { TIMER: 16, DTL: 12, IRQ: 8, CNT: 20, LCNT: 32, SER: 156, CANM: 36, IR: 16, SDLOG: 144, FRAM: 72, EEPROM: 72 };   // strutture fisse del firmware: dimensione in byte
-  const OBJ_FIELDS = { IRQ: IRQ_FIELDS, CNT: CNT_FIELDS, LCNT: LCNT_FIELDS, SER: SER_FIELDS, CANM: CANM_FIELDS, IR: IR_FIELDS, SDLOG: SDLOG_FIELDS, FRAM: FRAM_FIELDS, EEPROM: EEPROM_FIELDS };
+  // State of a wLink link, written by the firmware (WlinkLinks::putStatus): one byte after the other, no alignment
+  const WLINK_FIELDS = [{ name: "Ok", type: "BOOL", comment: "dati buoni: scheda sentita, in RUN, con la stessa struttura" }, { name: "Run", type: "BOOL", comment: "la scheda che pubblica è in RUN" },
+    { name: "Twin", type: "BOOL", comment: "due schede con lo stesso nome" },
+    { name: "Error", type: "USINT", comment: "motivo: 0 Ok, 1 mai sentita, 2 persa, 3 in STOP, 4 struttura diversa, 5 nome doppio, 6 chiave diversa, 7 versione diversa, 8 canale o radio spenti" },
+    { name: "Count", type: "UINT", comment: "frame ricevuti o mandati" }, { name: "Lost", type: "UINT", comment: "letti: frame persi. Pubblicati: quante schede leggono" },
+    { name: "Age", type: "UDINT", comment: "ms dall'ultimo frame" }];
+  const FIXED_STRUCTS = { WLINK: 10, TIMER: 16, DTL: 12, IRQ: 8, CNT: 20, LCNT: 32, SER: 156, CANM: 36, IR: 16, SDLOG: 144, FRAM: 72, EEPROM: 72 };   // strutture fisse del firmware: dimensione in byte
+  const OBJ_FIELDS = { IRQ: IRQ_FIELDS, CNT: CNT_FIELDS, LCNT: LCNT_FIELDS, SER: SER_FIELDS, CANM: CANM_FIELDS, IR: IR_FIELDS, SDLOG: SDLOG_FIELDS, FRAM: FRAM_FIELDS, EEPROM: EEPROM_FIELDS, WLINK: WLINK_FIELDS };
   const OBJ_STRUCT = t => !!OBJ_FIELDS[t];
   // code of the kind in module 6 (io_hw.cpp parse_objects: 1-3; com.cpp: 4-8; the EEPROM is object 8 like the FRAM) and name for messages
   const OBJ_KIND = { irq: 1, cnt: 2, lcnt: 3, ser: 4, can: 5, ir: 6, sd: 7, fram: 8, eep: 8 };
@@ -278,6 +287,7 @@
         out.push(o);
         continue;
       }
+      if (m && m.type === "wlink" && !out.some(x => x.number === 7)) { out.push(cleanWlink(m)); continue; }
       if (!m || m.type !== "data" || out.some(x => x.number === 1)) continue;
       const rows = l => (Array.isArray(l) ? l : []).filter(r => r && typeof r.name === "string" && r.op && typeof r.op === "object")
         .slice(0, 256).map(r => Object.assign({ name: r.name.slice(0, 32), op: r.op }, typeof r.comment === "string" && r.comment.trim() ? { comment: r.comment.trim().slice(0, 120) } : {}));
@@ -363,6 +373,10 @@
     if (Array.isArray(m.objects)) o.objects = m.objects.filter(x => x && typeof x.id === "string" && OBJ_T[x.k]).slice(0, 64)
       .map(x => Object.assign({ id: x.id.slice(0, 47), k: x.k, name: String(x.name || x.id).slice(0, 24) }, typeof x.dev === "string" && x.dev ? { dev: x.dev.slice(0, 16) } : {}));
     if (m.obj) o.obj = true;                             // il firmware conosce le strutture (modulo 6)
+    if (m.wdb && typeof m.wdb === "object") {            // wLink between PLCs: numbers of the DB sent and of the DB received (firmware 0.3.181)
+      o.wdb = {};
+      for (const k of ["tx", "rx"]) if (Number.isInteger(m.wdb[k]) && m.wdb[k] > 0) o.wdb[k] = m.wdb[k];
+    }
     if (Number.isInteger(m.tabmax)) o.tabmax = m.tabmax;   // P57: versione delle tabelle che il PLC sa leggere
     // impronta hardware (Denys 04-11-2026): hw = scheda per cui sono fatte le tabelle, cathw = quella dei punti letti
     for (const k of ["hw", "cathw"]) if (typeof m[k] === "string" && /^[0-9A-F]{1,10}$/.test(m[k])) o[k] = m[k];
@@ -390,8 +404,100 @@
     if (m.editing) { o.editing = true; if (m.prev && typeof m.prev === "object") o.prev = { rows: rows(m.prev.rows) }; }
     return o;
   }
+  // ── wLink between PLCs (module 7, standard-wlink.md; Denys 28-12-2026) ──
+  // A published DB and its copies are normal DBs of the program; the module says only which ones and with whom
+  const WLINK_DB = 2001, WLINK_MAX = { pub: 4, sub: 8, bytes: 200, name: 24 };
+  const utf8Len = s => new TextEncoder().encode(s).length;
+  const wlinkNameOk = s => typeof s === "string" && !!s && utf8Len(s) <= WLINK_MAX.name && !/[\x00-\x1f\x7f"\\.]/.test(s);   // as good() of wlink_links.h
+  function cleanWlink(m) {
+    const nm = s => typeof s === "string" ? s.trim().slice(0, 40) : "", num = v => Number.isInteger(v) && v > 0 && v <= 65535 ? v : 0;
+    const arr = l => (Array.isArray(l) ? l : []).filter(r => r && typeof r === "object").slice(0, 32);
+    const o = { number: 7, type: "wlink", name: nm(m.name),
+      pub: arr(m.pub).map(r => ({ db: num(r.db), speed: [1, 2, 3].includes(r.speed) ? r.speed : 2 })),
+      sub: arr(m.sub).map(r => {
+        const keep = (Array.isArray(r.keep) ? r.keep : []).filter(k => typeof k === "string" && k.length <= 60).slice(0, 256);
+        return Object.assign({ from: nm(r.from), name: nm(r.name), db: num(r.db) }, keep.length ? { keep } : {});
+      }) };
+    if (m.off) o.off = true;
+    return o;
+  }
+  const wlinkOf = project => ((project && project.modules) || []).find(m => m.type === "wlink") || null;
+  // Structure of a DB as text, the same on both boards: names, order, types, indexes; the structures opened, because their
+  // name is only of one program. Comments and initial values do not count
+  function wlinkText(fields) {
+    return (fields || []).map(f => f.name + ":" + (isStruct(f.type) ? "{" + wlinkText(structFields(f.type)) + "}" : f.type)
+      + (Number.isInteger(f.lo) && Number.isInteger(f.hi) && !isStruct(f.type) ? `[${f.lo}..${f.hi}]` : "")).join(";");
+  }
+  function fnv1a(text) { let h = 2166136261; for (const c of new TextEncoder().encode(text)) h = Math.imul(h ^ c, 16777619) >>> 0; return h || 1; }   // WlinkShare::hash
+  // links of the program with the name of their state in the SDB «wLink»: [{ kind, r, db, id: «board.DB», st }]
+  function wlinkRows(project) {
+    const m = wlinkOf(project), out = [], used = new Set();
+    if (!m || m.off) return out;
+    const dbOf = n => ((project && project.dbs) || []).find(d => d.number === n) || null;
+    const put = (kind, r, id, want) => {
+      let b = want.normalize("NFD").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "") || "link", st;
+      if (/^[0-9]/.test(b)) b = "_" + b;
+      for (let k = 1; ; k++) { const t = k > 1 ? "_" + k : ""; st = b.slice(0, 24 - t.length) + t; if (!used.has(st.toLowerCase())) break; }
+      used.add(st.toLowerCase()); out.push({ kind, r, db: dbOf(r.db), id, st });
+    };
+    for (const r of m.pub) { const d = dbOf(r.db); put("pub", r, m.name + "." + (d ? d.name : ""), d ? d.name : "DB" + r.db); }
+    for (const r of m.sub) put("sub", r, r.from + "." + r.name, r.from + "_" + r.name);
+    return out;
+  }
+  // SDB2001 «wLink»: one state for each link, made again from the module; no links, no SDB
+  function wlinkSync(project) {
+    const rows = wlinkRows(project), dbs = (project.dbs || []).filter(d => d.number !== WLINK_DB || !d.hw);
+    if (rows.length && !dbs.some(d => d.number === WLINK_DB)) dbs.push({ number: WLINK_DB, name: "wLink", retain: false, hw: true, sys: true,
+      fields: rows.map(x => ({ name: x.st, type: "WLINK", comment: (x.kind === "pub" ? "pubblicato: " : "letto: ") + x.id })) });
+    project.dbs = dbs.sort((a, b) => a.number - b.number);
+  }
+  // what is wrong in the table: [text], the same ones for the editor, the compiler and MiaConfig. lays = layoutDbs(project).dbs
+  function wlinkCheck(project, lays) {
+    const m = wlinkOf(project), out = [], ids = new Set(), dbs = new Map();
+    if (!m || m.off) return out;
+    const L = lays || layoutDbs(project).dbs, rows = wlinkRows(project);
+    if (m.pub.length > WLINK_MAX.pub) out.push(`wLink: ${m.pub.length} DB pubblicati, al massimo ${WLINK_MAX.pub}`);
+    if (m.sub.length > WLINK_MAX.sub) out.push(`wLink: ${m.sub.length} DB letti, al massimo ${WLINK_MAX.sub}`);
+    if (m.pub.length && !wlinkNameOk(m.name)) out.push(`wLink: nome della scheda «${m.name}» non valido (1-${WLINK_MAX.name} byte, senza punto, virgolette e barra)`);
+    if (rows.length && (project.dbs || []).some(d => d.number === WLINK_DB && !d.hw)) out.push(`wLink: il DB${WLINK_DB} serve per lo stato dei collegamenti, cambia il numero del tuo`);
+    for (const x of rows) {
+      const l = L.get(x.r.db), t = `wLink «${x.id}»: `;
+      if (!x.db || !l) { out.push(t + `manca il DB${x.r.db}`); continue; }
+      if (x.db.hw || x.db.number === MODBUS_DB || Number.isInteger(x.db.inst)) out.push(t + `il DB${x.r.db} è del sistema, scegline uno dell'utente`);
+      if (!l.size) out.push(t + `il DB${x.r.db} è vuoto`);
+      if (l.size > WLINK_MAX.bytes) out.push(t + `il DB${x.r.db} occupa ${l.size} byte, al massimo ${WLINK_MAX.bytes}`);
+      if (x.kind === "pub" ? !wlinkNameOk(x.db.name) : !wlinkNameOk(x.r.from) || !wlinkNameOk(x.r.name)) out.push(t + `nome non valido (1-${WLINK_MAX.name} byte, senza punto, virgolette e barra)`);
+      if (x.kind === "sub" && x.r.from === m.name) out.push(t + "una scheda non legge se stessa");
+      if (ids.has(x.kind + x.id)) out.push(t + "scritto due volte");
+      ids.add(x.kind + x.id);
+      const was = dbs.get(x.r.db);
+      if (was && (was === "sub" || x.kind === "sub")) out.push(t + `il DB${x.r.db} è già usato da un altro collegamento`);
+      dbs.set(x.r.db, x.kind);
+    }
+    return out;
+  }
+  // Module 7 for the firmware (wlink_links.h), null without links. lays: layoutDbs(project).dbs, with the SDB of the state
+  function wlinkBin(project, lays) {
+    const m = wlinkOf(project), rows = wlinkRows(project), enc = new TextEncoder(), out = [];
+    if (!rows.length) return null;
+    const u16 = v => out.push(v & 0xFF, (v >> 8) & 0xFF), u32 = v => { u16(v & 0xFFFF); u16(v >>> 16); }, board = m.pub.length ? enc.encode(m.name) : [];
+    out.push(1, 0, m.pub.length, m.sub.length, board.length, 0, ...board);
+    const state = lays.get(WLINK_DB);
+    for (const x of rows) {
+      const l = lays.get(x.r.db), text = wlinkText(x.db.fields), lay = fnv1a(text), pub = x.kind === "pub", name = enc.encode(pub ? x.db.name : x.id), st = state && state.vars.get(x.st);
+      const mask = new Uint8Array(pub ? 0 : l.size), keep = new Set(x.r.keep || []);
+      if (!pub) for (const v of l.vars.values()) if (v.type === "BOOL" && !keep.has(v.name)) mask[v.off] |= 1 << v.bit;
+      const has = mask.some(b => b);
+      if (pub) out.push(x.r.speed, l.size, name.length, 0); else out.push(l.size, has ? 1 : 0, name.length, 0);
+      u32(fnv1a(x.id)); u32(lay); u16(x.r.db); u16(0); u16(st ? WLINK_DB : 0); u16(st ? st.off : 0);
+      const t = pub ? enc.encode(text) : [];
+      if (pub) { u16(t.length); u16(0); } else u32(0);
+      out.push(...name, ...t, ...(has ? mask : []));
+    }
+    return new Uint8Array(out);
+  }
   // SDB2000 «Sistema»: variabili di sistema scritte dal PLC a ogni scansione (firmware sys_db.cpp: stessi campi, stesse
-  // posizioni), in ogni programma, di sola lettura. Campi fissi: si rimettono così anche se il progetto li ha cambiati.
+  // posizioni), in ogni programma, di sola lettura. Campi fissi: si rimettono così se il progetto li ha cambiati.
   const SYS_DB_NUMBER = 2000;
   const SYS_FIELDS = [
     ["tick_us", "UDINT", "µs dall'accensione (ricomincia dopo circa 71 minuti)"], ["tick_ms", "UDINT", "ms dall'accensione"],
@@ -411,8 +517,26 @@
     ["actMalloc", "UDINT", "prova della RAM: byte presi davvero (0 negli altri firmware)"],
     // 20-11-2026 (Denys): scritto dal programma, sul fronte di salita il PLC salva subito la memoria ritentiva (firmware 0.3.160)
     ["salva_ritentiva", "BOOL", "dal programma: sul fronte di salita il PLC salva subito la memoria ritentiva (DB e campi ritentivi)"]];
+  // The SDB of a program made by an older editor (fields added later are missing, the others at the same offsets) stays as it
+  // is (Denys 28-12-2026): it was replaced at every Upload and opening, so «Sistema ≠» came back for ever on a program that
+  // nobody had touched. The new fields come in at the next Compile or Download of a changed project (sysDbUpdate).
+  const sysFieldsNow = () => SYS_FIELDS.map(([name, type, comment]) => ({ name, type, comment }));
+  function sysFieldsOf(d) {
+    const by = new Map(SYS_FIELDS.map(f => [f[0], f])), had = (d && d.fields) || [];
+    if (!had.length || had.some(f => !by.has(f.name) || by.get(f.name)[1] !== f.type)) return null;
+    const list = had.map(f => ({ name: f.name, type: f.type, comment: by.get(f.name)[2] }));
+    const a = layoutVars(list, "db", true).vars, b = layoutVars(sysFieldsNow(), "db", true).vars;
+    for (const [k, x] of a) if (x.off !== b.get(k).off || x.bit !== b.get(k).bit) return null;   // the firmware writes at fixed offsets
+    return list;
+  }
+  function sysDbUpdate(p) {                             // true = new fields added
+    const d = p && (p.dbs || []).find(x => x.number === SYS_DB_NUMBER);
+    if (!d || d.fields.length === SYS_FIELDS.length) return false;
+    d.fields = sysFieldsNow();
+    return true;
+  }
   function withSysDb(dbs) {
-    const fields = SYS_FIELDS.map(([name, type, comment]) => ({ name, type, comment }));
+    const fields = sysFieldsOf((dbs || []).find(d => d.number === SYS_DB_NUMBER)) || sysFieldsNow();
     const out = (dbs || []).filter(d => d.number !== SYS_DB_NUMBER);
     out.push({ number: SYS_DB_NUMBER, name: "Sistema", retain: false, hw: true, sys: true, fields });
     return out.sort((a, b) => a.number - b.number);
@@ -428,7 +552,7 @@
       if (isStruct(v.type)) {                           // struttura: allineata a 4, i suoi campi come «nome.campo»
         bit = 8; if (align) off = Math.ceil(off / 4) * 4;
         const fx = FIXED_STRUCTS[v.type];
-        const fs = structFields(v.type), sub = fs ? layoutVars(fs, undefined, align || !!fx, true) : { size: 0, vars: new Map() };
+        const fs = structFields(v.type), sub = fs ? layoutVars(fs, undefined, v.type !== "WLINK" && (align || !!fx), true) : { size: 0, vars: new Map() };
         if (fx) sub.size = fx;                          // come PLC_TMRV_SIZE e PLC_DTL_SIZE del firmware
         vars.set(v.name, { name: v.name, type: v.type, struct: true, off, size: sub.size, dir: v._dir || dir, v });
         for (const [k, x] of sub.vars) vars.set(v.name + "." + k, Object.assign({}, x, { name: v.name + "." + k, off: off + x.off, member: true, dir: v._dir || dir }));
@@ -672,6 +796,7 @@
       const mods = cleanModules(p.modules);
       if (mods.length) out.modules = mods;
       buzTypes(out);
+      wlinkSync(out);
       const tx = cleanTexts(p.texts);
       if (tx) out.texts = tx;
       if (p.settings && p.settings.fcMode === "name") out.settings = { fcMode: "name" };   // impostazioni del programma
@@ -1249,7 +1374,7 @@
   }
   const b64enc = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
   const b64dec = s => Uint8Array.from(atob(String(s || "").trim()), c => c.charCodeAt(0));
-  window.EspIR = { IRQ_FC_FIRST, IRQ_FC_LAST, isIrqFc, irqSync, isSerFc, serSync, isBuzFc, OBZ, isHwFc, isBuzzer, buzzers, hwFcSync, OBJ_T, OBJ_KIND, OBJ_LABEL, objName, objsOf, IRQ_FIELDS, CNT_FIELDS, LCNT_FIELDS, SER_FIELDS, CANM_FIELDS, IR_FIELDS, SDLOG_FIELDS, FRAM_FIELDS, EEPROM_FIELDS, netSig, ifaceSig, netElements, netElementDiff, verifyPlan, busBin, busParse, b64enc, b64dec, baseType, STRUCT_RE, TIMER_FIELDS, DTL_FIELDS, FIXED_STRUCTS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, IO_VAL_BYTES, IO_VAL_W, ioTyped, ioValType, ioThr, ioThrName, ioValSpan, ioValText, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, VIEW_T, VIEW_NAME, VIEW_W, typeRange, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
+  window.EspIR = { sysDbUpdate, IRQ_FC_FIRST, IRQ_FC_LAST, isIrqFc, irqSync, isSerFc, serSync, isBuzFc, OBZ, isHwFc, isBuzzer, buzzers, hwFcSync, OBJ_T, OBJ_KIND, OBJ_LABEL, objName, objsOf, IRQ_FIELDS, CNT_FIELDS, LCNT_FIELDS, SER_FIELDS, CANM_FIELDS, IR_FIELDS, SDLOG_FIELDS, FRAM_FIELDS, EEPROM_FIELDS, netSig, ifaceSig, netElements, netElementDiff, verifyPlan, busBin, busParse, b64enc, b64dec, baseType, STRUCT_RE, TIMER_FIELDS, DTL_FIELDS, FIXED_STRUCTS, isStruct, useStructs, structFields, structLabel, memberOf, cleanStructs, TEXT_LANGS, hwLayout, WLINK_DB, WLINK_MAX, WLINK_FIELDS, wlinkOf, wlinkText, wlinkRows, wlinkSync, wlinkCheck, wlinkBin, wlinkNameOk, MODBUS_DB, MB_FC, isFB, fbSync, FB_DB_FIRST, modbusSync, modbusFields, modbusDevs, modbusExpand, mbParseReg, mbRegText, mbFcOf, isMbFc, SYS_DB_NUMBER, withSysDb, cleanModules, DATA_NAME_RE, IO_LISTS, IO_MODES, HWDB_NUMBER, IO_VAL_BYTES, IO_VAL_W, ioTyped, ioValType, ioThr, ioThrName, ioValSpan, ioValText, convertAreas, AREA_T, TYPES, TYPE_W, TYPE_T, VIEW_T, VIEW_NAME, VIEW_W, typeRange, DIRS, NAME_RE, DB_SIZE, LS_SIZE, FRAME_MAX, cleanVal, cleanIface, cleanDbs, layoutVars, layoutIface, layoutDbs,
                    newUid, FOLDER_NAME_MAX, TITLE_MAX, COMMENT_MAX, series, contact, parallel, coil, rung, emptyProgram, migrate, mainBlock, startupBlock, fcBlock, effectToInline, inlineToCoil, EFFECT_COIL, isCall, blockLabel,
                    tidySeries, tidyNode, tidyRung, splitAt, eachLeaf, toJSON, eachContact, eachElement, setFcMode };
 })();

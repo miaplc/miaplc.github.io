@@ -14,6 +14,7 @@
     "mia-backup-plc": "il backup di un PLC", "mia-backup-io": "il backup di un modulo I/O",
     "mia-board": "una scheda pronta", "mia-board-io": "il file della scheda per il PLC", "mia-settings": "le impostazioni di un PLC",
     "mia-symbols": "una tabella dei simboli", "mia-keys": "un file chiavi dei moduli", "mia-ir": "un programma del PLC",
+    "mia-block": "una FC o FB",
   };
   const VECCHIO = "file di un progetto vecchio: non si apre più, va rifatto con questa versione";
   const vecchio = f => typeof f === "string" && /^esp(plc|hmi)/.test(f);

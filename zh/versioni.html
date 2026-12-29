@@ -27,7 +27,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="zh")location.replace("../"+(t==="it"?"":t+"/")+"versioni.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=efbe52f9">
+<link rel="stylesheet" href="../assets/css/style.css?v=25739b87">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -42,15 +42,15 @@
 <section><div class="wrap" style="max-width:980px">
   <div class="sec-h"><span class="tag">版本</span><h1>最新更新</h1>
     <p class="mut">MIAplc 各个部分最近的变化。本页面在每次发布网站时更新。</p></div>
-  <div class="tblwrap"><table class="agg"><thead><tr><th>Component</th><th>Version</th><th>Date</th><th>What changed</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>PLC web editor (ladder, FCs, Online, diagnostics)</small></td><td class="v">4.9.120</td><td class="d">28 Dec 2026</td><td>Diagnostics: the clock shows the name of its chip; before it was always “DS3231”.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>PLC firmware (ESP-IDF)</small></td><td class="v">0.3.188</td><td class="d">28 Dec 2026</td><td>Relays on an I2C expander: off also when only the PLC restarts. New chips TCA9554, PCF85063 and PCF8563.</td></tr>
-<tr><td><b>MiaConfig</b><small>configurator and firmware builder</small></td><td class="v">0.1.228</td><td class="d">28 Dec 2026</td><td>New chips: TCA9554 expander (relays on I2C), PCF85063 and PCF8563 clocks; internal resistor for the inputs.</td></tr>
-<tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>Soon · mid-2027</b> — MiaConfig 0.2.x: Zephyr integration, multi-processor and bare-metal C for the T153 (4 × 1.6 GHz, 128 MB DDR3, 256 MB NAND). 0.1.x is ESP32-only.</td></tr>
-<tr><td><b>MiaHmi firmware</b><small>touch HMI panel firmware (ESP-IDF)</small></td><td class="v">0.1.40.0</td><td class="d">27 Dec 2026</td><td>the panel editor is in nine languages: choose yours at the top, next to the theme.</td></tr>
-<tr><td><b>µLink</b><small>remote I/O modules</small></td><td class="v">0.6.0</td><td class="d">23 Dec 2026</td><td>wLink: the same µLink frames also travel over the radio, from the sensor to the PLC through the bridge modules.</td></tr>
-<tr><td><b>MiaExamples</b><small>example projects (Belacqua…)</small></td><td class="v">0.3.3.11</td><td class="d">22 Dec 2026</td><td>New example Carol of the Bells: the PLC plays on the buzzer and the LED changes colour at every note.</td></tr>
-<tr><td><b>MiaComponents</b><small>shared components</small></td><td class="v">0.1.0.5</td><td class="d">21 Dec 2026</td><td>Licences in order for publication: every file states its licence and the trademark file is there.</td></tr>
+  <div class="tblwrap"><table class="agg"><thead><tr><th>组件</th><th>版本</th><th>日期</th><th>更新内容</th></tr></thead><tbody>
+<tr><td><b>MIAplc editor</b><small>PLC 网页编辑器（梯形图、FC、Online、诊断）</small></td><td class="v">4.9.121</td><td class="d">2026年12月28日</td><td>执行“Upload from cpu”后，编辑器与 PLC 一致，即使程序来自旧版编辑器。</td></tr>
+<tr><td><b>MIAplc firmware</b><small>PLC 固件（ESP-IDF）</small></td><td class="v">0.3.189</td><td class="d">2026年12月28日</td><td>只读的电路板现在也会响应 wLink 搜索；搜索占用的 RAM 大大减少。</td></tr>
+<tr><td><b>MiaConfig</b><small>配置工具和固件编译</small></td><td class="v">0.1.229</td><td class="d">2026年12月28日</td><td>仅有无线的电路板会显示其 MAC 和状态，与网络中的 PLC 看到的一致。新增“搜索 wLink 电路板”选项。</td></tr>
+<tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>即将推出 · 2027 年年中</b> — MiaConfig 0.2.x：迁移到 VS Code，集成 Zephyr，支持多处理器，并为 T153（4 × 1.6 GHz、128 MB DDR3、256 MB NAND）提供裸机 C。0.1.x 仅基于 ESP32。</td></tr>
+<tr><td><b>MiaHmi firmware</b><small>HMI 触摸面板固件（ESP-IDF）</small></td><td class="v">0.1.40.0</td><td class="d">2026年12月27日</td><td>面板编辑器支持九种语言：在顶部主题旁边选择你的语言。</td></tr>
+<tr><td><b>µLink</b><small>远程 I/O 模块</small></td><td class="v">0.6.0</td><td class="d">2026年12月23日</td><td>wLink：同样的 µLink 帧也可以通过无线传输，从传感器经桥接模块到达 PLC。</td></tr>
+<tr><td><b>MiaExamples</b><small>示例项目（Belacqua…）</small></td><td class="v">0.3.3.11</td><td class="d">2026年12月22日</td><td>新示例 Carol of the Bells：PLC 用蜂鸣器演奏，LED 随每个音符变色。</td></tr>
+<tr><td><b>MiaComponents</b><small>公共组件</small></td><td class="v">0.1.0.5</td><td class="d">2026年12月21日</td><td>许可证已为发布整理完毕：每个文件都注明其许可证，商标文件也已就位。</td></tr>
 </tbody></table></div>
   <p class="small mut" style="margin-top:18px">完整的更改列表将放在代码仓库中，仓库于 2027 年初公开。</p>
 </div></section>
@@ -60,7 +60,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="版本时间线。按左右方向键可移动一天。"></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="../assets/js/storia-dati.js?v=2b4cccac"></script>
+<script src="../assets/js/storia-dati.js?v=95304efa"></script>
 <script src="../assets/js/storia.js?v=d3904d79"></script>
 
 </main>
@@ -86,7 +86,7 @@
   <div class="legal">© 2026 MIAplc™ · 软件采用 <a href="licenze.html">GPLv3</a> 许可证 ·
     MIAplc 是一个独立项目；第三方产品名称和商标归其各自所有者所有。
     MIAplc 不是安全装置：请勿将其用于机器或设备系统的安全功能。
-    网站最后更新： 2026年12月28日.</div>
+    网站最后更新： 2026年12月29日.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

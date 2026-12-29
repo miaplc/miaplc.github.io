@@ -18,7 +18,7 @@
   <header>
     <h1>MIAplc <span class="muted">—</span> <span id="proj-name" class="proj-name" translate="no" title="Clic per rinominare il progetto">Progetto</span>
       <span class="muted">/ <span id="block-title">Main</span></span></h1>
-    <div id="io-mods" class="io-mods hidden" translate="no"></div>
+    <div id="io-mods" class="io-mods hidden"></div>
     <div class="proj-tools">
       <button id="btn-new" title="Nuovo progetto (nuovo ID)">🆕 Nuovo</button>
       <label class="btn-label" for="file-open" title="Apri un progetto (.miaplc o .json) o un backup (.json / .bin)">📂 Apri<input type="file" id="file-open" accept=".miaplc,.json,.bin,application/json,application/octet-stream" hidden></label>
@@ -321,6 +321,7 @@
       <button id="mod-hmi" class="ghost add-fc" title="Valori del PLC per il pannello operatore: file di configurazione e collegamento TCP 5050">▣ Dati HMI</button>
       <button id="mod-io" class="ghost add-fc" title="Ingressi e uscite della scheda (configuratore) collegati ai campi della HWDB">⚙ Tabelle I/O</button>
       <button id="mod-modbus" class="ghost add-fc" title="Reti Modbus TCP e RTU: richieste del master (letture e scritture) e registri dello slave, nella DB Modbus">⇆ Modbus</button>
+      <button id="mod-wlink" class="ghost add-fc hidden" title="DB scambiati via radio con gli altri PLC: chi trasmette, chi riceve, stato">⇄ Scambio wLink</button>
       <button id="mod-hmilite" class="ghost add-fc hidden" title="Pagine dello schermo del PLC (modulo HMI lite): disegni, testi, valori, spie e pulsanti">▦ HMI lite</button>
       <button id="mod-pplc" class="ghost add-fc" title="Programma del modulo I/O quando manca il PLC: quando parte, uscite al passaggio, quando torna al PLC">◉ picoPlc</button>
       </details>
@@ -1030,6 +1031,7 @@
 
   <!-- Menu contestuale (contenuto creato da app.js) -->
   <div id="ctxmenu" class="ctxmenu hidden"></div>
+  <div id="io-pop" class="io-pop hidden"></div>
 
   <!-- Menu Online: comanda un merker M -->
   <div id="forcemenu" class="ctxmenu forcemenu hidden"></div>
