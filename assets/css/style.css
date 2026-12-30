@@ -542,4 +542,6 @@ table.hw-t td:first-child{width:38%}
   .nav.open{display:flex}
   .langs{display:block;margin-left:0}.langs summary{text-align:center}.langs-list{position:static;margin-top:6px}
 }
+/* phone menu taller than the screen (nine languages open): it scrolls by itself, the page below stays still */
+@media(max-width:1100px){.nav{max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.nav>*{flex-shrink:0}}
 @media(min-width:1101px) and (max-width:1300px){.nav a{padding:8px 9px;font-size:.9rem}}

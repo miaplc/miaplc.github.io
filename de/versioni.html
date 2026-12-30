@@ -27,7 +27,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="de")location.replace("../"+(t==="it"?"":t+"/")+"versioni.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=b9d87a00">
+<link rel="stylesheet" href="../assets/css/style.css?v=5d6cb8fb">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -43,12 +43,12 @@
   <div class="sec-h"><span class="tag">Versionen</span><h1>Letzte Aktualisierungen</h1>
     <p class="mut">Was sich zuletzt in jedem Teil von MIAplc geändert hat. Die Seite wird bei jeder Veröffentlichung der Website aktualisiert.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Komponente</th><th>Version</th><th>Datum</th><th>Was sich geändert hat</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>Web-Editor der SPS (Kontaktplan, FCs, Online, Diagnose)</small></td><td class="v">4.9.122</td><td class="d">29. Dezember 2026</td><td>Online jetzt auch in den Funktionen in ST und C: Der Wert jeder Variable steht neben ihrem Namen, in grünen Klammern.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>SPS-Firmware (ESP-IDF)</small></td><td class="v">0.3.190</td><td class="d">29. Dezember 2026</td><td>Editor 4.9.122: Online zeigt die Werte auch in den Funktionen in ST und C. Der Rest der Firmware bleibt gleich.</td></tr>
-<tr><td><b>MiaConfig</b><small>Konfigurator und Firmware-Erstellung</small></td><td class="v">0.1.229</td><td class="d">28. Dezember 2026</td><td>Reine Funkplatinen zeigen ihre MAC und ihren Zustand, so wie eine SPS im Netz sie sieht. Neuer Eintrag „wLink-Platinen suchen“.</td></tr>
+<tr><td><b>MIAplc editor</b><small>Web-Editor der SPS (Kontaktplan, FCs, Online, Diagnose)</small></td><td class="v">4.9.124</td><td class="d">30. Dezember 2026</td><td>RGB-LEDs auch auf E/A-Modulen mit Werten 0-255; die Status-LED SYSLED steht in den E/A-Tabellen und Querverweisen.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>SPS-Firmware (ESP-IDF)</small></td><td class="v">0.3.192</td><td class="d">30. Dezember 2026</td><td>Status-LED: grün in RUN, orange in STOP, bei einem Fehler auch rot. Ein fehlendes E/A-Modul oder ein stummer I2C- oder SPI-Chip ist ein Fehler.</td></tr>
+<tr><td><b>MiaConfig</b><small>Konfigurator und Firmware-Erstellung</small></td><td class="v">0.1.230</td><td class="d">30. Dezember 2026</td><td>Neues Modul SYSLED: Die LED der Karte zeigt von selbst RUN, STOP und Fehler.</td></tr>
 <tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>Demnächst · Mitte 2027</b> — MiaConfig 0.2.x: Umzug nach VS Code, Zephyr-Integration, Mehrprozessorbetrieb und Bare-Metal-C für den T153 (4 × 1,6 GHz, 128 MB DDR3, 256 MB NAND). Die 0.1.x basiert nur auf ESP32.</td></tr>
+<tr><td><b>µLink</b><small>dezentrale E/A-Module</small></td><td class="v">0.6.1</td><td class="d">30. Dezember 2026</td><td>Das PLC weiß, ob ein I2C- oder SPI-Chip des Moduls nicht antwortet.</td></tr>
 <tr><td><b>MiaHmi firmware</b><small>Firmware des HMI-Touchpanels (ESP-IDF)</small></td><td class="v">0.1.40.0</td><td class="d">27. Dezember 2026</td><td>Der Panel-Editor ist in neun Sprachen verfügbar: Wähle deine oben neben dem Design.</td></tr>
-<tr><td><b>µLink</b><small>dezentrale E/A-Module</small></td><td class="v">0.6.0</td><td class="d">23. Dezember 2026</td><td>wLink: Dieselben µLink-Telegramme laufen auch über Funk, vom Sensor zur SPS über die Brückenmodule.</td></tr>
 <tr><td><b>MiaExamples</b><small>Beispielprojekte (Belacqua…)</small></td><td class="v">0.3.3.11</td><td class="d">22. Dezember 2026</td><td>Neues Beispiel Carol of the Bells: Die SPS spielt auf dem Summer, und die LED wechselt bei jeder Note die Farbe.</td></tr>
 <tr><td><b>MiaComponents</b><small>gemeinsame Komponenten</small></td><td class="v">0.1.0.5</td><td class="d">21. Dezember 2026</td><td>Lizenzen für die Veröffentlichung in Ordnung: Jede Datei nennt ihre Lizenz, und die Markendatei ist vorhanden.</td></tr>
 </tbody></table></div>
@@ -60,7 +60,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="Zeitleiste der Versionen. Mit den Pfeiltasten links und rechts gehst du einen Tag weiter."></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="../assets/js/storia-dati.js?v=d8ddaafc"></script>
+<script src="../assets/js/storia-dati.js?v=e8b840c6"></script>
 <script src="../assets/js/storia.js?v=d3904d79"></script>
 
 </main>
@@ -86,7 +86,7 @@
   <div class="legal">© 2026 MIAplc™ · Software unter <a href="licenze.html">GPLv3</a> ·
     MIAplc ist ein unabhängiges Projekt; Produktnamen und Marken Dritter gehören ihren jeweiligen Inhabern.
     MIAplc ist kein Sicherheitsgerät: nicht für Sicherheitsfunktionen von Maschinen oder Anlagen verwenden.
-    Website zuletzt aktualisiert: 29. Dezember 2026.</div>
+    Website zuletzt aktualisiert: 30. Dezember 2026.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>

@@ -27,7 +27,7 @@
 <meta name="theme-color" content="#050c1c">
 <script>(function(){try{if(localStorage.getItem("miaplc.lingua")||/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]).map(function(x){return String(x).toLowerCase().slice(0,2)});var A=["it", "en", "es", "de", "fr", "pl", "uk", "zh", "ru"],t="en";for(var i=0;i<L.length;i++){if(A.indexOf(L[i])>=0){t=L[i];break}}if(t!=="fr")location.replace("../"+(t==="it"?"":t+"/")+"versioni.html"+location.search+location.hash)}catch(e){}})();</script>
 <link rel="icon" href="../favicon.png">
-<link rel="stylesheet" href="../assets/css/style.css?v=b9d87a00">
+<link rel="stylesheet" href="../assets/css/style.css?v=5d6cb8fb">
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3b7a0ea8d0bc4d0cbc8d26b5ccc57a96"}'></script>
 <!-- End Cloudflare Web Analytics -->
@@ -43,12 +43,12 @@
   <div class="sec-h"><span class="tag">Versions</span><h1>Dernières mises à jour</h1>
     <p class="mut">Ce qui a changé en dernier dans chaque partie de MIAplc. La page est mise à jour à chaque publication du site.</p></div>
   <div class="tblwrap"><table class="agg"><thead><tr><th>Composant</th><th>Version</th><th>Date</th><th>Ce qui a changé</th></tr></thead><tbody>
-<tr><td><b>MIAplc editor</b><small>éditeur web de l&#x27;automate (ladder, FC, Online, diagnostic)</small></td><td class="v">4.9.122</td><td class="d">29 décembre 2026</td><td>Online aussi dans les fonctions en ST et C : la valeur de chaque variable est à côté de son nom, entre parenthèses vertes.</td></tr>
-<tr><td><b>MIAplc firmware</b><small>firmware de l&#x27;automate (ESP-IDF)</small></td><td class="v">0.3.190</td><td class="d">29 décembre 2026</td><td>éditeur 4.9.122 : Online montre les valeurs aussi dans les fonctions en ST et C. Le reste du firmware ne change pas.</td></tr>
-<tr><td><b>MiaConfig</b><small>configurateur et compilateur du firmware</small></td><td class="v">0.1.229</td><td class="d">28 décembre 2026</td><td>Les cartes uniquement radio affichent leur MAC et leur état, comme un automate du réseau les voit. Nouvelle entrée « Rechercher les cartes wLink ».</td></tr>
+<tr><td><b>MIAplc editor</b><small>éditeur web de l&#x27;automate (ladder, FC, Online, diagnostic)</small></td><td class="v">4.9.124</td><td class="d">30 décembre 2026</td><td>LED RGB aussi sur les modules d&#x27;E/S avec valeurs 0-255 ; la LED d&#x27;état SYSLED est dans les tables d&#x27;E/S et les références.</td></tr>
+<tr><td><b>MIAplc firmware</b><small>firmware de l&#x27;automate (ESP-IDF)</small></td><td class="v">0.3.192</td><td class="d">30 décembre 2026</td><td>LED d&#x27;état : verte en RUN, orange en STOP, rouge aussi avec une erreur. Un module d&#x27;E/S absent ou une puce I2C ou SPI muette est une erreur.</td></tr>
+<tr><td><b>MiaConfig</b><small>configurateur et compilateur du firmware</small></td><td class="v">0.1.230</td><td class="d">30 décembre 2026</td><td>Nouveau module SYSLED : la LED de la carte montre toute seule RUN, STOP et les erreurs.</td></tr>
 <tr class="soon-row"><td colspan="4" style="padding:10px 14px;background:rgba(127,127,127,.09);border-left:3px solid rgba(127,127,127,.45);line-height:1.5"><b>Bientôt · mi-2027</b> — MiaConfig 0.2.x : migration vers VS Code, intégration de Zephyr, multiprocesseur et C bare-metal pour le T153 (4 × 1,6 GHz, 128 MB DDR3, 256 MB NAND). La 0.1.x repose uniquement sur ESP32.</td></tr>
+<tr><td><b>µLink</b><small>modules d&#x27;E/S déportés</small></td><td class="v">0.6.1</td><td class="d">30 décembre 2026</td><td>Le PLC sait si une puce I2C ou SPI du module ne répond pas.</td></tr>
 <tr><td><b>MiaHmi firmware</b><small>firmware du pupitre HMI tactile (ESP-IDF)</small></td><td class="v">0.1.40.0</td><td class="d">27 décembre 2026</td><td>L&#x27;éditeur du pupitre est en neuf langues : choisissez la vôtre en haut, à côté du thème.</td></tr>
-<tr><td><b>µLink</b><small>modules d&#x27;E/S déportés</small></td><td class="v">0.6.0</td><td class="d">23 décembre 2026</td><td>wLink : les mêmes trames µLink passent aussi par radio, du capteur à l&#x27;automate via les modules passerelles.</td></tr>
 <tr><td><b>MiaExamples</b><small>projets d&#x27;exemple (Belacqua…)</small></td><td class="v">0.3.3.11</td><td class="d">22 décembre 2026</td><td>Nouvel exemple Carol of the Bells : l&#x27;automate joue sur le buzzer et la LED change de couleur à chaque note.</td></tr>
 <tr><td><b>MiaComponents</b><small>composants communs</small></td><td class="v">0.1.0.5</td><td class="d">21 décembre 2026</td><td>Licences en ordre pour la publication : chaque fichier indique sa licence et le fichier de la marque est présent.</td></tr>
 </tbody></table></div>
@@ -60,7 +60,7 @@
   <div class="storia"><canvas id="storia" tabindex="0" role="img" aria-label="Frise des versions. Les flèches gauche et droite déplacent d&#x27;un jour."></canvas></div>
   <div class="storia-oggi" aria-live="polite"><b id="storia-data"></b><ul id="storia-lista"></ul></div>
 </div></section>
-<script src="../assets/js/storia-dati.js?v=d8ddaafc"></script>
+<script src="../assets/js/storia-dati.js?v=e8b840c6"></script>
 <script src="../assets/js/storia.js?v=d3904d79"></script>
 
 </main>
@@ -86,7 +86,7 @@
   <div class="legal">© 2026 MIAplc™ · logiciel sous <a href="licenze.html">GPLv3</a> ·
     MIAplc est un projet indépendant ; les noms de produits et les marques de tiers appartiennent à leurs propriétaires respectifs.
     MIAplc n'est pas un dispositif de sécurité : ne l'utilisez pas pour les fonctions de sécurité de machines ou d'installations.
-    Dernière mise à jour du site : 29 décembre 2026.</div>
+    Dernière mise à jour du site : 30 décembre 2026.</div>
 </div></footer>
 <script src="../assets/js/lightbox.js?v=ff57e3d0" defer></script>
 </body>
